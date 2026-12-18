@@ -1,11 +1,12 @@
-"""Checks that a program follows the (simplified) senior layout rules."""
+"""Checks on a program: the (simplified) senior layout rules, and elements
+beyond what the skater has learned."""
 
 from __future__ import annotations
 
 from collections import Counter
 
 from .engine import parse_element
-from .models import ElementDef, ElementType, Program, Rules
+from .models import ElementDef, ElementType, Program, Rules, Skater
 
 
 def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Rules) -> list[str]:
@@ -51,3 +52,22 @@ def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Ru
             if uses > max_repeats:
                 problems.append(f"{code} is used {uses} times (max {max_repeats})")
     return problems
+
+
+def program_warnings(program: Program, skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> list[str]:
+    """Elements she has not learned yet. Allowed, but they rarely hold even
+    when typed perfectly (see minigame.hold_chance)."""
+    learned = rules.capability["learned"]
+    warnings = []
+    seen = set()
+    for code in program.elements:
+        try:
+            parts = parse_element(code, catalog)
+        except ValueError:
+            continue
+        for part in parts:
+            value = skater.consistency.get(part.code, 0)
+            if value < learned and part.code not in seen:
+                seen.add(part.code)
+                warnings.append(f"{part.code} is only {value}% trained (under {learned}%): beyond her, it will rarely land")
+    return warnings

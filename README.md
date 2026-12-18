@@ -3,8 +3,9 @@
 An original figure skating coach RPG, built step by step in Python.
 You coach women's singles skaters, build their programs and send them to competitions.
 
-This first slice is the **competition engine**: one skater skates a short program and a
-free skate against a generated field, and you get an ISU-style score sheet.
+So far: a **career mode** (pick a skater, train week by week, build her programs, compete
+through a season) on top of a **competition engine** (short program and free skate against
+a generated field, with an ISU-style score sheet).
 
 ## Run it
 
@@ -13,13 +14,78 @@ Needs Python 3.10 or newer. No packages are needed to play.
 ```bash
 git clone https://github.com/sukjun9371/FigureSkaterRPG.git
 cd FigureSkaterRPG
-python -m skaterrpg                  # menus: pick an event and a mode
+python -m skaterrpg                  # menu: new career, continue career, quick competition
 python -m skaterrpg --auto           # skip typing, roll dice for each element
-python -m skaterrpg --event nationals --seed 7   # repeatable run
+python -m skaterrpg --event nationals --seed 7   # straight to one competition, repeatable
 python -m skaterrpg --no-live        # old style: type the keys, then Enter
 ```
 
 On Windows use `py -m skaterrpg` if `python` is not found.
+
+## Career mode
+
+Pick one of three skaters, each with different natural talent:
+
+| Skater | Talent |
+|---|---|
+| Mira Solberg, 19 | balanced senior, strong Lutz, shaky flip |
+| Ines Falk, 17 | artistic spinner with great steps; triples still a work in progress |
+| Rin Tamm, 15 | huge jump talent (3A, quads one day), rough spins |
+
+A season has 28 weeks. Weeks 1-10 are the **off-season**; competitions are in weeks 12,
+15, 19, 23 and 27 (`data/calendar.json`). The game saves every week to `saves/career.json`.
+
+**Each week she does one thing:**
+
+| Activity | Effect |
+|---|---|
+| Train an element | + training % on that element (see below), adds fatigue (jumps more) |
+| Fitness | stamina +2, adds fatigue |
+| Program run-through | familiarity +12 for one program, a little fatigue |
+| Rest | fatigue -30 |
+| *(competition week)* | compete or withdraw; **no training** |
+
+Editing programs, viewing capabilities and the calendar don't use up the week.
+
+**Fatigue and stamina.** Training and competing add fatigue; higher stamina means less
+of it, and a little wears off every week. A tired skater learns more slowly and is more
+likely to have a bad week (condition of the week), which hurts in competition. So the
+off-season is the time to build, and in season you juggle training, rest and events.
+
+### Capabilities: talent + training
+
+Every element has a **training %**. Its status:
+
+| Status | Meaning |
+|---|---|
+| mastered | 85% or more |
+| learned | 50% or more |
+| learning | 1-49% |
+| new | 0%, ready to start |
+| locked | the rung below isn't learned yet: 3T needs 2T at 50%, a level 4 spin needs level 3 |
+
+Jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level (Base to 4). A lower
+rung is always at least as trained as the ones above it.
+
+**Natural talent** for an element is its stat (jumping, spinning, footwork...) plus or
+minus her strengths and weaknesses. Talent sets a **limit**: the most she can ever train
+that element to. Elements harder than her talent (`difficulty` in `elements.csv`) get a
+lower limit: `100 - (difficulty - talent) x 3`. E.g. Mira can train the 3A only to 55%
+and quads to about 40%; Rin can reach 100% on the 3A.
+
+**Weekly gain** = 12 x talent/70, shrinking as she nears her limit, better on a good week
+and worse when tired. Roughly: a new element gains ~10% a week at first, a 70% element ~4%.
+
+### Building programs
+
+Edit the short or free program from the week menu: replace, add, remove or move elements,
+and build jump combinations of 2-3 jumps. Each element shows her training % and status.
+Programs must follow the layout rules (number of jumps, spins, steps, an Axel in the short).
+Each change costs 5 familiarity; a run-through week brings it back.
+
+You can put in anything, even elements she hasn't learned. That's allowed, but costly:
+below 50% an element **rarely lands even when typed perfectly** (at 0% about 1 in 20),
+and a miss costs two steps (clean -> under-rotated, shaky -> fall).
 
 ### The element mini-game
 
@@ -61,12 +127,13 @@ combination) there is a **landing roll**: even with perfect typing she can slip 
 step (clean -> shaky -> under-rotated -> fall), e.g. `...but she steps out of the landing!`.
 
 The chance is `(100 - effective consistency)% x luck_scale` (0.35), so a 90% element
-slips 3.5% of the time and a 50% element 17.5%. **Effective consistency** is shown
+slips 3.5% of the time and a 50% element 17.5%. Below 50% (not learned) it gets much
+worse, down to landing only 5% of the time at 0%, and a miss costs two steps. **Effective consistency** is shown
 next to each element and is built from:
 
 | Factor | Where it comes from |
 |---|---|
-| Training | her practised consistency for that element (`skater.json`) |
+| Training | her training % for that element |
 | Strengths / weaknesses | +8 / -8 for listed element families, e.g. `Lz`, `F`, `LSp`, `StSq` |
 | Condition of the week | rolled before the event: Great +8, Good +4, Normal 0, Off -5, Bad -10. Fatigue makes bad weeks likelier, composure good ones |
 | Program and body | familiarity, fatigue, composure, stamina late in the free skate, second jump of a combo |
@@ -109,10 +176,11 @@ python -m pytest
 ```
 skaterrpg/
   data/
-    elements.csv    every element: base value, key count, key layout, stat used
-    rules.json      tunable numbers: keys per element type, GOE, PCS, falls, timer
+    elements.csv    every element: base value, key count, key layout, stat, difficulty
+    rules.json      tunable numbers: keys, GOE, PCS, falls, timer, capability, training
     events.json     competitions and their typical winning totals
-    skater.json     the sample skater: stats, strengths/weaknesses, consistency, programs
+    calendar.json   the season: length, off-season, which week each competition is
+    skaters.json    the three starting skaters: talent (stats), strengths, training, programs
     names.json      made-up names for opponents
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
@@ -120,15 +188,21 @@ skaterrpg/
   condition.py      condition of the week
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
-  programs.py       checks a program follows the layout rules
+  programs.py       checks a program: layout rules, elements she hasn't learned
   competition.py    the field of opponents and the standings
   scoresheet.py     turns results into the printed score sheet
-  __main__.py       the terminal menus (the only file that talks to the player)
-tests/              pytest tests for scoring, the mini-game and the engine
+  capability.py     talent, limits, training status, unlocking (ladders)
+  training.py       one week: train an element, fitness, run-through, rest; fatigue
+  career.py         seasons, weeks, the calendar, results history, save/load
+  __main__.py       start menu: new career, continue, quick competition
+  career_menu.py    career screens: week menu, training, program editor, calendar
+  ui.py             shared screen helpers: element picker, capability table, competing
+tests/              pytest tests for scoring, the mini-game, the engine, luck and career
 ```
 
 The idea: **rules live in data files and pure functions; the menu code only prints and asks.**
-That keeps the math testable, and a Pygame screen can later replace `__main__.py` alone.
+That keeps the math testable, and a Pygame screen can later replace the three menu files
+(`__main__.py`, `career_menu.py`, `ui.py`) alone.
 
 ### The flow of one element
 
@@ -142,8 +216,7 @@ engine.perform_program
   -> scoring.*                 GOE points, TES, PCS, deductions, segment score
 ```
 
-An executor is anything with an `attempt(task)` method. Practice mode will reuse
-`perform_program` with the same executors and use the result to grow consistency.
+An executor is anything with an `attempt(task)` method.
 
 ## Scoring rules used (simplified)
 
@@ -168,5 +241,9 @@ swap any trademarked names before sharing the game.
 
 ## Next steps
 
-Practice mode (reuse the engine), training weeks, the season calendar and the club.
-See the design doc for the full plan.
+The full plan, the history of decisions and the open questions are in
+[docs/DESIGN.md](docs/DESIGN.md).
+
+Ideas: opponents that train and improve, qualification for the bigger events, money and
+coaches, injuries from overtraining, skill loss when an element isn't practised, more
+skaters (the club), and a Pygame front end with graphics and two-key chords.

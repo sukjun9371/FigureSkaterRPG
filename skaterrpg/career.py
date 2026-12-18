@@ -1,0 +1,104 @@
+"""A career: one skater moving week by week through seasons.
+
+The calendar (data/calendar.json) says which weeks have competitions. Weeks
+up to "off_season_until" are the off-season (training only). In a competition
+week she competes (or withdraws and rests) and cannot train.
+
+Saved as JSON in saves/career.json (ignored by git).
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .condition import roll_condition
+from .data_loader import skater_from_dict, skater_to_dict
+from .models import Rules, Skater
+from .training import weekly_recovery
+
+SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
+
+
+@dataclass
+class Career:
+    skater: Skater
+    season: int = 1
+    week: int = 1
+    history: list[dict] = field(default_factory=list)  # one entry per competition skated
+
+    # -- calendar
+
+    def competition_this_week(self, calendar: dict) -> str | None:
+        """Event id if this week has a competition."""
+        for comp in calendar["competitions"]:
+            if comp["week"] == self.week:
+                return comp["event"]
+        return None
+
+    def next_competition(self, calendar: dict) -> tuple[int, str] | None:
+        """(week, event id) of the next competition this season, this week included."""
+        upcoming = [c for c in calendar["competitions"] if c["week"] >= self.week]
+        if not upcoming:
+            return None
+        first = min(upcoming, key=lambda c: c["week"])
+        return first["week"], first["event"]
+
+    def is_off_season(self, calendar: dict) -> bool:
+        return self.week <= calendar["off_season_until"]
+
+    def can_train(self, calendar: dict) -> bool:
+        return self.competition_this_week(calendar) is None
+
+    # -- progress
+
+    def record(self, event_id: str, place: int, field_size: int, total: float) -> None:
+        self.history.append(
+            {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total}
+        )
+
+    def season_results(self, season: int | None = None) -> list[dict]:
+        season = self.season if season is None else season
+        return [h for h in self.history if h["season"] == season]
+
+    def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
+        """End the week: some fatigue wears off, move on, roll next week's
+        condition. Starts a new season after the last week. Returns news lines."""
+        news = []
+        weekly_recovery(self.skater, rules)
+        self.week += 1
+        if self.week > calendar["season_weeks"]:
+            self.season += 1
+            self.week = 1
+            self.skater.age += 1
+            news.append(f"Season {self.season - 1} is over. {self.skater.name} is now {self.skater.age}.")
+        roll_condition(self.skater, rules, rng)
+        return news
+
+    # -- saving
+
+    def to_dict(self) -> dict:
+        return {"season": self.season, "week": self.week, "history": self.history, "skater": skater_to_dict(self.skater)}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Career":
+        return cls(skater_from_dict(data["skater"]), data["season"], data["week"], data["history"])
+
+
+def new_career(skater: Skater, rules: Rules, rng: random.Random) -> Career:
+    career = Career(skater)
+    roll_condition(skater, rules, rng)
+    return career
+
+
+def save_career(career: Career, path: Path = SAVE_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(career.to_dict(), indent=2), encoding="utf-8")
+
+
+def load_career(path: Path = SAVE_PATH) -> Career | None:
+    if not path.exists():
+        return None
+    return Career.from_dict(json.loads(path.read_text(encoding="utf-8")))

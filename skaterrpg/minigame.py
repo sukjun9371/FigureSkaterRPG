@@ -134,20 +134,48 @@ SLIP_NOTES = {
 SLIP_NOTES[ElementType.CHOREO] = SLIP_NOTES[ElementType.STEP]
 
 
-def landing_check(outcome: Outcome, consistency: float, kind: ElementType, luck_scale: float, rng: random.Random) -> tuple[Outcome, str]:
+def hold_chance(consistency: float, luck_scale: float, learned_at: float = 0, floor: float = 0.05) -> float:
+    """Chance (0-1) that a perfectly typed element is also landed.
+
+    From `learned_at` up:  1 - (100 - consistency)% x luck_scale
+                           (80% -> 93%, 99% -> 99.65% with luck_scale 0.35)
+    Below `learned_at`:    falls in a straight line to `floor` at 0%, so an
+                           element she has barely trained almost never holds
+                           (10% -> about 20%, 0% -> 5%).
+    """
+    if luck_scale <= 0:
+        return 1.0
+    if consistency >= learned_at:
+        return 1 - (100 - consistency) / 100 * luck_scale
+    at_learned = 1 - (100 - learned_at) / 100 * luck_scale
+    return floor + (at_learned - floor) * max(0.0, consistency) / learned_at
+
+
+def landing_check(
+    outcome: Outcome,
+    consistency: float,
+    kind: ElementType,
+    luck_scale: float,
+    rng: random.Random,
+    learned_at: float = 0,
+    floor: float = 0.05,
+) -> tuple[Outcome, str]:
     """The skater's own luck after the player has typed the element.
 
-    Even perfect typing is not a guaranteed landing: with chance
-    (100 - consistency)% x luck_scale the outcome slips one step. Consistency
-    already holds her training, strengths/weaknesses and condition, so a
-    well-trained element on a good week rarely slips. A fall cannot get worse.
+    Even perfect typing is not a guaranteed landing (see hold_chance).
+    Consistency already holds her training, strengths/weaknesses and
+    condition, so a well-trained element on a good week rarely slips.
+    A slip costs one step; below `learned_at` (an element beyond what she
+    has learned) it costs two. A fall cannot get worse.
     Returns (outcome, note); note is "" when nothing slipped.
     """
-    if outcome not in SLIP or luck_scale <= 0:
+    if outcome not in SLIP:
         return outcome, ""
-    if rng.random() >= (100 - consistency) / 100 * luck_scale:
+    if rng.random() < hold_chance(consistency, luck_scale, learned_at, floor):
         return outcome, ""
     worse = SLIP[outcome]
+    if consistency < learned_at:
+        worse = SLIP.get(worse, worse)
     return worse, SLIP_NOTES[kind][worse]
 
 
@@ -178,7 +206,10 @@ class KeyPressExecutor:
         output_fn: Callable[[str], None] = print,
         clock: Callable[[], float] = time.monotonic,
         luck_scale: float = 0.0,
+        learned_at: float = 0,
+        floor: float = 0.05,
     ):
+        self.learned_at, self.floor = learned_at, floor
         self.keys = keys
         self.rng = rng
         self.input = input_fn
@@ -200,7 +231,9 @@ class KeyPressExecutor:
         elapsed = self.clock() - start
         result = judge(count_errors(seq, typed), elapsed, task.time_limit)
         self.output(f"    {result.outcome.value.upper()}  ({elapsed:.1f}s, {result.note})")
-        outcome, slip = landing_check(result.outcome, task.consistency, task.kind, self.luck_scale, self.rng)
+        outcome, slip = landing_check(
+            result.outcome, task.consistency, task.kind, self.luck_scale, self.rng, self.learned_at, self.floor
+        )
         if slip:
             self.output(f"    ...but {slip}!  -> {outcome.value.upper()}")
             result = Attempt(outcome, result.speed_ratio, f"{result.note}; {slip}")
@@ -288,7 +321,10 @@ class LiveKeyExecutor:
         tick: float = 0.05,
         luck_scale: float = 0.0,
         surprise_chance: dict[str, float] | None = None,
+        learned_at: float = 0,
+        floor: float = 0.05,
     ):
+        self.learned_at, self.floor = learned_at, floor
         if reader_factory is None:
             from .terminal import KeyReader, enable_ansi
 
@@ -358,7 +394,9 @@ class LiveKeyExecutor:
                     errors = count_errors(seq, "".join(typed))
                     result = Attempt(outcome_for_errors(errors), min(1.0, used / task.time_limit), errors_note(errors))
                 typed_results.append(result)
-                outcome, slip = landing_check(result.outcome, task.consistency, task.kind, self.luck_scale, self.rng)
+                outcome, slip = landing_check(
+            result.outcome, task.consistency, task.kind, self.luck_scale, self.rng, self.learned_at, self.floor
+        )
                 if slip:
                     slips.append((task, outcome, slip))
                     result = Attempt(outcome, result.speed_ratio, f"{result.note}; {slip}")
@@ -380,7 +418,7 @@ class LiveKeyExecutor:
             where = f"on the {task.code} " if combo else ""
             self.write(f"    ...but {where}{slip}!  -> {self._coloured(outcome)}\n")
         if combo and len(results) < len(tasks):
-            self.write(f"    The fall ends the combination.\n")
+            self.write("    The fall ends the combination.\n")
         return results
 
     def _surprise_trigger(self, task: ElementTask, n: int) -> int | None:
@@ -418,20 +456,26 @@ class LiveKeyExecutor:
 
 
 class AutoExecutor:
-    """Dice roll from the skater's consistency: no typing needed."""
+    """Dice roll from the skater's consistency: no typing needed.
 
-    def __init__(self, rng: random.Random):
+    An element she has not learned (below `learned_at`) mostly ends in a
+    fall when it misses, like the landing roll in the typed modes.
+    """
+
+    def __init__(self, rng: random.Random, learned_at: float = 0):
         self.rng = rng
+        self.learned_at = learned_at
 
     def attempt(self, task: ElementTask) -> Attempt:
         p_clean = task.consistency / 100
         roll = self.rng.random()
         miss = 1 - p_clean
+        shaky, under = (0.45, 0.70) if task.consistency >= self.learned_at else (0.10, 0.30)
         if roll < p_clean:
             outcome = Outcome.CLEAN
-        elif roll < p_clean + miss * 0.45:
+        elif roll < p_clean + miss * shaky:
             outcome = Outcome.SHAKY
-        elif roll < p_clean + miss * 0.70:
+        elif roll < p_clean + miss * under:
             outcome = Outcome.UNDER_ROTATED
         else:
             outcome = Outcome.FALL

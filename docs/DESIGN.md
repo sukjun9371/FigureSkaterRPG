@@ -1,0 +1,316 @@
+# Figure Skater RPG: Design and History
+
+*A living design document. Last updated 2026-12-18.*
+*Repo: github.com/sukjun9371/FigureSkaterRPG*
+
+This document collects the vision, every system built so far (with its numbers), the
+decisions behind them, and the open questions. It is written so it can be read on its
+own, for brainstorming somewhere else, and then brought back as the plan for the next
+round of building.
+
+---
+
+## 1. The game in one paragraph
+
+An original **figure skating coach RPG** played in the terminal (Python, no packages).
+You coach a women's singles skater: train her elements week by week, build her short
+and free programs, and send her to competitions through a season. When she competes,
+**you skate each element yourself** with a typing mini-game, while her training,
+talent, condition and nerves decide how well that typing turns into landings and
+scores. The score sheet follows the real ISU system, simplified.
+
+### Design pillars
+
+1. **Two layers of skill.** The player's hands (typing the keys, fast and accurate) and
+   the skater's ability (talent and training). Neither alone is enough.
+2. **Training matters.** What you practise in the off-season shows up on the ice. An
+   element she hasn't learned rarely lands, however well you type.
+3. **Real skating flavour.** ISU-style base values, GOE, components, deductions, jump
+   ladders (2T before 3T), combinations, short/free program layout rules.
+4. **Tunable by data.** Numbers live in `skaterrpg/data/` (JSON/CSV), not in code, so
+   balance can be changed without programming.
+5. **Front end can be swapped.** Rules are pure functions; only the menu files print and
+   ask. A Pygame version can replace the menus later without touching the rules.
+
+---
+
+## 2. Where we are now
+
+| Version | Date | What it added | Status |
+|---|---|---|---|
+| PR #1: competition engine | 2026-11-25 | Short + free program vs a generated field, typed or dice elements, ISU-style score sheet | Merged |
+| PR #2: gameplay update | 2026-11-25 | Live timer bar, key layouts per element type and jump tier, one-line combinations, skater luck (landing roll), condition of the week, strengths/weaknesses, surprise keys, new GOE | Merged |
+| Branch `career-training` | 2026-12-18 | Career mode: 3 skaters, capabilities (talent + training + unlocking), program editor, weekly training, fatigue, season calendar, save/load | Built and played; a few fixes pending, not merged yet |
+
+**How to play:** `python3 -m skaterrpg` from the repo folder (Python 3.9+).
+Start menu: New career / Continue career / Quick competition.
+Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--event <id>`
+(straight to one competition), `--seed <n>` (repeatable).
+
+**Tests:** 83 automated tests (`python -m pytest`).
+
+---
+
+## 3. Systems in detail
+
+### 3.1 Competition and scoring
+
+- A competition = **Short Program** then **Free Skating**, against a generated field of
+  opponents. Opponents are not simulated element by element: their scores are drawn
+  around the event's typical winning total.
+- **Segment score = TES + PCS - deductions.**
+- **Base values** close to real ISU values (`elements.csv`).
+- **GOE** -5 to +5, each point = 10% of base value. In a combination GOE uses the
+  highest-value jump.
+- **Under-rotated** (`<`) or fallen jumps keep 80% of base value.
+- **Spins/steps** that go wrong lose a level (CCoSp4 becomes CCoSp3).
+- **Components (PCS):** Composition (choreography quality + familiarity), Presentation
+  (artistry + composure, minus per fall), Skating Skills (skating). Marks 0.25-10 in
+  quarter steps. Factor x1.33 short, x2.67 free.
+- **Fall deductions:** -1, -1, -2, -2, then -3 each.
+
+**Events** (`events.json`): Autumn Club Cup (winning total ~60, 8 skaters), Regional
+(~110, 12), National Championships (~180, 16), Grand Prix (~210, 12), World
+Championships (~225, 24).
+
+**Program layout rules** (simplified senior women):
+- Short: 3 jumps (one must be an Axel), 3 spins, 1 step sequence, at most 1 combination.
+- Free: 7 jumps, 3 spins, 1 step sequence, 1 choreographic sequence, at most 3
+  combinations, the same jump at most twice.
+
+### 3.2 The element mini-game (the player's skill)
+
+For each element a key sequence appears, with a **live timer bar** that shrinks
+(green, yellow, red). Press Space when ready, then type the keys. No Enter. Typed keys
+turn green (right) or red (wrong), and the next key is shown in [brackets].
+
+| Typing result | Outcome |
+|---|---|
+| 0 mistakes | clean |
+| 1 mistake | shaky |
+| 2 mistakes | under-rotated (jumps) / loses a level (spins, steps) |
+| 3+ mistakes or time runs out | fall |
+
+**Keys differ by element type, and harder jumps reach further:**
+
+| Element | Keys |
+|---|---|
+| Spin | home row `A S D F J K L` |
+| Step / choreo sequence | top row `E R T Y U I` |
+| Easy jump (singles, 2T 2S 2Lo 2F 2Lz) | `Q W` / `O P`, taking turns left/right |
+| Mid jump (2A, 3T, 3S, 3Lo) | `Q W Z X` / `P O . ,` |
+| Hard jump (3F, 3Lz, 3A, quads) | `1 2 Q Z` / `9 0 . /` |
+
+- **Length:** harder elements have more keys (2A: 4, 3Lz: 5, a level 4 spin: 6).
+- **Time limit** grows with the skater's effective consistency and composure: a skater
+  in form gets more time.
+- **Combinations play as one element:** one Space, one shared timer bar with the time of
+  all its jumps, all jumps on one line (`3Lz: 1 . Q / Z + 3T: P Z P W`). Time saved on
+  the first jump carries over. Each jump is judged on its own, and **a fall ends the
+  combination** (later jumps are not done and score nothing).
+- **Surprise key:** while typing, one key a little ahead can change (magenta with `!`).
+  Chance per layout: easy jump 10%, spin 15%, step 20%, mid jump 20%, hard jump 30%.
+- Backspace fixes a key but the clock keeps running.
+
+### 3.3 The skater's luck (her skill)
+
+Typing is the player's part; **landing is hers**. After each element (and each jump in
+a combination) a **landing roll** can make the outcome worse even after perfect typing.
+
+**Effective consistency** (shown next to every element) is built from:
+
+| Factor | Effect |
+|---|---|
+| Training | her training % for that element |
+| Strengths / weaknesses | +8 / -8 for listed families (e.g. Lz, F, LSp, StSq) |
+| Condition of the week | Great +8, Good +4, Normal 0, Off -5, Bad -10 |
+| Program familiarity | low familiarity lowers it |
+| Fatigue, composure | tired or nervous lowers it |
+| Stamina | low stamina hurts the second half of the free skate |
+| Combination | the 2nd and later jumps are a little harder (x0.95) |
+
+**Chance to hold a perfectly typed element:**
+- At 50% or more (learned): `1 - (100 - consistency)% x 0.35`. 80% gives 93%, 99% gives 99.65%.
+- Below 50% (not learned): falls in a straight line to **5% at 0%**, and a miss costs
+  **two steps** (clean to under-rotated, shaky to fall).
+
+**Condition of the week:** roll = 1-100, minus fatigue/2, plus (composure-50)/5. Tiers:
+Great 80+, Good 60+, Normal 30+, Off 10+, Bad below. Rolled every week in career mode.
+
+### 3.4 GOE (how good a clean element looks)
+
+Clean GOE = effective consistency (50% gives 0, 80% gives +2, 95% gives +3)
++ typing speed (fast up to about +2, slow down to about -2)
++ stats (element stat and artistry, small)
++ judge variation (mostly 0, sometimes +-1)
++ Perfectionist trait (+1). A clean element never goes below 0.
+
+Shaky starts at -2 and under-rotated at -3; typing speed moves each one step either way.
+A fall is always -5.
+
+### 3.5 Capabilities: talent + training (career)
+
+- Every element has a **training %**:
+
+| Status | Meaning |
+|---|---|
+| mastered | 85%+ |
+| learned | 50%+ |
+| learning | 1-49% |
+| new | 0%, can start |
+| locked | the rung below isn't learned yet |
+
+- **Ladders:** jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level (Base to 4).
+  3T is locked until 2T is learned; a level 4 spin until level 3 is learned. A lower
+  rung is always at least as trained as the rungs above it.
+- **Natural talent** for an element = its stat (jumping, spinning or footwork) +-
+  strengths/weaknesses. Stats represent natural talent; only stamina can be trained.
+- **Limit (ceiling)** = `100 - (difficulty - talent) x 3` (minimum 10). Each element has
+  a difficulty 0-100 in `elements.csv` (e.g. 3T 52, 3Lz 67, 3A 85, 4T 90).
+  Example: Mira (jumping 70) can reach only 55% on the 3A and about 40% on quads.
+
+### 3.6 Training weeks, fatigue and the season (career)
+
+**One activity per week:**
+
+| Activity | Effect | Fatigue |
+|---|---|---|
+| Train an element | + training % | +12 (jumps +15) |
+| Fitness | stamina +2 | +15 |
+| Program run-through | familiarity +12 for one program | +10 |
+| Rest | | -30 |
+| Competition week | compete (or withdraw = rest); no training | +15 |
+
+- Fatigue added is scaled by stamina: x0.9 at stamina 60, x0.5 at 100.
+- Every week 6 fatigue wears off on its own.
+- **Weekly gain** = 12 x talent/70 x (room left under her limit) x condition x
+  (1 - fatigue/200), +-25% random, at least 1. A new element gains about 10% a week; one
+  at 70% gains about 4%.
+- **Program editing:** replace, add, remove or move elements; build 2-3 jump
+  combinations. Each change costs 5 familiarity (minimum 20). Anything can be put in,
+  even unlearned elements, with warnings before skating.
+- **Season:** 28 weeks. Weeks 1-10 off-season (training only). Competitions in week 12
+  (Club Cup), 15 (Regional), 19 (Grand Prix), 23 (Nationals), 27 (Worlds). After week 28
+  a new season starts and she turns a year older.
+- **Saving:** automatic every week to `saves/career.json`.
+
+### 3.7 Starting skaters
+
+| Skater | Talent (stats) | Strengths / weaknesses | Profile |
+|---|---|---|---|
+| Mira Solberg, 19 | jumping 70, spinning 66, artistry 64, stamina 62 | Lz, LSp / F, StSq | Balanced senior. Solid triples, 3A out of reach |
+| Ines Falk, 17 | spinning 80, artistry 80, footwork 74, jumping 60 | CCoSp, StSq / Lz | Artist and spinner; triples a work in progress |
+| Rin Tamm, 15 | jumping 84, spinning 55, artistry 50, stamina 58 | A, Lz / LSp | Raw jump talent (3A at 20%, quads possible), rough spins |
+
+---
+
+## 4. History of decisions
+
+The game was shaped by playtesting. Each request below and how it was solved:
+
+**Round 1: competition engine (PR #1).** Terminal prototype: one skater, both programs,
+typed or dice elements, ISU-style score sheet. Typing was line-based (type, then Enter).
+
+**Round 2: feel of the mini-game (PR #2)**
+
+| Request after playing | Decision |
+|---|---|
+| "Each jump in a combination separately, with more risk" | Each jump is its own attempt; a fall ends the combination |
+| "Different keys for jump / spin / step; jumps trickier, like Q and . for a triple Lutz" | Home row for spins, top row for steps, jumps alternate far-left/far-right keys |
+| "I didn't even notice the timer; make it visual" | Rebuilt input to read single keys: live timer bar, coloured keys, no Enter |
+| "Harder jumps should get harder key layouts" | Three jump tiers (easy / mid / hard) |
+| "Two keys at the same time (like A+F)?" | Not possible in a terminal (it only sees characters, not key holds). Planned for a Pygame version |
+| "Some random element" | Brainstormed 4 kinds; chosen: skater luck and surprise keys |
+| "Luck based on training, strengths/weaknesses and condition of the week" | Landing roll on effective consistency; weekly condition; strengths/weaknesses |
+| "A combination should feel like one thing" | One line, one shared timer, time carries over |
+| "GOE based on training, condition and typing speed" | New GOE formula (section 3.4) |
+
+**Round 3: career mode (branch `career-training`)**
+
+| Request | Decision |
+|---|---|
+| "Skaters have capabilities; unlock higher elements from natural skill and training" | Talent = stats +- strengths; ceiling per element from difficulty; ladders with unlocking |
+| "Customise the program, even beyond capabilities, with a very low success rate" | Program editor; elements under 50% land rarely even with perfect typing |
+| "Train one thing per week; more training off-season; care about stamina" | Weekly activities, fatigue scaled by stamina, 10-week off-season, no training in competition weeks |
+
+**Principles we follow**
+- Build in small playable steps, play, then adjust.
+- Numbers in data files so balance is easy to tune.
+- Rules separate from screens (for a future Pygame version).
+- Every rule has automated tests.
+- Names of skaters, opponents and clubs are made up. Event names are placeholders, to
+  be swapped before sharing publicly.
+
+---
+
+## 5. Known issues and things to fix
+
+From the developer's own notes (the player's list from playtesting to be added here):
+
+- [ ] *(Fixes found while playing career mode: to be listed)*
+- [ ] Opponents don't improve, and the field doesn't depend on the skater's level. The
+      Club Cup is far too easy for Mira (she won by about 90 points).
+- [ ] Skills never fade; there is no cost to not practising an element.
+- [ ] The fatigue and training pace is untested over a full season.
+- [ ] Every competition is open to everyone: no qualification for Nationals or Worlds.
+- [ ] The surprise key felt frequent in early testing (4 of 7 elements once).
+- [ ] The element list when training is long (20 jumps, 25 spins); it could hide
+      elements she can't use.
+
+---
+
+## 6. Ideas and open questions for brainstorming
+
+**Career and progression**
+- How long is a career? Ageing, peak years, retirement?
+- Qualification: which results let you enter Nationals, the Grand Prix, Worlds?
+- Rankings and season goals ("make the podium at Nationals")?
+- Should natural talent (stats) grow slowly, for example artistry from choreography
+  work, or with age?
+- Skill fading when an element isn't practised?
+- Injuries from overtraining (very high fatigue)?
+
+**Coaching layer (the "RPG" part)**
+- The club: several skaters at once? Then one training choice per skater per week?
+- Money: fees, prize money, paying for a choreographer?
+- Choreographers who raise choreography quality; music choice?
+- Coaches or assistants with specialities (jump coach, spin coach)?
+- Personality and traits beyond Perfectionist (e.g. Clutch, Nervous, Hard worker)?
+- Story events between weeks (growth spurt, new boot, rivalry, homesick)?
+
+**Competition**
+- Opponents simulated with their own skaters and programs instead of random scores?
+- Rivals who appear every season?
+- Element value rules (bonus for jumps in the second half, Zayak rule details)?
+- A men's or pairs discipline?
+
+**Mini-game and front end**
+- Pygame version: graphics of the rink, two-key chords (A+F at once), rhythm to music?
+- Different mini-games for spins (hold a key?) and steps (rhythm?) vs jumps?
+- Difficulty settings for the typing?
+
+**Balance**
+- Target feel: how many seasons should it take Rin to land a 3A in competition, or Mira
+  to win Nationals?
+
+---
+
+## 7. How to bring ideas back
+
+When coming back with a plan, the most useful format is:
+
+1. **Fixes:** what felt wrong while playing, and what it should feel like instead.
+2. **Next features in priority order:** for each, what the player does and sees, and any
+   numbers you have in mind (they can be rough; they go into data files).
+3. **Decisions on open questions** from section 6 (or new ones).
+
+The code is organised so most balance changes are data edits:
+
+| File (`skaterrpg/data/`) | What it holds |
+|---|---|
+| `rules.json` | keys, timer, luck, surprise chance, GOE step, PCS factors, falls, capability thresholds, training numbers, conditions |
+| `elements.csv` | every element: base value, key count, key layout, stat, difficulty |
+| `skaters.json` | starting skaters: stats, strengths/weaknesses, training, programs |
+| `calendar.json` | season length, off-season, competition weeks |
+| `events.json` | competitions: name, level, winning total, field size |
+| `names.json` | made-up opponent names and clubs |

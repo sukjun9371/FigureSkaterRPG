@@ -1,0 +1,252 @@
+"""Career screens: the week menu, training choices and the program editor.
+
+Only asking and printing; the rules live in career.py, training.py,
+capability.py and programs.py.
+"""
+
+from __future__ import annotations
+
+import random
+
+from .capability import can_train
+from .career import Career, save_career
+from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
+from .models import ElementDef, ElementType, Program, Rules, Skater
+from .programs import program_warnings, validate_program
+from .scoresheet import SEGMENT_NAMES
+from .training import competition_fatigue, edit_familiarity, rest, run_through, train_element, train_fitness
+from .ui import (
+    choose,
+    describe_planned,
+    pause,
+    pick_element,
+    pick_executor,
+    pick_from,
+    run_competition,
+    show_capabilities,
+)
+
+
+class CareerScreens:
+    def __init__(self, career: Career, rng: random.Random, auto: bool | None = None, no_live: bool = False):
+        self.career = career
+        self.rng = rng
+        self.auto = auto
+        self.no_live = no_live
+        self.rules: Rules = load_rules()
+        self.catalog: dict[str, ElementDef] = load_catalog()
+        self.calendar = load_calendar()
+        self.events = {e.id: e for e in load_events()}
+
+    @property
+    def skater(self) -> Skater:
+        return self.career.skater
+
+    # ------------------------------------------------------------ main loop
+
+    def run(self) -> None:
+        while True:
+            self.header()
+            event_id = self.career.competition_this_week(self.calendar)
+            if event_id:
+                done = self.competition_week(event_id)
+            else:
+                done = self.training_week()
+            if done is None:  # save and quit
+                save_career(self.career)
+                print("\nSaved. See you next week!")
+                return
+            if done:
+                for line in self.career.finish_week(self.calendar, self.rules, self.rng):
+                    print(f"\n*** {line} ***")
+                save_career(self.career)
+
+    def header(self) -> None:
+        c, s = self.career, self.skater
+        phase = "Off-season" if c.is_off_season(self.calendar) else "Season"
+        print("\n" + "=" * 68)
+        print(f"  SEASON {c.season}  -  WEEK {c.week} of {self.calendar['season_weeks']}   {phase}")
+        print(f"  {s.name}   Fatigue {s.fatigue}   Stamina {s.stat('stamina')}   Condition {s.condition}")
+        nxt = c.next_competition(self.calendar)
+        if nxt:
+            week, event_id = nxt
+            when = "THIS WEEK" if week == c.week else f"in week {week} ({week - c.week} weeks away)"
+            print(f"  Next competition: {self.events[event_id].name} {when}")
+        print("=" * 68)
+        if s.fatigue >= 70:
+            print("  ! She is exhausted: training gains are lower and a bad week is likely. Consider resting.")
+
+    # ------------------------------------------------------------ weeks
+
+    def training_week(self) -> bool | None:
+        """True when the week is used up, None to save and quit."""
+        t = self.rules.training
+        options = [
+            "Train an element",
+            f"Fitness training (stamina +{t['fitness_stamina_gain']})",
+            f"Program run-through (familiarity +{t['run_through_familiarity']})",
+            "Rest (recover from fatigue)",
+            "Edit programs",
+            "View capabilities",
+            "Season calendar and results",
+            "Save and quit",
+        ]
+        print("What will she do this week?")
+        pick = choose("Choice", options)
+        if pick == 0:
+            return self.train_menu()
+        if pick == 1:
+            print("\n" + train_fitness(self.skater, self.rules) + f"   (fatigue now {self.skater.fatigue})")
+            return True
+        if pick == 2:
+            segment = ["short", "free"][choose("Which program?", [SEGMENT_NAMES["short"], SEGMENT_NAMES["free"]])]
+            print("\n" + run_through(self.skater, self.skater.programs[segment], self.rules) + f"   (fatigue now {self.skater.fatigue})")
+            return True
+        if pick == 3:
+            print("\n" + rest(self.skater, self.rules))
+            return True
+        if pick == 4:
+            self.edit_programs()
+        elif pick == 5:
+            show_capabilities(self.skater, self.catalog, self.rules)
+            pause()
+        elif pick == 6:
+            self.show_calendar()
+        else:
+            return None
+        return False
+
+    def competition_week(self, event_id: str) -> bool | None:
+        event = self.events[event_id]
+        print(f"COMPETITION WEEK: {event.name}. No training this week.")
+        pick = choose("Choice", [
+            f"Compete at the {event.name}",
+            "Withdraw (she rests instead)",
+            "Edit programs",
+            "View capabilities",
+            "Season calendar and results",
+            "Save and quit",
+        ])
+        if pick == 0:
+            if not self.programs_ready():
+                return False
+            executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
+            place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng)
+            self.career.record(event_id, place, size, total)
+            competition_fatigue(self.skater, self.rules)
+            pause()
+            return True
+        if pick == 1:
+            print("\nWithdrawn. " + rest(self.skater, self.rules))
+            return True
+        if pick == 2:
+            self.edit_programs()
+        elif pick == 3:
+            show_capabilities(self.skater, self.catalog, self.rules)
+            pause()
+        elif pick == 4:
+            self.show_calendar()
+        else:
+            return None
+        return False
+
+    def programs_ready(self) -> bool:
+        """Warn about rule problems and untrained elements; ask to go anyway."""
+        issues = []
+        for segment, program in self.skater.programs.items():
+            issues += [f"{SEGMENT_NAMES[segment]}: {p}" for p in validate_program(program, self.catalog, self.rules)]
+            issues += [f"{SEGMENT_NAMES[segment]}: {w}" for w in program_warnings(program, self.skater, self.catalog, self.rules)]
+        if not issues:
+            return True
+        print("\nBefore you go:")
+        for issue in issues:
+            print(f"  ! {issue}")
+        return choose("Skate anyway?", ["Yes, skate these programs", "No, go back"]) == 0
+
+    # ------------------------------------------------------------ training
+
+    def train_menu(self) -> bool:
+        element = pick_element(self.skater, self.catalog, self.rules, "Train which element?")
+        ok, why = can_train(self.skater, element, self.catalog, self.rules)
+        if not ok:
+            print(f"\nShe can't train {element.code} now: {why}.")
+            pause()
+            return False
+        print("\n" + train_element(self.skater, element, self.catalog, self.rules, self.rng)
+              + f"   (fatigue now {self.skater.fatigue})")
+        return True
+
+    # ------------------------------------------------------------ calendar
+
+    def show_calendar(self) -> None:
+        c = self.career
+        print(f"\nSEASON {c.season} CALENDAR")
+        print(f"  Weeks 1-{self.calendar['off_season_until']}: off-season (training only)")
+        results = {h["week"]: h for h in c.season_results()}
+        for comp in self.calendar["competitions"]:
+            event = self.events[comp["event"]]
+            line = f"  Week {comp['week']:>2}: {event.name:<28}{event.level:<22}"
+            if comp["week"] in results:
+                r = results[comp["week"]]
+                line += f"placed {r['place']} of {r['of']}  ({r['total']:.2f})"
+            elif comp["week"] < c.week:
+                line += "withdrew"
+            elif comp["week"] == c.week:
+                line += "<- this week"
+            print(line)
+        pause()
+
+    # ------------------------------------------------------------ program editor
+
+    def edit_programs(self) -> None:
+        segment = ["short", "free"][choose("Edit which program?", [SEGMENT_NAMES["short"], SEGMENT_NAMES["free"]])]
+        program = self.skater.programs[segment]
+        while True:
+            self.show_program(program)
+            pick = choose("Change", ["Replace an element", "Add an element", "Remove an element", "Move an element", "Done"])
+            if pick == 4:
+                return
+            if pick in (0, 2, 3) and not program.elements:
+                continue
+            if pick == 0:
+                i = self.pick_slot(program, "Replace which?")
+                program.elements[i] = self.build_element()
+            elif pick == 1:
+                program.elements.append(self.build_element())
+            elif pick == 2:
+                program.elements.pop(self.pick_slot(program, "Remove which?"))
+            else:
+                i = self.pick_slot(program, "Move which?")
+                code = program.elements.pop(i)
+                print("\nMove it to before which element?")
+                options = [f"{c}" for c in program.elements] + ["(the end)"]
+                program.elements.insert(choose("Position", options), code)
+            if pick != 3:  # moving keeps the same elements
+                edit_familiarity(program, self.rules)
+                print(f"  Familiarity is now {program.familiarity} (a run-through week brings it back up).")
+
+    def show_program(self, program: Program) -> None:
+        print(f"\n{SEGMENT_NAMES[program.segment].upper()}   familiarity {program.familiarity}   "
+              f"choreography {program.choreo_quality}")
+        for i, code in enumerate(program.elements, 1):
+            print(f"  {i:>2}. {describe_planned(code, self.skater, self.catalog, self.rules)}")
+        for problem in validate_program(program, self.catalog, self.rules):
+            print(f"  ! Rule: {problem}")
+        for warning in program_warnings(program, self.skater, self.catalog, self.rules):
+            print(f"  ! {warning}")
+
+    def pick_slot(self, program: Program, prompt: str) -> int:
+        return choose(prompt, program.elements)
+
+    def build_element(self) -> str:
+        """Pick a single element or build a jump combination."""
+        kinds = ["Jump", "Jump combination", "Spin", "Step sequence", "Choreographic sequence"]
+        kind = choose("What kind?", kinds)
+        if kind == 1:
+            jumps = [pick_from(ElementType.JUMP, self.skater, self.catalog, self.rules, "First jump").code]
+            jumps.append(pick_from(ElementType.JUMP, self.skater, self.catalog, self.rules, "Second jump").code)
+            if choose("Add a third jump?", ["No", "Yes"]) == 1:
+                jumps.append(pick_from(ElementType.JUMP, self.skater, self.catalog, self.rules, "Third jump").code)
+            return "+".join(jumps)
+        element_type = {0: ElementType.JUMP, 2: ElementType.SPIN, 3: ElementType.STEP, 4: ElementType.CHOREO}[kind]
+        return pick_from(element_type, self.skater, self.catalog, self.rules, "Which one?").code
