@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import csv
 import json
+from dataclasses import asdict
+from functools import lru_cache
 from pathlib import Path
 
 from .models import ElementDef, ElementType, Event, Program, Rules, Skater
@@ -17,8 +19,12 @@ def _read_json(path: Path) -> dict:
 
 
 def load_catalog(path: Path | None = None) -> dict[str, ElementDef]:
-    """elements.csv -> {code: ElementDef}."""
-    path = path or DATA_DIR / "elements.csv"
+    """elements.csv -> {code: ElementDef}. Read once, then shared (treat as read-only)."""
+    return _load_catalog(path or DATA_DIR / "elements.csv")
+
+
+@lru_cache(maxsize=None)
+def _load_catalog(path: Path) -> dict[str, ElementDef]:
     catalog: dict[str, ElementDef] = {}
     with path.open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -32,6 +38,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ElementDef]:
                 keys=int(row["keys"]),
                 stat=row["stat"],
                 layout=row["layout"],
+                difficulty=int(row["difficulty"]),
             )
     return catalog
 
@@ -54,8 +61,37 @@ def load_names(path: Path | None = None) -> dict[str, list[str]]:
     return data
 
 
-def load_skater(path: Path | None = None) -> Skater:
-    data = _read_json(path or DATA_DIR / "skater.json")
-    data.pop("_comment", None)
-    programs = {seg: Program(segment=seg, **p) for seg, p in data.pop("programs", {}).items()}
+def skater_from_dict(data: dict) -> Skater:
+    data = dict(data)
+    programs = {}
+    for seg, p in data.pop("programs", {}).items():
+        p = {k: v for k, v in p.items() if k != "segment"}
+        programs[seg] = Program(segment=seg, **p)
     return Skater(programs=programs, **data)
+
+
+def skater_to_dict(skater: Skater) -> dict:
+    """The opposite of skater_from_dict, for save files."""
+    return asdict(skater)
+
+
+def load_skaters(path: Path | None = None) -> list[Skater]:
+    """All starting skaters, with lower rotations/levels filled in."""
+    from .capability import fill_ladders
+
+    catalog = load_catalog()
+    skaters = [skater_from_dict(s) for s in _read_json(path or DATA_DIR / "skaters.json")["skaters"]]
+    for skater in skaters:
+        fill_ladders(skater, catalog)
+    return skaters
+
+
+def load_skater(index: int = 0) -> Skater:
+    """One starting skater (the first, Mira, by default)."""
+    return load_skaters()[index]
+
+
+def load_calendar(path: Path | None = None) -> dict:
+    data = _read_json(path or DATA_DIR / "calendar.json")
+    data.pop("_comment", None)
+    return data

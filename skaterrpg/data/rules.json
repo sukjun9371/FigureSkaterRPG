@@ -21,6 +21,20 @@
     {"name": "Off", "min": 10, "modifier": -5},
     {"name": "Bad", "min": -100, "modifier": -10}
   ],
+  "_capability_comment": "Training % per element: learned at 50, mastered at 85. Talent = the element's stat (+/- strengths/weaknesses). Ceiling = 100 - (difficulty - talent) x ceiling_slope, at least min_ceiling. Below 'learned', a perfectly typed element holds only from landing_floor (at 0%) up to the normal chance (at 50%), and a failure costs two steps.",
+  "capability": {"learned": 50, "mastered": 85, "ceiling_slope": 3, "min_ceiling": 10},
+  "landing_floor": 0.05,
+  "_training_comment": "One activity per week. Gain = element_gain x talent/talent_center x room left under the ceiling x condition and fatigue, +-gain_random. Fatigue numbers are scaled by stamina (more stamina, less fatigue); weekly_recovery happens every week.",
+  "training": {
+    "element_gain": 12,
+    "talent_center": 70,
+    "gain_random": 0.25,
+    "fatigue": {"element": 12, "jump": 15, "fitness": 15, "run_through": 10, "competition": 15, "rest": -30, "weekly_recovery": 6},
+    "fitness_stamina_gain": 2,
+    "run_through_familiarity": 12,
+    "edit_familiarity_loss": 5,
+    "min_familiarity": 20
+  },
   "goe_step": 0.10,
   "goe_min": -5,
   "goe_max": 5,

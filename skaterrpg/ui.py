@@ -1,0 +1,190 @@
+"""Terminal helpers shared by the menus: asking, picking elements, showing
+capabilities, and running a competition. Only printing and asking here; the
+rules are in the other modules.
+"""
+
+from __future__ import annotations
+
+import random
+
+from .capability import LEARNED, LEARNING, LOCKED, MASTERED, NEW, ceiling, ladder, status, training
+from .competition import Competition
+from .condition import condition_modifier
+from .engine import parse_element
+from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
+from .models import ElementDef, ElementType, Event, Rules, Skater
+from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
+from .terminal import live_keys_supported
+
+MARKS = {MASTERED: "M", LEARNED: "L", LEARNING: "~", NEW: "-", LOCKED: "x"}
+LEGEND = "M mastered (85+)   L learned (50+)   ~ learning   - not started   x locked   (n) her natural limit"
+FAMILY_NAMES = {
+    "T": "Toe loop", "S": "Salchow", "Lo": "Loop", "F": "Flip", "Lz": "Lutz", "A": "Axel",
+    "LSp": "Layback", "CSp": "Camel", "SSp": "Sit", "FCSp": "Flying camel", "FSSp": "Flying sit",
+    "CCoSp": "Combination", "StSq": "Step sequence", "ChSq": "Choreo seq.",
+}
+
+
+# ---------------------------------------------------------------- asking
+
+
+def choose(prompt: str, options: list[str]) -> int:
+    width = len(str(len(options)))
+    for i, opt in enumerate(options, 1):
+        print(f"  {i:>{width}}. {opt}")
+    while True:
+        answer = input(f"{prompt} [1-{len(options)}]: ").strip()
+        if answer.isdigit() and 1 <= int(answer) <= len(options):
+            return int(answer) - 1
+        print("  Please type one of the numbers above.")
+
+
+def confirm(prompt: str) -> bool:
+    return input(f"{prompt} [y/n]: ").strip().lower().startswith("y")
+
+
+def pause() -> None:
+    input("\nPress Enter to continue...")
+
+
+# ---------------------------------------------------------------- skater
+
+
+def show_skater(skater: Skater, rules: Rules | None = None) -> None:
+    print(f"\n{skater.name}, {skater.age}  ({skater.club})")
+    if skater.blurb:
+        print(f"  {skater.blurb}")
+    print("  " + "  ".join(f"{k.title()} {v}" for k, v in skater.stats.items()))
+    condition = skater.condition
+    if rules:
+        condition += f" ({condition_modifier(skater.condition, rules):+d})"
+    print(f"  Composure {skater.composure}  Fatigue {skater.fatigue}  Condition {condition}"
+          f"  Traits: {', '.join(skater.traits) or '-'}")
+    print(f"  Strengths: {', '.join(skater.strengths) or '-'}   Weaknesses: {', '.join(skater.weaknesses) or '-'}")
+    for seg, prog in skater.programs.items():
+        print(f"  {SEGMENT_NAMES[seg]}: {', '.join(prog.elements)}")
+
+
+def element_line(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> str:
+    """'3Lz  Triple Lutz            68%  learned    limit 100'"""
+    st = status(skater, element, catalog, rules)
+    return (f"{element.code:<7}{element.name:<38}{training(skater, element):>3}%  {st:<10}"
+            f"limit {ceiling(skater, element, rules)}%")
+
+
+def element_cell(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> str:
+    st = status(skater, element, catalog, rules)
+    cell = f"{training(skater, element):>3} {MARKS[st]}"
+    top = ceiling(skater, element, rules)
+    if top < 100:
+        cell += f"({top})"
+    return f"{cell:<11}"
+
+
+def show_capabilities(skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> None:
+    """Every element ladder as a table of training %."""
+    print(f"\nCAPABILITIES  -  {skater.name}")
+    print("  " + LEGEND)
+    families: dict[tuple[ElementType, str], ElementDef] = {}
+    for e in catalog.values():
+        families.setdefault((e.type, e.family), e)
+
+    print(f"\n  {'JUMPS':<16}" + "".join(f"{h:<11}" for h in ("single", "double", "triple", "quad")))
+    for (kind, family), e in families.items():
+        if kind is ElementType.JUMP:
+            row = {r.rank: r for r in ladder(e, catalog)}
+            cells = [element_cell(skater, row[k], catalog, rules) if k in row else " " * 11 for k in (1, 2, 3, 4)]
+            print(f"  {FAMILY_NAMES.get(family, family):<16}" + "".join(cells))
+
+    print(f"\n  {'SPINS / STEPS':<22}" + "".join(f"{h:<11}" for h in ("base", "level 1", "level 2", "level 3", "level 4")))
+    for (kind, family), e in families.items():
+        if kind is not ElementType.JUMP:
+            row = {r.rank: r for r in ladder(e, catalog)}
+            cells = [element_cell(skater, row[k], catalog, rules) if k in row else " " * 11 for k in range(5)]
+            print(f"  {FAMILY_NAMES.get(family, family) + ' (' + family + ')':<22}"[:24] + "".join(cells))
+
+
+# ---------------------------------------------------------------- picking elements
+
+CATEGORIES = [
+    ("Jump", ElementType.JUMP),
+    ("Spin", ElementType.SPIN),
+    ("Step sequence", ElementType.STEP),
+    ("Choreographic sequence", ElementType.CHOREO),
+]
+
+
+def pick_from(kind: ElementType, skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str) -> ElementDef:
+    elements = [e for e in catalog.values() if e.type is kind]
+    print(f"\n        {'Element':<38}{'trained':>8}  {'status':<9}")
+    return elements[choose(prompt, [element_line(skater, e, catalog, rules) for e in elements])]
+
+
+def pick_element(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str = "Element") -> ElementDef:
+    """Category, then element. Shows training %, status and limit for each."""
+    print("\nWhich kind?")
+    kind = CATEGORIES[choose("Kind", [name for name, _ in CATEGORIES])][1]
+    return pick_from(kind, skater, catalog, rules, prompt)
+
+
+def describe_planned(code: str, skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> str:
+    """'3Lz+3T   68/85%   learned/mastered' for a program line."""
+    parts = parse_element(code, catalog)
+    pct = "/".join(str(training(skater, p)) for p in parts) + "%"
+    statuses = "/".join(status(skater, p, catalog, rules) for p in parts)
+    return f"{code:<12}{pct:<10}{statuses}"
+
+
+# ---------------------------------------------------------------- competing
+
+
+def pick_executor(rules: Rules, rng: random.Random, auto: bool | None = None, no_live: bool = False):
+    if auto is None:
+        print("\nHow do you want to skate?")
+        auto = choose("Mode", ["Play each element (type the keys)", "Auto (dice roll)"]) == 1
+    learned = rules.capability["learned"]
+    if auto:
+        return AutoExecutor(rng, learned)
+    live = live_keys_supported() and not no_live
+    if live:
+        executor = LiveKeyExecutor(
+            rules.keys, rng, luck_scale=rules.luck_scale, surprise_chance=rules.surprise_chance,
+            learned_at=learned, floor=rules.landing_floor,
+        )
+    else:
+        executor = KeyPressExecutor(rules.keys, rng, luck_scale=rules.luck_scale, learned_at=learned, floor=rules.landing_floor)
+    print("\nFor each element you'll see keys to type, e.g.")
+    print("  SPIN  A  S  D  F      STEP  E  R  T  Y      JUMP  Q  P  1  0  (left, right, left...)")
+    print("Harder jumps reach further: easy Q W / O P, mid adds Z X / . ,  hard adds 1 2 / 9 0 /")
+    if live:
+        print("Press Space when ready, then type the keys before the bar runs out (no Enter needed).")
+        print("Watch out: sometimes a key ahead of you changes (shown in magenta with '!').")
+    else:
+        print("Type them (spaces optional) and press Enter before time runs out.")
+    print("A combination is one element; a fall ends it.")
+    print("Even typed right, she can slip. Elements she hasn't learned (under 50%) rarely hold.")
+    return executor
+
+
+def run_competition(
+    skater: Skater,
+    event: Event,
+    catalog: dict[str, ElementDef],
+    rules: Rules,
+    executor,
+    names: dict[str, list[str]],
+    rng: random.Random,
+) -> tuple[int, int, float]:
+    """Skate both programs. Returns (place, field size, total)."""
+    print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level})\n{'=' * 68}")
+    print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
+    competition = Competition(event, skater, catalog, rules, executor, names, rng)
+    for segment in ("short", "free"):
+        input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
+        result = competition.skate(segment)
+        print("\n" + format_segment(result, event.name))
+        print("\n" + format_standings(competition.standings(segment), segment))
+    final = competition.standings("free")
+    place = [e.is_player for e in final].index(True) + 1
+    print(f"\n{skater.name} finishes {place} of {len(final)} at the {event.name}.")
+    return place, len(final), competition.player.total

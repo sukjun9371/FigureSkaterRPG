@@ -1,0 +1,27 @@
+{
+  "_comment": "One season. Weeks up to off_season_until have no competitions. A competition week has no training.",
+  "season_weeks": 28,
+  "off_season_until": 10,
+  "competitions": [
+    {
+      "week": 12,
+      "event": "club_cup"
+    },
+    {
+      "week": 15,
+      "event": "regional"
+    },
+    {
+      "week": 19,
+      "event": "grand_prix"
+    },
+    {
+      "week": 23,
+      "event": "nationals"
+    },
+    {
+      "week": 27,
+      "event": "worlds"
+    }
+  ]
+}

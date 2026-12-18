@@ -36,6 +36,12 @@ class ElementDef:
     keys: int  # length of the key sequence in the mini-game
     stat: str  # skater stat that drives quality (jumping, spinning, ...)
     layout: str  # which key layout from rules.json, e.g. "jump_hard"
+    difficulty: int  # 0-100; talent below this lowers how far she can train it
+
+    @property
+    def rank(self) -> int:
+        """Place on its ladder: rotations for jumps (3 for 3Lz), level for spins/steps (0 = Base)."""
+        return int(self.code[0]) if self.is_jump else (self.level or 0)
 
     @property
     def is_jump(self) -> bool:
@@ -62,6 +68,9 @@ class Rules:
     strength_bonus: int
     weakness_penalty: int
     conditions: list[dict]  # condition of the week tiers, best first
+    capability: dict  # learned / mastered thresholds, ceiling slope, see capability.py
+    landing_floor: float  # chance a 0% element holds when typed perfectly
+    training: dict  # weekly training numbers, see training.py
     program_rules: dict[str, dict]
 
 
@@ -85,6 +94,7 @@ class Skater:
     strengths: list[str] = field(default_factory=list)  # element families, e.g. "Lz", "LSp"
     weaknesses: list[str] = field(default_factory=list)
     condition: str = "Normal"  # condition of the week, see condition.py
+    blurb: str = ""  # one line for the skater picker
     consistency: dict[str, int] = field(default_factory=dict)  # element code -> %
     programs: dict[str, Program] = field(default_factory=dict)
 

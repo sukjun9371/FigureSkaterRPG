@@ -1,0 +1,224 @@
+{
+  "_comment": "Starting skaters. stats/composure/fatigue are 0-100 (stats = natural talent). consistency = training % per element; lower levels/rotations are filled in automatically. strengths/weaknesses are element families.",
+  "skaters": [
+    {
+      "name": "Mira Solberg",
+      "age": 19,
+      "club": "Silver Lake SC",
+      "stats": {
+        "skating": 68,
+        "jumping": 70,
+        "spinning": 66,
+        "footwork": 60,
+        "artistry": 64,
+        "stamina": 62
+      },
+      "composure": 55,
+      "fatigue": 20,
+      "traits": [
+        "Perfectionist"
+      ],
+      "strengths": [
+        "Lz",
+        "LSp"
+      ],
+      "weaknesses": [
+        "F",
+        "StSq"
+      ],
+      "consistency": {
+        "2T": 95,
+        "2Lo": 90,
+        "2A": 88,
+        "3T": 85,
+        "3S": 80,
+        "3Lo": 74,
+        "3F": 72,
+        "3Lz": 68,
+        "FCSp4": 80,
+        "LSp4": 75,
+        "CCoSp4": 78,
+        "StSq3": 80,
+        "ChSq1": 92
+      },
+      "programs": {
+        "short": {
+          "elements": [
+            "2A",
+            "3F",
+            "3Lz+3T",
+            "FCSp4",
+            "LSp4",
+            "StSq3",
+            "CCoSp4"
+          ],
+          "choreo_quality": 60,
+          "familiarity": 70
+        },
+        "free": {
+          "elements": [
+            "3Lz+3T",
+            "3F",
+            "3Lo",
+            "FCSp4",
+            "StSq3",
+            "2A",
+            "LSp4",
+            "3Lz",
+            "3S+2T+2Lo",
+            "ChSq1",
+            "2A+3T",
+            "CCoSp4"
+          ],
+          "choreo_quality": 60,
+          "familiarity": 60
+        }
+      },
+      "blurb": "Balanced senior with a strong Lutz. Shaky flip."
+    },
+    {
+      "name": "Ines Falk",
+      "age": 17,
+      "club": "Northgate SC",
+      "stats": {
+        "skating": 70,
+        "jumping": 60,
+        "spinning": 80,
+        "footwork": 74,
+        "artistry": 80,
+        "stamina": 66
+      },
+      "composure": 60,
+      "fatigue": 10,
+      "traits": [],
+      "strengths": [
+        "CCoSp",
+        "StSq"
+      ],
+      "weaknesses": [
+        "Lz"
+      ],
+      "consistency": {
+        "2T": 95,
+        "2Lo": 92,
+        "2F": 88,
+        "2Lz": 85,
+        "2A": 70,
+        "3T": 72,
+        "3S": 70,
+        "3Lo": 45,
+        "FCSp4": 85,
+        "LSp4": 88,
+        "CCoSp4": 86,
+        "StSq4": 70,
+        "ChSq1": 95
+      },
+      "programs": {
+        "short": {
+          "elements": [
+            "2A",
+            "3S",
+            "3T+2T",
+            "FCSp4",
+            "LSp4",
+            "StSq4",
+            "CCoSp4"
+          ],
+          "choreo_quality": 70,
+          "familiarity": 70
+        },
+        "free": {
+          "elements": [
+            "3T+2T",
+            "3S",
+            "2A",
+            "FCSp4",
+            "3Lo",
+            "StSq4",
+            "2Lz",
+            "LSp4",
+            "3T",
+            "ChSq1",
+            "2A+2T",
+            "CCoSp4"
+          ],
+          "choreo_quality": 70,
+          "familiarity": 60
+        }
+      },
+      "blurb": "Artistic spinner with lovely steps. Triples are a work in progress."
+    },
+    {
+      "name": "Rin Tamm",
+      "age": 15,
+      "club": "Eastside Ice",
+      "stats": {
+        "skating": 60,
+        "jumping": 84,
+        "spinning": 55,
+        "footwork": 52,
+        "artistry": 50,
+        "stamina": 58
+      },
+      "composure": 45,
+      "fatigue": 15,
+      "traits": [],
+      "strengths": [
+        "A",
+        "Lz"
+      ],
+      "weaknesses": [
+        "LSp"
+      ],
+      "consistency": {
+        "2T": 95,
+        "2A": 80,
+        "3T": 82,
+        "3S": 78,
+        "3Lo": 70,
+        "3F": 70,
+        "3Lz": 74,
+        "3A": 20,
+        "FCSp3": 70,
+        "LSp2": 60,
+        "CCoSp3": 72,
+        "StSq2": 70,
+        "ChSq1": 80
+      },
+      "programs": {
+        "short": {
+          "elements": [
+            "2A",
+            "3Lz+3T",
+            "3F",
+            "FCSp3",
+            "LSp2",
+            "StSq2",
+            "CCoSp3"
+          ],
+          "choreo_quality": 50,
+          "familiarity": 65
+        },
+        "free": {
+          "elements": [
+            "3Lz+3T",
+            "3F",
+            "3Lo",
+            "FCSp3",
+            "StSq2",
+            "2A",
+            "LSp2",
+            "3Lz",
+            "3S+2T",
+            "ChSq1",
+            "2A+3T",
+            "CCoSp3"
+          ],
+          "choreo_quality": 50,
+          "familiarity": 55
+        }
+      },
+      "blurb": "Fifteen and fearless. Huge jump talent (3A, even quads one day), rough spins."
+    }
+  ]
+}
