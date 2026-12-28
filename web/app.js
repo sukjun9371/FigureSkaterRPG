@@ -1,0 +1,728 @@
+// Figure Skater RPG, web version.
+//
+// The game rules are the Python package in ../skaterrpg, run in the browser
+// with Pyodide. This file only draws screens and plays the 6-button pad; it
+// talks to Python through skaterrpg/webapi.py (WebGame) with JSON only.
+"use strict";
+
+// Files of the Python package the page loads (kept in sync by tests/test_web.py).
+const PY_FILES = [
+  "__init__.py", "capability.py", "career.py", "competition.py", "condition.py", "data_loader.py", "engine.py",
+  "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
+  "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
+];
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const SAVE_KEY = "figure-skater-rpg.career";
+const CHORD_MS = 220;  // both thumbs must land within this window
+const LEFT = ["L1", "L2", "L3"], RIGHT = ["R1", "R2", "R3"], ALL = LEFT.concat(RIGHT);
+const KEYS = { w: "L1", s: "L2", x: "L3", o: "R1", l: "R2", ".": "R3" };
+const OUTCOME_CLASS = { clean: "o-clean", shaky: "o-shaky", "under-rotated": "o-under-rotated", fall: "o-fall" };
+
+const main = document.getElementById("main");
+let callPy = null;
+
+// ------------------------------------------------------------------ Python bridge
+
+function api(name, ...args) {
+  const reply = JSON.parse(callPy(name, JSON.stringify(args)));
+  if (reply.error) throw new Error(`${name}: ${reply.error}\n\n${reply.trace}`);
+  return reply.ok;
+}
+
+async function boot() {
+  const step = (text, f) => {
+    document.getElementById("loading-text").textContent = text;
+    document.getElementById("loading-fill").style.transform = `scaleX(${f})`;
+  };
+  try {
+    step("Loading the game engine…", 0.15);
+    const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
+    step("Loading the rules…", 0.7);
+    pyodide.FS.mkdirTree("/home/pyodide/skaterrpg/data");
+    const base = new URL("../skaterrpg/", location.href);
+    await Promise.all(PY_FILES.map(async f => {
+      const res = await fetch(new URL(f, base));
+      if (!res.ok) throw new Error(`Could not load ${f} (${res.status})`);
+      pyodide.FS.writeFile(`/home/pyodide/skaterrpg/${f}`, await res.text());
+    }));
+    step("Lacing up…", 0.9);
+    pyodide.runPython(`
+import json, sys, traceback
+sys.path.insert(0, "/home/pyodide")
+from skaterrpg.webapi import WebGame
+game = WebGame()
+def call(name, args_json):
+    try:
+        return json.dumps({"ok": getattr(game, name)(*json.loads(args_json))})
+    except Exception as e:
+        return json.dumps({"error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()})
+`);
+    callPy = pyodide.globals.get("call");
+    startScreen();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+function showError(err) {
+  console.error(err);
+  main.className = "app";
+  main.innerHTML = `
+    <h2>Something went wrong</h2>
+    <p class="muted">Please send a screenshot of this to Claude.</p>
+    <div class="error">${esc(String(err && err.stack || err))}</div>
+    <button class="btn primary" id="reload">Reload</button>`;
+  on("reload", () => location.reload());
+}
+window.addEventListener("error", e => showError(e.error || e.message));
+window.addEventListener("unhandledrejection", e => showError(e.reason));
+
+// ------------------------------------------------------------------ small helpers
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+function on(id, fn, ev = "click") {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(ev, e => { try { fn(e); } catch (err) { showError(err); } });
+}
+function onAll(sel, fn) {
+  main.querySelectorAll(sel).forEach(el => el.addEventListener("click", e => { try { fn(el, e); } catch (err) { showError(err); } }));
+}
+function render(html, fixed = false) {
+  main.className = fixed ? "app fixed" : "app";
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+}
+const loadSave = () => { try { return localStorage.getItem(SAVE_KEY) || ""; } catch { return ""; } };
+const writeSave = () => { try { const t = api("save"); if (t) localStorage.setItem(SAVE_KEY, t); } catch (err) { console.warn(err); } };
+const pct = v => `${Math.round(v)}%`;
+const signed = v => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2));
+const title = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function skaterCard(s, withPrograms = true) {
+  const stats = s.stats.map(st => `
+    <div class="stat"><span>${esc(title(st.name))}</span>
+      <span class="meter"><span class="pot" style="width:${st.potential}%"></span><span class="cur" style="width:${st.current}%"></span></span>
+      <span class="mono small">${st.current}/${st.potential}</span></div>`).join("");
+  const tags = [
+    ...s.strengths.map(f => `<span class="tag good">+ ${esc(f)}</span>`),
+    ...s.weaknesses.map(f => `<span class="tag bad">− ${esc(f)}</span>`),
+    ...s.traits.map(t => `<span class="tag">${esc(t)}</span>`),
+  ].join("");
+  const programs = withPrograms ? `
+    <div class="stack small">
+      <div><h3>Short program</h3><p class="mono">${esc(s.programs.short.join("  "))}</p></div>
+      <div><h3>Free skating</h3><p class="mono">${esc(s.programs.free.join("  "))}</p></div>
+    </div>` : "";
+  return `
+    <div class="card">
+      <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
+      <p class="muted small">${esc(s.club)} · ${esc(s.blurb)}</p>
+      <div class="stack">${stats}</div>
+      <p class="small muted">Current / potential · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)}</p>
+      ${tags ? `<div class="tags">${tags}</div>` : ""}
+      ${programs}
+    </div>`;
+}
+
+// ------------------------------------------------------------------ start and recruiting
+
+function startScreen() {
+  const saved = loadSave();
+  const summary = saved ? api("summary", saved) : null;
+  render(`
+    <h1 class="brand">Figure Skater RPG</h1>
+    <p class="muted">Coach a skater from childhood to the podium.</p>
+    <div class="stack">
+      ${summary ? `<button class="btn primary" id="continue">Continue career<small>${esc(summary.name)} · season ${summary.season}, week ${summary.week}</small></button>` : ""}
+      <button class="btn ${summary ? "" : "primary"}" id="new">New career<small>Recruit a skater and train her week by week</small></button>
+      <button class="btn" id="quick">Quick competition<small>One event with a random skater, nothing saved</small></button>
+    </div>
+    <p class="muted small">Play on a phone in portrait with both thumbs, or on a computer with the keys W S X and O L .</p>`);
+  on("continue", () => weekScreen(api("load", saved)));
+  on("new", () => {
+    if (summary) {
+      render(`<h2>Start over?</h2><p>This replaces your saved career with ${esc(summary.name)}.</p>
+        <button class="btn primary" id="yes">Yes, new career</button><button class="btn" id="no">Keep my career</button>`);
+      on("yes", () => recruitScreen("career"));
+      on("no", startScreen);
+    } else recruitScreen("career");
+  });
+  on("quick", () => recruitScreen("quick"));
+}
+
+function recruitScreen(mode, age = null) {
+  const [low, high] = api("ages");
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Back</button><h3>${mode === "career" ? "New career" : "Quick competition"}</h3></div>
+    <h2>Recruit a skater</h2>
+    <p class="muted">Choose her age. Her childhood of training is played out with the real rules.</p>
+    <div class="chips" id="ages">
+      <button class="chip" data-age="" aria-pressed="${age === null}">Random</button>
+      ${Array.from({ length: high - low + 1 }, (_, i) => low + i).map(a => `<button class="chip" data-age="${a}" aria-pressed="${a === age}">${a}</button>`).join("")}
+    </div>
+    <button class="btn primary" id="roll">Find a skater</button>`);
+  on("back", startScreen);
+  onAll("#ages .chip", el => recruitScreen(mode, el.dataset.age ? Number(el.dataset.age) : null));
+  on("roll", () => showRecruit(mode, age));
+}
+
+function showRecruit(mode, age) {
+  const s = api("roll_recruit", age);
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
+    ${skaterCard(s)}
+    <div class="grid2">
+      <button class="btn" id="again">Roll another</button>
+      <button class="btn primary" id="take">Take her</button>
+    </div>`);
+  on("back", () => recruitScreen(mode, age));
+  on("again", () => showRecruit(mode, age));
+  on("take", () => {
+    const r = api("take_recruit", mode);
+    if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events);
+  });
+}
+
+function eventScreen(events) {
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Start</button><h3>Quick competition</h3></div>
+    <h2>Which competition?</h2>
+    <div class="list">${events.map(e => `<button class="item" data-id="${e.id}"><span class="code">${esc(e.level.split(" ")[0])}</span><span>${esc(e.name)}<br><span class="why">${esc(e.level)}</span></span><span></span></button>`).join("")}</div>`);
+  on("back", startScreen);
+  onAll(".item", el => Competition.start(api("start_competition", el.dataset.id), "quick"));
+}
+
+// ------------------------------------------------------------------ the week (career hub)
+
+function weekScreen(w) {
+  const s = w.skater;
+  const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
+  const news = [w.report, ...w.news].filter(Boolean);
+  const actions = w.competition ? `
+      <button class="btn primary" id="compete">Compete<small>${esc(w.competition)}</small></button>
+      <button class="btn" id="withdraw">Withdraw<small>She rests instead</small></button>` : `
+      <button class="btn primary" id="train">Train an element<small>Jumps, spins, steps</small></button>
+      <div class="grid2">
+        <button class="btn" id="fitness">Fitness<small>Stamina toward her potential</small></button>
+        <button class="btn" id="rest">Rest<small>Energy +${w.rest_gain}</small></button>
+      </div>
+      <div class="grid2">
+        <button class="btn" id="run-short">Run-through SP<small>Familiarity +${w.run_through_gain}</small></button>
+        <button class="btn" id="run-free">Run-through FS<small>Familiarity +${w.run_through_gain}</small></button>
+      </div>`;
+  render(`
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>Season ${w.season} · week ${w.week} of ${w.weeks}</h3></div>
+    ${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
+    <div class="card">
+      <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
+      <div class="stat"><span>Energy</span><span class="meter"><span class="cur" style="width:${s.energy}%;background:${energyColor}"></span></span><span class="mono small">${s.energy}</span></div>
+      <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"}</p>
+      <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No more competitions this season."}</p>
+    </div>
+    ${w.low_energy ? `<div class="banner warn">She is low on energy: a bad week is likely and she'll skate worse. Consider resting.</div>` : ""}
+    <div class="stack">${actions}</div>
+    <div class="grid2">
+      <button class="btn" id="programs">Programs</button>
+      <button class="btn" id="caps">Capabilities</button>
+      <button class="btn" id="calendar">Calendar</button>
+      <button class="btn" id="skater">Her profile</button>
+    </div>`);
+  const done = r => { writeSave(); weekScreen(r); };
+  on("menu", startScreen);
+  on("train", () => trainScreen("jump"));
+  on("fitness", () => done(api("fitness")));
+  on("rest", () => done(api("rest")));
+  on("run-short", () => done(api("run_through", "short")));
+  on("run-free", () => done(api("run_through", "free")));
+  on("withdraw", () => done(api("withdraw")));
+  on("compete", () => checkPrograms());
+  on("programs", () => programScreen("short", "week"));
+  on("caps", capabilityScreen);
+  on("calendar", calendarScreen);
+  on("skater", () => {
+    render(`<div class="topbar"><button class="link" id="back">‹ Week</button><h3>Profile</h3></div>${skaterCard(api("skater_view", null))}`);
+    on("back", backToWeek);
+  });
+}
+const backToWeek = () => weekScreen(api("week", null, ""));
+
+function checkPrograms() {
+  const issues = api("program_check");
+  if (!issues.length) return Competition.start(api("start_competition", null), "career");
+  render(`
+    <h2>Before you go</h2>
+    <div class="banner warn">${issues.map(esc).join("<br>")}</div>
+    <button class="btn primary" id="go">Skate anyway</button>
+    <button class="btn" id="edit">Edit programs</button>
+    <button class="btn" id="back">Back to the week</button>`);
+  on("go", () => Competition.start(api("start_competition", null), "career"));
+  on("edit", () => programScreen("short", "week"));
+  on("back", backToWeek);
+}
+
+// ------------------------------------------------------------------ training, capabilities, calendar
+
+const KIND_TABS = [["jump", "Jumps"], ["spin", "Spins"], ["step", "Steps"], ["choreo", "Choreo"]];
+
+function elementRows(rows, clickable) {
+  return rows.map(r => `
+    <button class="item" data-code="${r.code}" ${clickable(r) ? "" : "disabled"}>
+      <span class="code">${esc(r.code)}</span>
+      <span>${esc(r.name)}<br><span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
+      <span class="pct">${pct(r.training)}</span>
+    </button>`).join("");
+}
+
+function trainScreen(kind) {
+  const rows = api("elements", kind);
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train one element</h3></div>
+    <div class="chips">${KIND_TABS.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
+    <p class="muted small">One element this week. Greyed out: locked (learn the one below first) or at her natural limit.</p>
+    <div class="list">${elementRows(rows, r => r.trainable)}</div>`);
+  on("back", backToWeek);
+  onAll(".chip", el => trainScreen(el.dataset.kind));
+  onAll(".item", el => { const r = api("train", el.dataset.code); writeSave(); weekScreen(r); });
+}
+
+function capabilityScreen() {
+  const c = api("capabilities");
+  const cell = x => x ? `<td><span class="status-${x.status}">${x.training}</span>${x.limit < 100 ? `<span class="muted">(${x.limit})</span>` : ""}</td>` : "<td></td>";
+  const table = (rows, heads) => `<div class="scroll"><table>
+      <tr><th class="l"></th>${heads.map(h => `<th>${h}</th>`).join("")}</tr>
+      ${rows.map(r => `<tr><td class="l">${esc(r.family)}</td>${r.cells.map(cell).join("")}</tr>`).join("")}
+    </table></div>`;
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Capabilities</h3></div>
+    <p class="small muted">Training % per element. <span class="status-mastered">Green</span> mastered (85+), <span class="status-learned">blue</span> learned (50+), <span class="status-learning">amber</span> learning. (n) = her natural limit.</p>
+    <div class="card"><h3>Jumps</h3>${table(c.jumps, ["1", "2", "3", "4"])}</div>
+    <div class="card"><h3>Spins and steps</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
+  on("back", backToWeek);
+}
+
+function calendarScreen() {
+  const rows = api("calendar_view");
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Season calendar</h3></div>
+    <p class="small muted">Weeks 1–10 are the off-season: training only.</p>
+    <div class="list">${rows.map(r => `
+      <div class="item" style="cursor:default"><span class="code">Wk ${r.week}</span>
+        <span>${esc(r.name)}<br><span class="why">${esc(r.level)}</span></span>
+        <span class="pct">${r.state === "result" ? `${r.place}/${r.of}` : r.state === "now" ? "now" : r.state === "withdrew" ? "—" : ""}</span></div>`).join("")}</div>`);
+  on("back", backToWeek);
+}
+
+// ------------------------------------------------------------------ program editor
+
+function programScreen(segment, back) {
+  const p = api("program", segment);
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Programs</h3></div>
+    <div class="chips">
+      <button class="chip" data-seg="short" aria-pressed="${segment === "short"}">Short program</button>
+      <button class="chip" data-seg="free" aria-pressed="${segment === "free"}">Free skating</button>
+    </div>
+    <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through week brings it back.</p>
+    ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
+    ${p.warnings.length ? `<div class="banner">${p.warnings.map(esc).join("<br>")}</div>` : ""}
+    <div class="list">${p.elements.map((e, i) => `
+      <div class="item" style="cursor:default">
+        <span class="code">${i + 1}. </span>
+        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span></span>
+        <span class="row">
+          <button class="link" data-act="up" data-i="${i}" aria-label="Move up">↑</button>
+          <button class="link" data-act="down" data-i="${i}" aria-label="Move down">↓</button>
+          <button class="link" data-act="replace" data-i="${i}">Change</button>
+          <button class="link" data-act="remove" data-i="${i}" aria-label="Remove">✕</button>
+        </span>
+      </div>`).join("")}</div>
+    <button class="btn" id="add">Add an element</button>`);
+  on("back", backToWeek);
+  onAll("[data-seg]", el => programScreen(el.dataset.seg, back));
+  on("add", () => pickElement(segment, "add", null));
+  onAll("[data-act]", el => {
+    const i = Number(el.dataset.i), act = el.dataset.act;
+    if (act === "remove") { api("program_edit", segment, "remove", i, null, null); writeSave(); programScreen(segment, back); }
+    else if (act === "up" && i > 0) { api("program_edit", segment, "move", i, null, i - 1); writeSave(); programScreen(segment, back); }
+    else if (act === "down" && i < p.elements.length - 1) { api("program_edit", segment, "move", i, null, i + 1); writeSave(); programScreen(segment, back); }
+    else if (act === "replace") pickElement(segment, "replace", i);
+  });
+}
+
+function pickElement(segment, op, index, kind = "jump", combo = []) {
+  const tabs = [...KIND_TABS.slice(0, 1), ["combo", "Combination"], ...KIND_TABS.slice(1)];
+  const listKind = kind === "combo" ? "jump" : kind;
+  const rows = api("elements", listKind);
+  const building = kind === "combo";
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Program</button><h3>${op === "add" ? "Add" : "Change"} element</h3></div>
+    <div class="chips">${tabs.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
+    ${building ? `<div class="card"><p>Combination: <b class="mono">${combo.length ? esc(combo.join("+")) : "pick the first jump"}</b></p>
+      ${combo.length >= 2 ? `<button class="btn primary" id="use">Use ${esc(combo.join("+"))}</button>` : ""}
+      ${combo.length ? `<button class="link" id="clear">Start again</button>` : ""}</div>` : ""}
+    <p class="small muted">You can pick anything, even elements she hasn't learned: they rarely land.</p>
+    <div class="list">${elementRows(rows, () => !(building && combo.length >= 3))}</div>`);
+  const apply = code => { api("program_edit", segment, op, index, code, null); writeSave(); programScreen(segment, "week"); };
+  on("back", () => programScreen(segment, "week"));
+  onAll(".chip", el => pickElement(segment, op, index, el.dataset.kind, []));
+  on("use", () => apply(combo.join("+")));
+  on("clear", () => pickElement(segment, op, index, "combo", []));
+  onAll(".item", el => building ? pickElement(segment, op, index, "combo", combo.concat(el.dataset.code)) : apply(el.dataset.code));
+}
+
+// ------------------------------------------------------------------ competition: the pad mini-game
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const side = b => b[0];
+
+// Turn a task into button steps: jumps alternate thumbs (hard jumps add a
+// two-thumb chord), spins stay on one thumb, steps zigzag across both.
+function makeSteps(task) {
+  const n = task.n_keys, steps = [];
+  let last = null;
+  if (task.layout.startsWith("jump")) {
+    let s = Math.random() < 0.5 ? LEFT : RIGHT;
+    for (let i = 0; i < n; i++) { const b = pick(s.filter(x => x !== last)); steps.push({ btns: [b] }); last = b; s = s === LEFT ? RIGHT : LEFT; }
+    if (task.layout === "jump_hard" && n >= 4) steps[1 + Math.floor(Math.random() * Math.min(3, n - 2))] = { btns: [pick(LEFT), pick(RIGHT)] };
+  } else if (task.layout === "spin") {
+    const col = Math.random() < 0.5 ? LEFT : RIGHT;
+    for (let i = 0; i < n; i++) { const b = pick(col.filter(x => x !== last)); steps.push({ btns: [b] }); last = b; }
+  } else {
+    for (let i = 0; i < n; i++) { const b = pick(ALL.filter(x => x !== last && (!last || x[1] !== last[1]))); steps.push({ btns: [b] }); last = b; }
+  }
+  return steps;
+}
+
+const Competition = {
+  mode: "career",
+  st: null,     // the element being skated
+
+  start(view, mode) {
+    this.mode = mode;
+    this.dispatch(view);
+  },
+
+  dispatch(view) {
+    if (view.segment_start) return this.segmentIntro(view);
+    if (view.type === "element") return this.element(view);
+    if (view.type === "segment_done") return this.sheet(view);
+    if (view.type === "competition_done") return this.done(view);
+    throw new Error(`Unexpected step: ${view.type}`);
+  },
+
+  segmentIntro(view) {
+    const s = view.segment_start;
+    render(`
+      <h3>${esc(s.event)}</h3>
+      <h2>${esc(s.name)}</h2>
+      <div class="card">
+        <p>Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
+        <p class="small muted">Each element: tap Ready, then hit the buttons shown. Steps with a + are chords: both thumbs at once. After a shaky jump in a combination you get Plan B.</p>
+      </div>
+      <button class="btn primary" id="go">Start the ${esc(s.name.toLowerCase())}</button>`);
+    on("go", () => this.element(Object.assign({}, view, { segment_start: null })));
+  },
+
+  // -- one element
+  element(view) {
+    const st = this.st = {
+      view, kind: view.kind, label: view.label, planned: view.planned, surprise: view.surprise,
+      parts: view.planned.map(t => ({ code: t.code, task: t, steps: makeSteps(t), done: [], errors: 0, outcome: null })),
+      j: 0, i: 0, live: false, finished: false, covered: true, total: view.planned.reduce((a, t) => a + t.time_limit, 0),
+      deadline: 0, partStart: 0, pending: null, decide: null, notes: [], lastLines: [], result: null,
+      attempt: api("answer", {}),  // the engine's first request: skate jump 0
+    };
+    this.prepareSurprises();
+    render(this.stageHtml(), true);
+    this.bindPad();
+    this.draw();
+  },
+
+  prepareSurprises() {
+    const st = this.st;
+    st.parts.forEach(p => {
+      const chance = st.surprise[p.task.layout] || 0;
+      p.trigger = p.steps.length >= 3 && Math.random() < chance ? 1 + Math.floor(Math.random() * (p.steps.length - 2)) : null;
+    });
+  },
+
+  stageHtml() {
+    const st = this.st;
+    const bv = st.planned.length > 1 ? st.planned.map(t => t.code).join(" + ") : "";
+    return `
+      <div class="topbar"><h3>Element ${st.view.number}</h3><span class="mono small muted">${st.planned.map(t => `${Math.round(t.consistency)}%`).join(" / ")} consistency</span></div>
+      <section class="stage" id="stage">
+        <div class="el-head"><div><div class="el-code">${esc(st.label)}</div><div class="muted small" id="partline">${esc(bv)}</div></div>
+          <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
+        <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
+        <div class="parts" id="parts"></div>
+        <div class="feedback" id="feedback">${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
+        <div class="overlay" id="overlay" hidden></div>
+      </section>
+      <div class="thumbs"><span>Left thumb</span><span>Right thumb</span></div>
+      <div class="padwrap">
+        <button class="cover" id="cover">Ready<small>The sequence appears when you tap</small></button>
+        <div class="pad" id="pad">
+          <div class="col L"><button data-btn="L1">W</button><button data-btn="L2">S</button><button data-btn="L3">X</button></div>
+          <div class="col R"><button data-btn="R1">O</button><button data-btn="R2">L</button><button data-btn="R3">.</button></div>
+        </div>
+      </div>`;
+  },
+
+  draw() {
+    const st = this.st, box = document.getElementById("parts");
+    if (!box) return;
+    box.innerHTML = st.parts.map((p, j) => {
+      const label = st.parts.length > 1 || p.outcome ? `${p.code}${p.outcome ? " · " + p.outcome : st.covered ? " · hidden until Ready" : ""}` : (st.covered ? "Hidden until Ready" : "Sequence");
+      const steps = p.steps.map((s, i) => {
+        const cls = ["step"];
+        if (st.covered) cls.push("covered");
+        else if (s.btns.length > 1) cls.push("chord");
+        if (st.live && !st.decide && j === st.j && i === st.i) cls.push("current");
+        if (p.done[i] === true) cls.push("ok"); else if (p.done[i] === false) cls.push("miss");
+        if (s.changed && p.done[i] === undefined) cls.push("changed");
+        const dots = ["L1", "R1", "L2", "R2", "L3", "R3"].map(b => `<span class="dot ${side(b)}${!st.covered && s.btns.includes(b) ? " on" : ""}"></span>`).join("");
+        return `<div class="${cls.join(" ")}">${dots}</div>`;
+      }).join("");
+      return `<div><div class="part-label">${esc(label)}</div><div class="steps">${steps}</div></div>`;
+    }).join("");
+    document.querySelectorAll(".pad button").forEach(b => b.classList.remove("target"));
+    const p = st.parts[st.j], cur = st.live && !st.decide && p && p.steps[st.i];
+    if (cur) cur.btns.forEach(b => document.querySelector(`[data-btn="${b}"]`).classList.add("target"));
+  },
+
+  bindPad() {
+    document.querySelectorAll(".pad button").forEach(el => {
+      el.addEventListener("pointerdown", e => { e.preventDefault(); this.press(el.dataset.btn); });
+      el.addEventListener("contextmenu", e => e.preventDefault());
+    });
+    on("cover", () => this.coverTapped());
+  },
+
+  coverTapped() {
+    const st = this.st;
+    if (st.finished) return this.next();
+    if (!st.live) this.go();
+  },
+
+  // Ready: reveal the sequence and start the clock (one clock for a whole combination)
+  go() {
+    const st = this.st;
+    st.covered = false; st.live = true;
+    st.start = performance.now();
+    st.deadline = st.start + st.total * 1000;
+    document.getElementById("cover").hidden = true;
+    this.beginAttempt(st.attempt);
+    const tick = now => {
+      if (this.st !== st || !st.live) return;
+      const left = (st.deadline - now) / 1000;
+      const f = Math.max(0, Math.min(1, left / st.total));
+      const fill = document.getElementById("fill");
+      fill.style.transform = `scaleX(${f})`;
+      fill.style.background = f > 0.5 ? "var(--good)" : f > 0.25 ? "var(--warn)" : "var(--bad)";
+      document.getElementById("secs").textContent = `${Math.max(0, left).toFixed(1)}s`;
+      if (st.pending && now > st.pending.until) { st.pending = null; this.mark(false); }
+      if (st.decide) {
+        const end = Math.min(st.decide.until, st.deadline);
+        const el = document.getElementById("decide-left");
+        if (el) el.textContent = `${Math.max(0, (end - now) / 1000).toFixed(1)}s`;
+        if (now >= end) this.choose(null);
+      } else if (left <= 0) {
+        return this.timeUp();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  },
+
+  beginAttempt(req) {
+    const st = this.st;
+    st.j = req.j; st.i = 0;
+    st.deadline += req.deadline_shift * 1000;
+    st.total += req.deadline_shift;
+    st.partStart = performance.now();
+    const p = st.parts[st.j];
+    p.flow = req.flow;
+    document.getElementById("partline").textContent = req.task.part || "";
+    this.draw();
+  },
+
+  press(btn) {
+    const el = document.querySelector(`[data-btn="${btn}"]`);
+    if (el) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 110); }
+    const st = this.st;
+    if (!st || !st.live || st.decide) return;
+    const step = st.parts[st.j].steps[st.i];
+    if (step.btns.length === 1) return this.mark(btn === step.btns[0]);
+    if (!st.pending) {  // chord: the first thumb opens a short window for the second
+      if (step.btns.includes(btn)) st.pending = { btn, until: performance.now() + CHORD_MS };
+      else this.mark(false);
+    } else {
+      const ok = step.btns.includes(btn) && btn !== st.pending.btn;
+      st.pending = null; this.mark(ok);
+    }
+  },
+
+  mark(ok) {
+    const st = this.st, p = st.parts[st.j];
+    p.done[st.i] = ok;
+    if (!ok) p.errors++;
+    st.i++;
+    // surprise: when she reaches the trigger, the step after next changes
+    if (p.trigger !== null && p.trigger !== undefined && st.i === p.trigger && st.i + 1 < p.steps.length && p.steps[st.i + 1].btns.length === 1) {
+      const old = p.steps[st.i + 1].btns[0], same = side(old) === "L" ? LEFT : RIGHT;
+      const prev = p.steps[st.i].btns[0];
+      p.steps[st.i + 1] = { btns: [pick(same.filter(x => x !== old && x !== prev))], changed: true };
+      p.trigger = null;
+      this.say(`<p class="surprise">A key ahead changed!</p>`);
+    }
+    if (st.i >= p.steps.length) return this.partDone(false);
+    this.draw();
+  },
+
+  partDone(timedOut) {
+    const st = this.st, p = st.parts[st.j];
+    const elapsed = (performance.now() - st.partStart) / 1000;
+    st.pending = null;
+    const reply = api("answer", { errors: p.errors, elapsed, timed_out: timedOut });
+    this.handle(reply);
+  },
+
+  timeUp() { this.partDone(true); },
+
+  // what the engine says after each jump
+  handle(reply) {
+    const st = this.st;
+    if (reply.last) this.showLanding(reply.last);
+    if (reply.type === "attempt") return this.beginAttempt(reply);
+    if (reply.type === "decide") return this.openDecide(reply);
+    if (reply.type === "element_done") return this.elementDone(reply);
+    throw new Error(`Unexpected step during an element: ${reply.type}`);
+  },
+
+  showLanding(last) {
+    const st = this.st, p = st.parts.find(x => x.code === last.code && !x.outcome) || st.parts[st.j];
+    p.outcome = last.outcome.toLowerCase();
+    const flow = p.flow ? ` <span class="muted">(flow ${p.flow > 0 ? "+" : ""}${Math.round(p.flow)})</span>` : "";
+    let line = `<p><b>${esc(last.code)}</b> <span class="${OUTCOME_CLASS[last.typed_id]}">${esc(last.typed)}</span> <span class="muted">(${esc(last.note)})</span>${flow}</p>`;
+    if (last.slip) line += `<p class="slip">…but ${esc(last.slip)}! → <span class="${OUTCOME_CLASS[last.outcome_id]}">${esc(last.outcome)}</span></p>`;
+    this.say(line);
+    this.draw();
+  },
+
+  say(html) {
+    const fb = document.getElementById("feedback");
+    if (fb) fb.insertAdjacentHTML("beforeend", html);
+  },
+
+  // Plan B or tag-on: choose while the clock keeps running
+  openDecide(req) {
+    const st = this.st;
+    st.decide = { req, until: performance.now() + req.seconds * 1000 };
+    const ov = document.getElementById("overlay");
+    const text = req.kind === "rescue" ? `${esc(req.landing)} landing. Plan B?` : "Clean! Tag on the missing jump?";
+    ov.innerHTML = `
+      <div class="row"><b>${text}</b><span class="mono" id="decide-left" style="color:var(--warn)">${req.seconds.toFixed(1)}s</span></div>
+      <div class="choices">${req.options.map(o => `<button class="choice" data-choice="${o.id}">${esc(title(o.label))}<small class="keyhint">${esc(o.key)}</small></button>`).join("")}</div>`;
+    ov.hidden = false;
+    ov.querySelectorAll(".choice").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); this.choose(b.dataset.choice); }));
+    this.draw();
+  },
+
+  choose(choice) {
+    const st = this.st;
+    if (!st.decide) return;
+    const req = st.decide.req;
+    st.decide = null;
+    document.getElementById("overlay").hidden = true;
+    const reply = api("answer", choice ? { choice } : {});
+    // the plan may have changed: a doubled jump, a skipped rest, a tag-on
+    st.deadline += reply.planned_shift * 1000;
+    st.total += reply.planned_shift;
+    const planned = reply.planned;
+    st.parts = st.parts.slice(0, planned.length);
+    planned.forEach((t, k) => {
+      if (!st.parts[k] || st.parts[k].code !== t.code) {
+        st.parts[k] = { code: t.code, task: t, steps: makeSteps(t), done: [], errors: 0, outcome: null, trigger: null };
+      }
+    });
+    const opt = req.options.find(o => o.id === reply.choice);
+    if (opt && reply.choice !== "go" && reply.choice !== "no") this.say(`<p class="surprise">${req.kind === "rescue" ? "Plan B" : "Tag-on"}: ${esc(opt.label)}</p>`);
+    this.handle(reply);
+  },
+
+  elementDone(r) {
+    const st = this.st;
+    st.live = false; st.finished = true; st.result = r;
+    const outcome = r.outcome === "under-rotated" && st.kind !== "jump" ? "lost level" : r.outcome;
+    this.say(`
+      <p class="verdict ${OUTCOME_CLASS[r.outcome]}">${esc(title(outcome))}</p>
+      <p class="mono">${esc(r.executed)} ${esc(r.info)} · BV ${r.base.toFixed(2)} · GOE ${r.goe > 0 ? "+" : ""}${r.goe} · <b>${r.score.toFixed(2)}</b></p>`);
+    const cover = document.getElementById("cover");
+    cover.innerHTML = "Next element<small>Tap to continue</small>";
+    cover.hidden = false;
+    this.draw();
+  },
+
+  next() {
+    this.dispatch(api("answer", {}));
+  },
+
+  // -- after a segment
+  sheet(v) {
+    const rows = v.elements.map(e => `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`).join("");
+    const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
+    const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
+    render(`
+      <h3>Judges' details</h3>
+      <h2>${esc(v.name)}: ${v.total.toFixed(2)}</h2>
+      <div class="card scroll"><table>
+        <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
+        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table></div>
+      <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
+        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${deds}</table></div>
+      ${this.standings(v.standings, v.segment)}
+      <button class="btn primary" id="continue">${v.segment === "short" ? "On to the free skate" : "Final results"}</button>`);
+    on("continue", () => this.dispatch(api("next_segment")));
+  },
+
+  standings(rows, after) {
+    const top = rows.filter((r, i) => i < 8 || r.you);
+    return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
+      <tr><th class="l">Pl</th><th class="l">Skater</th><th>SP</th>${after === "short" ? "" : "<th>FS</th><th>Total</th>"}</tr>
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td><td>${(r.short || 0).toFixed(2)}</td>${after === "short" ? "" : `<td>${(r.free || 0).toFixed(2)}</td><td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+    </table></div>`;
+  },
+
+  done(v) {
+    if (this.mode === "career") writeSave();
+    render(`
+      <h3>${esc(v.event)}</h3>
+      <h2>${v.place === 1 ? "Gold!" : v.place <= 3 ? "On the podium!" : "Final placing"}</h2>
+      <div class="card"><p class="el-code">${v.place} <span class="muted small">of ${v.of}</span></p><p class="mono">Total ${v.total.toFixed(2)}</p></div>
+      ${this.standings(v.standings, "free")}
+      <button class="btn primary" id="back">${this.mode === "career" ? "Back to the week" : "Back to the start"}</button>`);
+    on("back", () => (this.mode === "career" ? weekScreen(v.week) : startScreen()));
+  },
+};
+
+// keyboard: the pad keys, Space for Ready / Go, D and S (or N) for Plan B
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const st = Competition.st, k = e.key.toLowerCase();
+  if (!st || !document.getElementById("pad")) return;
+  try {
+    if (st.decide) {
+      const opts = st.decide.req.options;
+      if (k === " " || k === "enter") { e.preventDefault(); Competition.choose(opts[0].id); }
+      else { const o = opts.find(x => x.key.toLowerCase() === k); if (o) Competition.choose(o.id); }
+      return;
+    }
+    if ((k === " " || k === "enter") && (!st.live)) { e.preventDefault(); Competition.coverTapped(); return; }
+    if (KEYS[k]) { e.preventDefault(); Competition.press(KEYS[k]); }
+  } catch (err) { showError(err); }
+});
+
+boot();

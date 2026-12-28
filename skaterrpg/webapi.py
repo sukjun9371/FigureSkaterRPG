@@ -1,0 +1,375 @@
+"""The game as a web page sees it: plain JSON-ready values in and out.
+
+The page (web/app.js) runs this package inside the browser with Pyodide and
+talks to one WebGame object. Every method takes and returns plain values
+(dicts, lists, strings, numbers), so the page never handles Python objects.
+
+Competitions run step by step (engine.skate_program): start_competition()
+returns the first request, the page plays it and calls answer(...) with what
+the player did, and gets the next request back:
+
+    {"type": "element", ...}       an element begins: show it, hidden until Ready
+    {"type": "attempt", ...}       play this jump/element on the pad, answer
+                                   {"errors": n, "elapsed": s, "timed_out": bool}
+    {"type": "decide", ...}        Plan B or tag-on choice, answer {"choice": id}
+    {"type": "element_done", ...}  the element's score line, answer {}
+    {"type": "segment_done", ...}  score sheet and standings, call next_segment()
+    {"type": "competition_done", ...}
+
+After an attempt, the next request carries "last": how that jump landed
+(the typing result, then the skater's landing roll).
+
+Saving: save() returns a JSON string the page keeps in localStorage;
+load(text) restores the career.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+
+from .capability import can_train, ceiling, ladder, status, training
+from .career import Career, new_career
+from .competition import Competition
+from .condition import condition_modifier, roll_condition
+from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
+from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
+from .minigame import (
+    ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, outcome_for_errors,
+    outcome_label,
+)
+from .models import ElementType, Outcome, Skater
+from .programs import program_warnings, validate_program
+from .recruitment import generate_skater
+from .scoresheet import SEGMENT_NAMES
+from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
+
+KINDS = {"jump": ElementType.JUMP, "spin": ElementType.SPIN, "step": ElementType.STEP, "choreo": ElementType.CHOREO}
+
+
+class WebGame:
+    def __init__(self, seed: int | None = None):
+        self.rng = random.Random(seed)
+        self.catalog = load_catalog()
+        self.rules = load_rules()
+        self.calendar = load_calendar()
+        self.events = {e.id: e for e in load_events()}
+        self.names = load_names()
+        self.career: Career | None = None
+        self.recruit: Skater | None = None
+        self.quick: Skater | None = None  # skater of a quick competition (not saved)
+        self.comp: Competition | None = None
+        self.event_id: str | None = None
+        self.segment: str | None = None
+        self.steps = None
+        self.request = None
+        self.last: dict | None = None
+        self.shift = 0.0
+
+    # ------------------------------------------------------------ saving
+
+    def save(self) -> str:
+        return json.dumps(self.career.to_dict()) if self.career else ""
+
+    def load(self, text: str) -> dict:
+        self.career = Career.from_dict(json.loads(text))
+        return self.week()
+
+    def summary(self, text: str) -> dict | None:
+        """One line about a saved career, for the start screen."""
+        try:
+            data = json.loads(text)
+            return {"name": data["skater"]["name"], "season": data["season"], "week": data["week"]}
+        except (ValueError, KeyError, TypeError):
+            return None
+
+    # ------------------------------------------------------------ recruiting
+
+    def ages(self) -> list[int]:
+        return list(self.rules.recruitment["ages"])
+
+    def roll_recruit(self, age: int | None = None) -> dict:
+        low, high = self.rules.recruitment["ages"]
+        age = self.rng.randint(low, high) if age is None else max(low, min(high, int(age)))
+        self.recruit = generate_skater(age, self.rng, catalog=self.catalog, rules=self.rules,
+                                       calendar=self.calendar, names=self.names)
+        return self.skater_view(self.recruit)
+
+    def take_recruit(self, mode: str = "career") -> dict:
+        """mode 'career': start a career with her; 'quick': one competition."""
+        if mode == "career":
+            self.career = new_career(self.recruit, self.rules, self.rng)
+            self.quick = None
+            return self.week()
+        self.quick = self.recruit
+        return {"events": [{"id": e.id, "name": e.name, "level": e.level} for e in self.events.values()]}
+
+    # ------------------------------------------------------------ views
+
+    @property
+    def skater(self) -> Skater:
+        return self.quick if self.quick is not None else self.career.skater
+
+    def skater_view(self, s: Skater | None = None) -> dict:
+        s = s or self.skater
+        return {
+            "name": s.name, "age": s.age, "club": s.club, "blurb": s.blurb,
+            "stats": [{"name": k, "current": v, "potential": s.potential_of(k)} for k, v in s.stats.items()],
+            "composure": s.composure, "energy": s.energy, "condition": s.condition,
+            "condition_mod": condition_modifier(s.condition, self.rules),
+            "strengths": s.strengths, "weaknesses": s.weaknesses, "traits": s.traits,
+            "programs": {seg: p.elements for seg, p in s.programs.items()},
+        }
+
+    def week(self, news: list[str] | None = None, report: str = "") -> dict:
+        c = self.career
+        event_id = c.competition_this_week(self.calendar)
+        nxt = c.next_competition(self.calendar)
+        t = self.rules.training
+        return {
+            "season": c.season, "week": c.week, "weeks": self.calendar["season_weeks"],
+            "off_season": c.is_off_season(self.calendar),
+            "skater": self.skater_view(c.skater),
+            "competition": self.events[event_id].name if event_id else None,
+            "next": {"name": self.events[nxt[1]].name, "week": nxt[0], "in": nxt[0] - c.week} if nxt else None,
+            "low_energy": c.skater.energy <= 30,
+            "rest_gain": t["energy"]["rest"], "run_through_gain": t["run_through_familiarity"],
+            "news": news or [], "report": report,
+        }
+
+    def elements(self, kind: str) -> list[dict]:
+        """Every element of a kind with her training, status and limit (for pickers)."""
+        s = self.skater
+        rows = []
+        for e in self.catalog.values():
+            if e.type is not KINDS[kind]:
+                continue
+            ok, why = can_train(s, e, self.catalog, self.rules)
+            rows.append({"code": e.code, "name": e.name, "training": training(s, e), "base": e.base_value,
+                         "status": status(s, e, self.catalog, self.rules), "limit": ceiling(s, e, self.rules),
+                         "trainable": ok, "reason": why})
+        return rows
+
+    def capabilities(self) -> dict:
+        """Every ladder as rows of cells, for the capability table."""
+        s = self.skater
+        families: dict[tuple, object] = {}
+        for e in self.catalog.values():
+            families.setdefault((e.type, e.family), e)
+        jumps, others = [], []
+        for (kind, family), e in families.items():
+            cells = {r.rank: {"code": r.code, "training": training(s, r), "status": status(s, r, self.catalog, self.rules),
+                              "limit": ceiling(s, r, self.rules)} for r in ladder(e, self.catalog)}
+            row = {"family": family, "name": e.name.split(" Level")[0].replace(" (Base)", "").replace("Single ", ""),
+                   "cells": [cells.get(k) for k in ((1, 2, 3, 4) if kind is ElementType.JUMP else range(5))]}
+            (jumps if kind is ElementType.JUMP else others).append(row)
+        return {"jumps": jumps, "others": others}
+
+    def calendar_view(self) -> list[dict]:
+        c = self.career
+        results = {h["week"]: h for h in c.season_results()}
+        rows = []
+        for comp in self.calendar["competitions"]:
+            e = self.events[comp["event"]]
+            r = results.get(comp["week"])
+            state = ("result" if r else "withdrew" if comp["week"] < c.week else "now" if comp["week"] == c.week else "ahead")
+            rows.append({"week": comp["week"], "name": e.name, "level": e.level, "state": state,
+                         "place": r["place"] if r else None, "of": r["of"] if r else None, "total": r["total"] if r else None})
+        return rows
+
+    # ------------------------------------------------------------ programs
+
+    def program(self, segment: str) -> dict:
+        s, p = self.skater, self.skater.programs[segment]
+        rows = []
+        for code in p.elements:
+            parts = parse_element(code, self.catalog)
+            rows.append({"code": code, "training": [training(s, x) for x in parts],
+                         "status": [status(s, x, self.catalog, self.rules) for x in parts]})
+        return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows,
+                "familiarity": p.familiarity, "choreo": p.choreo_quality,
+                "problems": validate_program(p, self.catalog, self.rules),
+                "warnings": program_warnings(p, s, self.catalog, self.rules)}
+
+    def program_edit(self, segment: str, op: str, index: int | None = None, code: str | None = None,
+                     to: int | None = None) -> dict:
+        """op: 'replace' (index, code), 'add' (code), 'remove' (index), 'move' (index, to).
+        Changing elements costs familiarity; moving doesn't."""
+        p = self.skater.programs[segment]
+        if code is not None:
+            parse_element(code, self.catalog)  # raises for unknown elements
+        if op == "replace":
+            p.elements[index] = code
+        elif op == "add":
+            p.elements.append(code)
+        elif op == "remove":
+            p.elements.pop(index)
+        elif op == "move":
+            p.elements.insert(to, p.elements.pop(index))
+        if op != "move":
+            edit_familiarity(p, self.rules)
+        return self.program(segment)
+
+    def program_check(self) -> list[str]:
+        """Rule problems and unlearned elements in both programs (before skating)."""
+        issues = []
+        for segment, p in self.skater.programs.items():
+            issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in validate_program(p, self.catalog, self.rules)]
+            issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in program_warnings(p, self.skater, self.catalog, self.rules)]
+        return issues
+
+    # ------------------------------------------------------------ the week
+
+    def _end_week(self, report: str) -> dict:
+        news = self.career.finish_week(self.calendar, self.rules, self.rng)
+        return self.week(news, report)
+
+    def train(self, code: str) -> dict:
+        element = self.catalog[code]
+        ok, why = can_train(self.skater, element, self.catalog, self.rules)
+        if not ok:
+            return {"error": f"She can't train {code} now: {why}."}
+        return self._end_week(train_element(self.skater, element, self.catalog, self.rules, self.rng))
+
+    def fitness(self) -> dict:
+        return self._end_week(train_fitness(self.skater, self.rules))
+
+    def run_through(self, segment: str) -> dict:
+        return self._end_week(run_through(self.skater, self.skater.programs[segment], self.rules))
+
+    def rest(self) -> dict:
+        return self._end_week(rest(self.skater, self.rules))
+
+    def withdraw(self) -> dict:
+        return self._end_week("Withdrawn. " + rest(self.skater, self.rules))
+
+    # ------------------------------------------------------------ competition
+
+    def start_competition(self, event_id: str | None = None) -> dict:
+        if self.quick is None:
+            event_id = self.career.competition_this_week(self.calendar)
+        else:
+            roll_condition(self.quick, self.rules, self.rng)
+        self.event_id = event_id
+        event = self.events[event_id]
+        self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng)
+        return self._start_segment("short")
+
+    def _start_segment(self, segment: str) -> dict:
+        self.segment = segment
+        self.steps = self.comp.skate_steps(segment)
+        self.last = None
+        view = self._advance(lambda: next(self.steps))
+        view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name,
+                                 "condition": self.skater.condition,
+                                 "condition_mod": condition_modifier(self.skater.condition, self.rules)}
+        return view
+
+    def answer(self, payload: dict | None = None) -> dict:
+        payload = payload or {}
+        request = self.request
+        if isinstance(request, AttemptRequest):
+            response = self._attempt_from_page(request.task, payload)
+        elif isinstance(request, DecideRequest):
+            choice = payload.get("choice")
+            response = choice if choice in request.options else default_choice(request.options)  # no answer: the default
+            before = sum(t.time_limit for t in request.plan.planned)
+            view = self._advance(lambda: self.steps.send(response))
+            view["planned_shift"] = sum(t.time_limit for t in request.plan.planned) - before
+            view["planned"] = [self._task(t) for t in request.plan.planned]
+            view["choice"] = response
+            return view
+        else:
+            response = None
+        return self._advance(lambda: self.steps.send(response))
+
+    def next_segment(self) -> dict:
+        if self.segment == "short":
+            return self._start_segment("free")
+        return self._finish_competition()
+
+    def _finish_competition(self) -> dict:
+        final = self.comp.standings("free")
+        place = [e.is_player for e in final].index(True) + 1
+        view = {"type": "competition_done", "event": self.comp.event.name, "place": place, "of": len(final),
+                "total": self.comp.player.total, "standings": self._standings("free")}
+        if self.quick is None:
+            self.career.record(self.event_id, place, len(final), self.comp.player.total)
+            competition_energy(self.skater, self.rules)
+            view["week"] = self._end_week(f"{self.comp.event.name}: placed {place} of {len(final)}.")
+        self.comp = self.steps = self.request = None
+        return view
+
+    # -- turning requests into views and page answers into attempts
+
+    def _advance(self, step) -> dict:
+        try:
+            self.request = step()
+        except StopIteration as done:
+            self.request = None
+            return self._segment_done(done.value)
+        view = self._view(self.request)
+        if self.last is not None:
+            view["last"], self.last = self.last, None
+        return view
+
+    def _task(self, t: ElementTask) -> dict:
+        return {"code": t.code, "kind": t.kind.value, "layout": t.layout, "n_keys": t.n_keys,
+                "time_limit": round(t.time_limit, 2), "consistency": round(t.consistency, 1), "part": t.part}
+
+    def _view(self, r) -> dict:
+        if isinstance(r, ElementStart):
+            return {"type": "element", "number": r.plan.number, "label": r.plan.label,
+                    "kind": r.plan.parts[0].type.value, "planned": [self._task(t) for t in r.plan.planned],
+                    "makeup": bool(r.plan.makeup),
+                    "surprise": {k: v for k, v in self.rules.surprise_chance.items()}}
+        if isinstance(r, AttemptRequest):
+            planned = r.plan.planned[r.j] if r.j < len(r.plan.planned) else None
+            return {"type": "attempt", "j": r.j, "task": self._task(r.task),
+                    "flow": round(r.task.consistency - planned.consistency, 1) if planned and r.j > 0 else 0,
+                    "deadline_shift": round(r.task.time_limit - planned.time_limit, 2) if planned else r.task.time_limit,
+                    "tag_on": r.plan.tagged_on and r.j == len(r.plan.parts) - 1}
+        if isinstance(r, DecideRequest):
+            labels = ["Space"] + [CHOICE_KEYS[o].upper() for o in r.options[1:]]
+            kind = "makeup" if r.options[0] in (ADD, ADD_DOUBLE) else "rescue"
+            return {"type": "decide", "j": r.j, "kind": kind, "seconds": self.rules.plan_b["decide_seconds"],
+                    "landing": outcome_label(r.outcome, ElementType.JUMP),
+                    "options": [{"id": o, "label": r.plan.option_text(r.j, o), "key": k} for o, k in zip(r.options, labels)]}
+        if isinstance(r, ElementDone):
+            e = r.executed
+            return {"type": "element_done", "number": e.number, "planned": e.planned, "executed": e.executed,
+                    "info": e.info, "outcome": e.outcome.value, "base": e.base_value, "goe": e.goe,
+                    "goe_value": e.goe_value, "score": e.score}
+        raise ValueError(f"unknown request {r!r}")
+
+    def _attempt_from_page(self, task: ElementTask, data: dict) -> Attempt:
+        """What the player did on the pad -> outcome, then the skater's landing roll."""
+        if data.get("timed_out"):
+            typed = Attempt(Outcome.FALL, 1.0, "time ran out")
+        else:
+            errors = int(data.get("errors", 0))
+            used = float(data.get("elapsed", task.time_limit))
+            typed = Attempt(outcome_for_errors(errors), min(1.0, used / task.time_limit), errors_note(errors))
+        outcome, slip = landing_check(
+            typed.outcome, task.consistency, task.kind, self.rules.luck_scale, self.rng,
+            self.rules.capability["learned"], self.rules.landing_floor,
+        )
+        self.last = {"code": task.code, "typed": outcome_label(typed.outcome, task.kind), "typed_id": typed.outcome.value,
+                     "outcome": outcome_label(outcome, task.kind), "outcome_id": outcome.value, "slip": slip,
+                     "note": typed.note}
+        return Attempt(outcome, typed.speed_ratio, f"{typed.note}; {slip}" if slip else typed.note)
+
+    def _segment_done(self, result) -> dict:
+        return {"type": "segment_done", "segment": result.segment, "name": SEGMENT_NAMES[result.segment],
+                "elements": [{"number": e.number, "executed": e.executed, "info": e.info, "base": e.base_value,
+                              "goe": e.goe, "goe_value": e.goe_value, "score": e.score} for e in result.elements],
+                "components": result.components, "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
+                "deductions": result.deductions, "total": result.total, "standings": self._standings(result.segment),
+                "last": self.last}
+
+    def _standings(self, after: str) -> list[dict]:
+        rows = []
+        for i, e in enumerate(self.comp.standings(after), 1):
+            rows.append({"place": i, "name": e.name, "club": e.club, "short": e.short, "free": e.free,
+                         "total": e.total, "you": e.is_player})
+        return rows

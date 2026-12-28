@@ -19,6 +19,7 @@ Then add components and deductions.
 from __future__ import annotations
 
 import random
+from dataclasses import dataclass
 from typing import Callable, Protocol
 
 from . import scoring
@@ -255,6 +256,99 @@ class ComboPlan:
         return "no"
 
 
+# ---------------------------------------------------------------- step by step
+#
+# The engine never waits for the player itself. It *yields* requests and is
+# sent the answers, so any front end can drive it: the terminal answers at
+# once (drive() below, with an executor), a web page answers when the player
+# has played. The requests:
+#
+#   ElementStart(plan)            an element begins. Answer None to go jump by
+#                                 jump, or a list of Attempts if the front end
+#                                 skated the whole element itself.
+#   AttemptRequest(plan, j, task) skate jump/element j. Answer an Attempt.
+#   DecideRequest(plan, j, ...)   Plan B or tag-on choice. Answer a choice id.
+#   ElementDone(executed, plan)   an element was scored. Answer None.
+
+
+@dataclass
+class ElementStart:
+    plan: "ComboPlan"
+
+
+@dataclass
+class AttemptRequest:
+    plan: "ComboPlan"
+    j: int
+    task: ElementTask
+
+
+@dataclass
+class DecideRequest:
+    plan: "ComboPlan"
+    j: int
+    outcome: Outcome
+    options: list[str]
+
+
+@dataclass
+class ElementDone:
+    executed: ExecutedElement
+    plan: "ComboPlan"
+
+
+def element_steps(plan: "ComboPlan"):
+    """Skate one element, step by step (a generator). Returns its attempts.
+
+    A single element is one attempt. A jump combination is one attempt per
+    jump; how each jump lands changes the next one, the player may change the
+    plan in between (Plan B: go / double / skip), and after a fall the
+    combination is over. A clean solo jump may get a missing jump tagged on
+    (plan.makeup). plan.used lists the jumps actually skated.
+    """
+    whole = yield ElementStart(plan)
+    if whole is not None:
+        return list(whole)
+    attempts: list[Attempt] = []
+    j = 0
+    while j < len(plan.parts):
+        task = plan.next_task(j, attempts[-1].outcome if attempts else None)
+        attempt = yield AttemptRequest(plan, j, task)
+        attempts.append(attempt)
+        options = plan.options_after(j, attempt.outcome)
+        if options:
+            plan.apply((yield DecideRequest(plan, j, attempt.outcome, options)), j)
+        if attempt.outcome is Outcome.FALL:
+            break
+        j += 1
+    return attempts
+
+
+def answer_with(executor: Executor, request):
+    """How an executor (terminal, auto, test) answers one request."""
+    if isinstance(request, ElementStart):
+        plan = request.plan
+        if (len(plan.parts) > 1 or plan.makeup) and hasattr(executor, "attempt_combination"):
+            return executor.attempt_combination(plan)  # the live screen shows a whole combination at once
+        return None
+    if isinstance(request, AttemptRequest):
+        return executor.attempt(request.task)
+    if isinstance(request, DecideRequest):
+        decide = getattr(executor, "decide", None)
+        return decide(request.options, request.plan, request.j, request.outcome) if decide else default_choice(request.options)
+    return None
+
+
+def drive(steps, executor: Executor):
+    """Run a step-by-step generator to the end, answering with an executor."""
+    try:
+        request = next(steps)
+        while True:
+            request = steps.send(answer_with(executor, request))
+    except StopIteration as done:
+        return done.value
+
+
 def attempt_element(
     number: int,
     planned: str,
@@ -267,35 +361,10 @@ def attempt_element(
     executor: Executor,
     catalog: dict[str, ElementDef] | None = None,
     makeup: list[ElementDef] | None = None,
-) -> tuple[ComboPlan, list[Attempt]]:
-    """Ask the executor how the element went. Returns (plan, attempts).
-
-    A single element is one attempt. A jump combination is one attempt per
-    jump; how each jump lands changes the next one, the player may change the
-    plan in between (Plan B: go / double / skip), and after a fall the
-    combination is over. A clean solo jump may get a missing jump tagged on
-    (`makeup`). plan.used lists the jumps actually skated.
-
-    Executors that show a whole combination at once (the live timer) get the
-    plan in one attempt_combination() call; others get the jumps one by one,
-    with their decide() method (if any) asked for Plan B choices.
-    """
+) -> tuple["ComboPlan", list[Attempt]]:
+    """Ask the executor how the element went. Returns (plan, attempts)."""
     plan = ComboPlan(number, planned, parts, skater, program, position, n_elements, rules, catalog, makeup)
-    if (len(parts) > 1 or plan.makeup) and hasattr(executor, "attempt_combination"):
-        return plan, executor.attempt_combination(plan)
-    attempts: list[Attempt] = []
-    j = 0
-    while j < len(plan.parts):
-        attempt = executor.attempt(plan.next_task(j, attempts[-1].outcome if attempts else None))
-        attempts.append(attempt)
-        options = plan.options_after(j, attempt.outcome)
-        if options:
-            decide = getattr(executor, "decide", None)
-            plan.apply(decide(options, plan, j, attempt.outcome) if decide else default_choice(options), j)
-        if attempt.outcome is Outcome.FALL:
-            break
-        j += 1
-    return plan, attempts
+    return plan, drive(element_steps(plan), executor)
 
 
 # ---------------------------------------------------------------- make-up (tag-on) rules
@@ -382,16 +451,15 @@ def score_element(
 # ---------------------------------------------------------------- whole program
 
 
-def perform_program(
+def skate_program(
     skater: Skater,
     program: Program,
     catalog: dict[str, ElementDef],
     rules: Rules,
-    executor: Executor,
     rng: random.Random,
-    on_element: Callable[[ExecutedElement], None] | None = None,
-) -> SegmentResult:
-    """Skate every element of the program and return the scored segment."""
+):
+    """Skate every element of the program, step by step (a generator; see
+    the requests above). Returns the scored SegmentResult."""
     elements: list[ExecutedElement] = []
     n = len(program.elements)
     owed: list[ElementDef] = []  # jumps missed from combinations that ended short, one per combination
@@ -406,7 +474,8 @@ def perform_program(
                 if makeup:
                     offered = jump
                     break
-        plan, attempts = attempt_element(i + 1, planned, parts, skater, program, i, n, rules, executor, catalog, makeup)
+        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup)
+        attempts = yield from element_steps(plan)
         done_parts = plan.used[: len(attempts)]
         consistency = min(t.consistency for t in plan.used_tasks[: len(attempts)])  # of the jumps actually done
         executed = score_element(i + 1, planned, done_parts, attempts, consistency, skater, catalog, rules, rng)
@@ -415,8 +484,7 @@ def perform_program(
             owed.remove(offered)  # made up
         elif len(parts) > 1 and len(attempts) < len(parts):
             owed.append(parts[len(attempts)])  # ended short (skip or fall): owe the first jump not done
-        if on_element:
-            on_element(executed)
+        yield ElementDone(executed, plan)
 
     falls = sum(1 for e in elements if e.outcome is Outcome.FALL)
     components = scoring.program_components(skater, program, falls)
@@ -428,3 +496,24 @@ def perform_program(
         deductions[f"Falls ({falls})"] = scoring.fall_deduction(falls, rules.fall_deductions)
     total = scoring.segment_score(tes, pcs, sum(deductions.values()))
     return SegmentResult(skater.name, program.segment, elements, components, factor, tes, pcs, deductions, total)
+
+
+def perform_program(
+    skater: Skater,
+    program: Program,
+    catalog: dict[str, ElementDef],
+    rules: Rules,
+    executor: Executor,
+    rng: random.Random,
+    on_element: Callable[[ExecutedElement], None] | None = None,
+) -> SegmentResult:
+    """Skate every element of the program with an executor and return the scored segment."""
+    steps = skate_program(skater, program, catalog, rules, rng)
+    try:
+        request = next(steps)
+        while True:
+            if isinstance(request, ElementDone) and on_element:
+                on_element(request.executed)
+            request = steps.send(answer_with(executor, request))
+    except StopIteration as done:
+        return done.value
