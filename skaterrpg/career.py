@@ -4,22 +4,29 @@ The calendar (data/calendar.json) says which weeks have competitions. Weeks
 up to "off_season_until" are the off-season (training only). In a competition
 week she competes (or withdraws and rests) and cannot train.
 
-Saved as JSON in saves/career.json (ignored by git).
+Saved as JSON in saves/career.json (ignored by git). Every save carries a
+format version; older saves are upgraded on load (migrate_save) without
+lowering anything the skater already has.
+
+    version 1  (no "version" field) fatigue, stats only
+    version 2  energy replaces fatigue (energy = 100 - fatigue), per-attribute potential
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .condition import roll_condition
-from .data_loader import skater_from_dict, skater_to_dict
+from .data_loader import load_skaters, skater_from_dict, skater_to_dict
 from .models import Rules, Skater
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
+SAVE_VERSION = 2
 
 
 @dataclass
@@ -64,7 +71,7 @@ class Career:
         return [h for h in self.history if h["season"] == season]
 
     def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
-        """End the week: some fatigue wears off, move on, roll next week's
+        """End the week: a little Energy comes back, move on, roll next week's
         condition. Starts a new season after the last week. Returns news lines."""
         news = []
         weekly_recovery(self.skater, rules)
@@ -80,11 +87,46 @@ class Career:
     # -- saving
 
     def to_dict(self) -> dict:
-        return {"season": self.season, "week": self.week, "history": self.history, "skater": skater_to_dict(self.skater)}
+        return {
+            "version": SAVE_VERSION,
+            "season": self.season,
+            "week": self.week,
+            "history": self.history,
+            "skater": skater_to_dict(self.skater),
+        }
 
     @classmethod
     def from_dict(cls, data: dict) -> "Career":
+        data = migrate_save(data)
         return cls(skater_from_dict(data["skater"]), data["season"], data["week"], data["history"])
+
+
+# ---------------------------------------------------------------- save upgrades
+
+
+def migrate_save(data: dict) -> dict:
+    """Upgrade a save to SAVE_VERSION, one version at a time. Returns a copy."""
+    data = copy.deepcopy(data)
+    version = data.get("version", 1)
+    if version > SAVE_VERSION:
+        raise ValueError(f"This save is from a newer version of the game (format {version}).")
+    if version < 2:
+        _v1_to_v2(data)
+    data["version"] = SAVE_VERSION
+    return data
+
+
+def _v1_to_v2(data: dict) -> None:
+    """Fatigue becomes Energy (100 - fatigue). Potential is added: the starting
+    skater's potential if she is one of them, and never below her current
+    attributes, so nothing she has is lowered."""
+    skater = data["skater"]
+    if "fatigue" in skater:
+        skater["energy"] = 100 - skater.pop("fatigue")
+    skater.setdefault("energy", 100)
+    if not skater.get("potential"):
+        start = next((s.potential for s in load_skaters() if s.name == skater["name"]), {})
+        skater["potential"] = {k: max(v, start.get(k, v)) for k, v in skater["stats"].items()}
 
 
 def new_career(skater: Skater, rules: Rules, rng: random.Random) -> Career:

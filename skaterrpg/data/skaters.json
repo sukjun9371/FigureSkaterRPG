@@ -1,5 +1,5 @@
 {
-  "_comment": "Starting skaters. stats/composure/fatigue are 0-100 (stats = natural talent). consistency = training % per element; lower levels/rotations are filled in automatically. strengths/weaknesses are element families.",
+  "_comment": "Starting skaters. stats = CURRENT attributes (0-100); potential = per-attribute development ceiling (PROVISIONAL values). energy 0-100 = readiness to train/compete. composure 0-100. consistency = training % per element; lower levels/rotations are filled in automatically. strengths/weaknesses are element families.",
   "skaters": [
     {
       "name": "Mira Solberg",
@@ -13,8 +13,16 @@
         "artistry": 64,
         "stamina": 62
       },
+      "potential": {
+        "skating": 75,
+        "jumping": 76,
+        "spinning": 72,
+        "footwork": 66,
+        "artistry": 78,
+        "stamina": 75
+      },
       "composure": 55,
-      "fatigue": 20,
+      "energy": 80,
       "traits": [
         "Perfectionist"
       ],
@@ -88,8 +96,16 @@
         "artistry": 80,
         "stamina": 66
       },
+      "potential": {
+        "skating": 82,
+        "jumping": 72,
+        "spinning": 90,
+        "footwork": 88,
+        "artistry": 92,
+        "stamina": 80
+      },
       "composure": 60,
-      "fatigue": 10,
+      "energy": 90,
       "traits": [],
       "strengths": [
         "CCoSp",
@@ -160,8 +176,16 @@
         "artistry": 50,
         "stamina": 58
       },
+      "potential": {
+        "skating": 80,
+        "jumping": 97,
+        "spinning": 70,
+        "footwork": 70,
+        "artistry": 72,
+        "stamina": 78
+      },
       "composure": 45,
-      "fatigue": 15,
+      "energy": 85,
       "traits": [],
       "strengths": [
         "A",

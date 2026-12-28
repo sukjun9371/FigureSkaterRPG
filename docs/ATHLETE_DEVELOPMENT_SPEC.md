@@ -332,7 +332,16 @@ Until these are decided, use clearly labelled provisional values in isolated con
 
 Do not attempt to implement every future system in one large rewrite. Keep each stage playable and testable.
 
-## 15. Decisions log
+## 15. Implementation status
+
+| Step (section 14) | Status |
+|---|---|
+| 1. Inspect code, report discrepancies | Done 2026-12-28; resolved as decisions D1-D6 below |
+| 2. Current attributes vs potential, Energy, save migration | Done 2026-12-28. Each attribute has current + potential; fitness grows stamina toward potential with diminishing returns; Energy replaces fatigue everywhere (D4); saves carry a version and v1 saves upgrade (energy = 100 - fatigue, potential from the starting skater, never below current). All new numbers are labelled PROVISIONAL in the data files |
+| 3. Targeted jump training (with D1, D5) | Next. Training speeds tuned (D7, D8) against the pacing target (D9); still to build: D1 unlock/cap rules, secondary attribute gains, D5 affinities |
+| 4-8 | Not started |
+
+## 16. Decisions log
 
 Decisions made after the specification above, while reviewing it against the code. Where they conflict with earlier sections, these take precedence.
 
@@ -346,6 +355,7 @@ Replaces the current code's rule that a lower jump is always at least as trained
 4. **Train the base first:** training a capped jump cannot raise its usable proficiency above the cap; the lower jump must be trained first.
 5. **Stays open:** once a jump has opened, it stays open even if the lower jump later drops below 100%. It can still be trained, but only up to the cap.
 6. **Existing skaters:** jumps that starting skaters or existing saves already have trained stay open, even where the lower jump is below 100%. They are still subject to the cap. The 100% rule applies to jumps opened from now on.
+7. **Limit below 100 (amended 2026-12-28):** the next jump opens when the jump below reaches 100% **or its limit, whichever is lower**. A skater whose natural limit on a jump is below 100 can still attempt the next jump, which stays capped by the cap rule (point 3). Without this, a weakness could block a jump for a whole career.
 
 100% proficiency is still not a guaranteed landing: effective consistency stays capped below 100 (currently 99) and condition, Energy and pressure still apply.
 
@@ -388,3 +398,39 @@ Today strengths/weaknesses (element families such as Lz, F, LSp, StSq) add +-8 e
 2. **On the score sheet:** when the flawed jump is skated, it can be called with "!" or "e" and lose GOE and/or base value, as in ISU judging. Call chances and penalties are provisional.
 3. **Correction:** edge-correction practice can eliminate the flaw over time, typically "e" -> "!" -> gone.
 4. **Open:** which jumps can carry a flaw (proposed: Flip and Lutz only, as in real edge calls); whether edge correction is its own weekly activity (proposed: yes, using that week's one activity); how many weeks a correction takes; whether a corrected flaw can return (for example under pressure or after a break); penalty and call-chance values.
+
+### D7. Training gains: no Energy effect for now; random factor kept (2026-12-28)
+
+1. Energy does not change training gains for now. Energy still has its costs, rest still restores it, and low Energy still lowers competition consistency and makes a bad week more likely (D4). This sets aside "low Energy reduces training effectiveness" (section 2.4) until it is revisited.
+2. The weekly random factor stays at +-25% (each value in the range equally likely; repeatable with `--seed`).
+
+### D8. Training speed by rotation and level (2026-12-28)
+
+Skaters should be busy: easy elements are mastered in weeks, and each rotation or level takes longer. Weekly gain = base x talent/70 x room left under her limit (never below 25%, so the last stretch to the limit doesn't crawl) x condition, +-25% random. Values provisional, in `rules.json`:
+
+| Element | Base gain | Target: weeks from 0% to 100% at average talent |
+|---|---|---|
+| Single jump | 80 | 2-3 |
+| Double jump | 48 | about 5 (a quarter of the earlier pace) |
+| Triple jump | 24 | about 10 (a quarter of the earlier pace) |
+| Quad jump | 12 | about 20 |
+| Axels | 1A 64, 2A 36, 3A 18 | between the neighbouring rotations (1A is 1.5 rotations, and so on) |
+| Spin / step levels Base, 1, 2, 3, 4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 weeks |
+
+The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
+
+Talent shifts these: a more talented skater is faster, a weakness slower and may hit a limit below 100.
+
+### D9. Pacing target: full program by the junior debut (2026-12-28)
+
+The training numbers (D8) are tuned against this target:
+
+- An **average skater** (all attributes 70, no strengths or weaknesses, Normal condition, average luck) who **starts from zero at about age 6** has the standard short and free program by about **age 13, the junior debut**.
+- One season = one year. A season has 28 weeks, of which about 18 are training weeks (competition weeks and rest weeks take the rest).
+- Standard programs used for the check:
+  - Short: 3Lz+3T, 3F, 2A, LSp4, FCSp4, StSq3 (or 4), CCoSp4
+  - Free: 3Lz+3T, 3F, 3Lo, 3Lz+2T+2Lo, 2A+3T, 3S, 2A, FCSp4, CCoSp4, FCCoSp4, StSq3 (or 4), ChSq1
+- Simulated with the current numbers: every single and double at 100%, triples, spins and steps at 90%: **129 training weeks, about 7 seasons**. Everything at 100%: 145 training weeks, about 8 seasons. Breakdown at 90%: singles and doubles 44 weeks, triples 40, spins 32, steps and choreo 13.
+- Spin levels still open at 50% of the level below (D3). If spins get a 100% unlock rule at the spin step, the spin share grows (to roughly 60 weeks) and the numbers need re-tuning against this target.
+- Talent shifts the pace: talented skaters get there sooner, and weaknesses slow or cap single ladders.
+

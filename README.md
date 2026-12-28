@@ -39,18 +39,28 @@ A season has 28 weeks. Weeks 1-10 are the **off-season**; competitions are in we
 
 | Activity | Effect |
 |---|---|
-| Train an element | + training % on that element (see below), adds fatigue (jumps more) |
-| Fitness | stamina +2, adds fatigue |
-| Program run-through | familiarity +12 for one program, a little fatigue |
-| Rest | fatigue -30 |
-| *(competition week)* | compete or withdraw; **no training** |
+| Train an element | + training % on that element (see below); energy -12 (jumps -15) |
+| Fitness | stamina grows toward her stamina potential; energy -15 |
+| Program run-through | familiarity +12 for one program; energy -10 |
+| Rest | energy +30 |
+| *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
 Editing programs, viewing capabilities and the calendar don't use up the week.
 
-**Fatigue and stamina.** Training and competing add fatigue; higher stamina means less
-of it, and a little wears off every week. A tired skater learns more slowly and is more
-likely to have a bad week (condition of the week), which hurts in competition. So the
-off-season is the time to build, and in season you juggle training, rest and events.
+**Energy and stamina.** Energy (0-100) is how ready she is to train or compete right
+now: training and competing use it, rest restores it, and 6 comes back every week on
+its own. Low energy means smaller training gains, lower consistency in competition and
+a bad week (condition of the week) becomes more likely. Stamina is different: it is a
+long-term attribute that only matters while she skates a program (late elements of the
+free skate), and it doesn't change energy costs. So the off-season is the time to
+build, and in season you juggle training, rest and events.
+
+**Current attributes and potential.** Each attribute (skating, jumping, spinning,
+footwork, artistry, stamina) has a current value and its own potential, shown as
+`Jumping 70/76`. Growth slows as she gets close to her potential and stops there. For
+now only stamina is trained directly (fitness weeks); the other attributes start
+growing with the next development step. Energy costs and potential values are
+provisional and will be tuned.
 
 ### Capabilities: talent + training
 
@@ -73,8 +83,24 @@ that element to. Elements harder than her talent (`difficulty` in `elements.csv`
 lower limit: `100 - (difficulty - talent) x 3`. E.g. Mira can train the 3A only to 55%
 and quads to about 40%; Rin can reach 100% on the 3A.
 
-**Weekly gain** = 12 x talent/70, shrinking as she nears her limit, better on a good week
-and worse when tired. Roughly: a new element gains ~10% a week at first, a 70% element ~4%.
+**Weekly gain** = base x talent/70 x room left under her limit (never below 25%, so the
+last stretch doesn't crawl) x condition, +-25% random. The base depends on the element:
+easier rotations and levels learn much faster.
+
+| Element | Base gain | Weeks from 0% to 100% (average talent) |
+|---|---|---|
+| Single jump | 80 | 2-3 |
+| 1A | 64 | 2-3 |
+| Double jump | 48 | about 5 |
+| 2A | 36 | about 6 |
+| Triple jump | 24 | about 10 |
+| 3A | 18 | about 13 |
+| Quad jump | 12 | about 20 |
+| Spin / step: Base, L1, L2, L3, L4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 |
+
+The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
+
+Energy doesn't change training gains for now. All of these numbers are provisional.
 
 ### Building programs
 
@@ -135,8 +161,8 @@ next to each element and is built from:
 |---|---|
 | Training | her training % for that element |
 | Strengths / weaknesses | +8 / -8 for listed element families, e.g. `Lz`, `F`, `LSp`, `StSq` |
-| Condition of the week | rolled before the event: Great +8, Good +4, Normal 0, Off -5, Bad -10. Fatigue makes bad weeks likelier, composure good ones |
-| Program and body | familiarity, fatigue, composure, stamina late in the free skate, second jump of a combo |
+| Condition of the week | rolled before the event: Great +8, Good +4, Normal 0, Off -5, Bad -10. Low energy makes bad weeks likelier, composure good ones |
+| Program and body | familiarity, energy, composure, stamina late in the free skate, second jump of a combo |
 
 The same number also sets the time limit, so a skater in form gets more time *and*
 slips less. Auto mode uses it as its dice roll.
@@ -192,8 +218,8 @@ skaterrpg/
   competition.py    the field of opponents and the standings
   scoresheet.py     turns results into the printed score sheet
   capability.py     talent, limits, training status, unlocking (ladders)
-  training.py       one week: train an element, fitness, run-through, rest; fatigue
-  career.py         seasons, weeks, the calendar, results history, save/load
+  training.py       one week: train an element, fitness, run-through, rest; energy
+  career.py         seasons, weeks, the calendar, results history, save/load, save upgrades
   __main__.py       start menu: new career, continue, quick competition
   career_menu.py    career screens: week menu, training, program editor, calendar
   ui.py             shared screen helpers: element picker, capability table, competing

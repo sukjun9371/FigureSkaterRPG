@@ -5,12 +5,12 @@ import random
 import pytest
 
 from skaterrpg.capability import LEARNED, LOCKED, MASTERED, NEW, can_train, ceiling, prerequisite, status
-from skaterrpg.career import Career, load_career, new_career, save_career
-from skaterrpg.data_loader import load_calendar, load_catalog, load_rules, load_skater, load_skaters
+from skaterrpg.career import SAVE_VERSION, Career, load_career, migrate_save, new_career, save_career
+from skaterrpg.data_loader import load_calendar, load_catalog, load_rules, load_skater, load_skaters, skater_to_dict
 from skaterrpg.minigame import hold_chance, landing_check
 from skaterrpg.models import ElementType, Outcome, Program
 from skaterrpg.programs import program_warnings, validate_program
-from skaterrpg.training import add_fatigue, element_gain, rest, train_element, train_fitness
+from skaterrpg.training import attribute_gain, element_gain, rest, train_element, train_fitness, use_energy
 
 CATALOG = load_catalog()
 RULES = load_rules()
@@ -20,7 +20,7 @@ def blank_skater(**changes):
     skater = load_skater()
     skater.consistency = {}
     skater.strengths, skater.weaknesses = [], []
-    skater.fatigue, skater.condition = 0, "Normal"
+    skater.energy, skater.condition = 100, "Normal"
     for name, value in changes.items():
         setattr(skater, name, value)
     return skater
@@ -99,12 +99,12 @@ def test_program_warnings_flag_unlearned_elements():
 # ---------------------------------------------------------------- training
 
 
-def test_training_raises_an_element_and_adds_fatigue():
+def test_training_raises_an_element_and_uses_energy():
     skater = blank_skater(consistency={"2A": 80})
     line = train_element(skater, CATALOG["2A"], CATALOG, RULES, random.Random(0))
     assert skater.consistency["2A"] > 80
     assert skater.consistency["1A"] == skater.consistency["2A"]  # ladder kept in order
-    assert skater.fatigue > 0
+    assert skater.energy < 100
     assert "2A training" in line
 
 
@@ -127,7 +127,7 @@ def test_training_never_passes_the_ceiling():
     top = ceiling(skater, CATALOG["3A"], RULES)
     rng = random.Random(3)
     for _ in range(80):
-        skater.fatigue = 0
+        skater.energy = 100
         if not can_train(skater, CATALOG["3A"], CATALOG, RULES)[0]:
             break
         train_element(skater, CATALOG["3A"], CATALOG, RULES, rng)
@@ -139,17 +139,83 @@ def test_locked_elements_cannot_be_trained():
         train_element(blank_skater(), CATALOG["3T"], CATALOG, RULES, random.Random(0))
 
 
-def test_stamina_means_less_fatigue_and_rest_recovers():
+def test_energy_costs_do_not_depend_on_stamina():  # D4: stamina only matters in programs
     fit = blank_skater(stats={**load_skater().stats, "stamina": 95})
     unfit = blank_skater(stats={**load_skater().stats, "stamina": 40})
-    add_fatigue(fit, 20)
-    add_fatigue(unfit, 20)
-    assert fit.fatigue < unfit.fatigue
-    before = unfit.fatigue
-    rest(unfit, RULES)
-    assert unfit.fatigue < before
-    train_fitness(unfit, RULES)
-    assert unfit.stat("stamina") == 40 + RULES.training["fitness_stamina_gain"]
+    for skater in (fit, unfit):
+        train_element(skater, CATALOG["1T"], CATALOG, RULES, random.Random(0))
+    assert fit.energy == unfit.energy == 100 - RULES.training["energy"]["jump"]
+
+
+def test_rest_restores_energy_within_limits():
+    skater = blank_skater(energy=50)
+    rest(skater, RULES)
+    assert skater.energy == 50 + RULES.training["energy"]["rest"]
+    use_energy(skater, -500)
+    assert skater.energy == 100
+    use_energy(skater, 500)
+    assert skater.energy == 0
+
+
+def test_energy_does_not_change_training_gains_for_now():  # D7
+    def gain(energy):
+        skater = blank_skater(energy=energy, consistency={"2A": 60, "3T": 20})
+        return element_gain(skater, CATALOG["3T"], RULES, random.Random(2))
+
+    assert gain(100) == gain(10)
+
+
+def test_more_rotations_learn_slower():
+    def gain(code):
+        return element_gain(blank_skater(consistency={code: 20}), CATALOG[code], RULES, random.Random(5))
+
+    assert gain("1Lo") > gain("2Lo") > gain("3Lo")
+    assert gain("1Lo") > gain("1A") > gain("2Lo")  # Axels sit between rotations: 1A is 1.5
+    assert gain("2Lo") > gain("2A") > gain("3Lo")
+    assert gain("3Lo") > gain("3A") > gain("4T")
+
+
+def test_higher_spin_and_step_levels_learn_slower():
+    def gain(code):
+        return element_gain(blank_skater(consistency={code: 20}), CATALOG[code], RULES, random.Random(5))
+
+    assert gain("LSpB") > gain("LSp2") > gain("LSp4")
+    assert gain("StSq1") > gain("StSq4")
+
+
+# ---------------------------------------------------------------- attributes and potential
+
+
+def test_fitness_grows_stamina_toward_potential_and_stops_there():
+    skater = blank_skater(potential={"stamina": 70})
+    skater.stats["stamina"] = 50
+    gains = []
+    for _ in range(30):
+        skater.energy = 100
+        before = skater.stat("stamina")
+        train_fitness(skater, RULES)
+        gains.append(skater.stat("stamina") - before)
+    assert skater.stat("stamina") == 70
+    assert gains[0] >= gains[-1] == 0  # diminishing, then nothing at potential
+
+
+def test_more_room_under_potential_grows_faster():
+    near = blank_skater(potential={"stamina": 64})
+    far = blank_skater(potential={"stamina": 90})
+    near.stats["stamina"] = far.stats["stamina"] = 62
+    assert attribute_gain(far, "stamina", 3, RULES) > attribute_gain(near, "stamina", 3, RULES)
+
+
+def test_potential_defaults_to_current_value():
+    skater = blank_skater(potential={})
+    assert skater.potential_of("jumping") == skater.stat("jumping")
+    assert attribute_gain(skater, "jumping", 3, RULES) == 0
+
+
+def test_starting_skaters_have_potential_for_every_attribute():
+    for skater in load_skaters():
+        assert set(skater.potential) == set(skater.stats)
+        assert all(skater.potential[k] >= v for k, v in skater.stats.items()), skater.name
 
 
 # ---------------------------------------------------------------- career
@@ -199,3 +265,56 @@ def test_auto_mode_is_harsh_on_unlearned_elements():
 
     assert falls(5) > 600  # an untrained 3A mostly ends on the ice
     assert falls(80) < 100
+
+
+
+# ---------------------------------------------------------------- save versions
+
+
+def version1_save():
+    """A save written before Energy and potential existed (no version field)."""
+    skater = load_skaters()[0]
+    data = {"season": 2, "week": 5, "history": [], "skater": skater_to_dict(skater)}
+    del data["skater"]["energy"], data["skater"]["potential"]
+    data["skater"]["fatigue"] = 30
+    data["skater"]["stats"]["jumping"] = 80  # grew past the starting skater's potential
+    return data
+
+
+def test_old_saves_upgrade_without_losing_anything(tmp_path):
+    import json
+
+    path = tmp_path / "career.json"
+    path.write_text(json.dumps(version1_save()))
+    career = load_career(path)
+    s = career.skater
+    assert (career.season, career.week) == (2, 5)
+    assert s.energy == 70  # 100 - fatigue
+    assert s.stat("jumping") == 80  # current values untouched
+    assert s.potential_of("jumping") == 80  # never below current
+    assert s.potential_of("artistry") == load_skaters()[0].potential["artistry"]  # from her starting profile
+    assert s.consistency == load_skaters()[0].consistency
+    save_career(career, path)
+    assert json.loads(path.read_text())["version"] == SAVE_VERSION
+
+
+def test_unknown_old_skater_gets_potential_equal_to_current():
+    data = version1_save()
+    data["skater"]["name"] = "Someone New"
+    s = Career.from_dict(data).skater
+    assert s.potential == s.stats
+
+
+def test_saves_from_a_newer_game_are_refused():
+    data = Career(load_skater()).to_dict()
+    data["version"] = SAVE_VERSION + 1
+    with pytest.raises(ValueError):
+        migrate_save(data)
+
+
+def test_standard_programs_from_the_pacing_target_are_legal():  # D9
+    short = Program("short", ["3Lz+3T", "3F", "2A", "LSp4", "FCSp4", "StSq3", "CCoSp4"])
+    free = Program("free", ["3Lz+3T", "3F", "3Lo", "3Lz+2T+2Lo", "2A+3T", "3S", "2A",
+                            "FCSp4", "CCoSp4", "FCCoSp4", "StSq3", "ChSq1"])
+    assert validate_program(short, CATALOG, RULES) == []
+    assert validate_program(free, CATALOG, RULES) == []

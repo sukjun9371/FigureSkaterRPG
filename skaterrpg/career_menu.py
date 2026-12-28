@@ -14,7 +14,7 @@ from .data_loader import load_calendar, load_catalog, load_events, load_names, l
 from .models import ElementDef, ElementType, Program, Rules, Skater
 from .programs import program_warnings, validate_program
 from .scoresheet import SEGMENT_NAMES
-from .training import competition_fatigue, edit_familiarity, rest, run_through, train_element, train_fitness
+from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
 from .ui import (
     choose,
     describe_planned,
@@ -66,15 +66,15 @@ class CareerScreens:
         phase = "Off-season" if c.is_off_season(self.calendar) else "Season"
         print("\n" + "=" * 68)
         print(f"  SEASON {c.season}  -  WEEK {c.week} of {self.calendar['season_weeks']}   {phase}")
-        print(f"  {s.name}   Fatigue {s.fatigue}   Stamina {s.stat('stamina')}   Condition {s.condition}")
+        print(f"  {s.name}   Energy {s.energy}   Stamina {s.stat('stamina')}   Condition {s.condition}")
         nxt = c.next_competition(self.calendar)
         if nxt:
             week, event_id = nxt
             when = "THIS WEEK" if week == c.week else f"in week {week} ({week - c.week} weeks away)"
             print(f"  Next competition: {self.events[event_id].name} {when}")
         print("=" * 68)
-        if s.fatigue >= 70:
-            print("  ! She is exhausted: training gains are lower and a bad week is likely. Consider resting.")
+        if s.energy <= 30:
+            print("  ! She is low on energy: training gains are lower and a bad week is likely. Consider resting.")
 
     # ------------------------------------------------------------ weeks
 
@@ -83,9 +83,9 @@ class CareerScreens:
         t = self.rules.training
         options = [
             "Train an element",
-            f"Fitness training (stamina +{t['fitness_stamina_gain']})",
+            "Fitness training (stamina, toward her potential)",
             f"Program run-through (familiarity +{t['run_through_familiarity']})",
-            "Rest (recover from fatigue)",
+            f"Rest (energy +{t['energy']['rest']})",
             "Edit programs",
             "View capabilities",
             "Season calendar and results",
@@ -96,11 +96,11 @@ class CareerScreens:
         if pick == 0:
             return self.train_menu()
         if pick == 1:
-            print("\n" + train_fitness(self.skater, self.rules) + f"   (fatigue now {self.skater.fatigue})")
+            print("\n" + train_fitness(self.skater, self.rules) + f"   (energy now {self.skater.energy})")
             return True
         if pick == 2:
             segment = ["short", "free"][choose("Which program?", [SEGMENT_NAMES["short"], SEGMENT_NAMES["free"]])]
-            print("\n" + run_through(self.skater, self.skater.programs[segment], self.rules) + f"   (fatigue now {self.skater.fatigue})")
+            print("\n" + run_through(self.skater, self.skater.programs[segment], self.rules) + f"   (energy now {self.skater.energy})")
             return True
         if pick == 3:
             print("\n" + rest(self.skater, self.rules))
@@ -133,7 +133,7 @@ class CareerScreens:
             executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
             place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng)
             self.career.record(event_id, place, size, total)
-            competition_fatigue(self.skater, self.rules)
+            competition_energy(self.skater, self.rules)
             pause()
             return True
         if pick == 1:
@@ -173,7 +173,7 @@ class CareerScreens:
             pause()
             return False
         print("\n" + train_element(self.skater, element, self.catalog, self.rules, self.rng)
-              + f"   (fatigue now {self.skater.fatigue})")
+              + f"   (energy now {self.skater.energy})")
         return True
 
     # ------------------------------------------------------------ calendar

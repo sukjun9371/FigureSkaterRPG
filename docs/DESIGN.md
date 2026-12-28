@@ -127,7 +127,7 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 | Strengths / weaknesses | +8 / -8 for listed families (e.g. Lz, F, LSp, StSq) |
 | Condition of the week | Great +8, Good +4, Normal 0, Off -5, Bad -10 |
 | Program familiarity | low familiarity lowers it |
-| Fatigue, composure | tired or nervous lowers it |
+| Energy, composure | low energy or nerves lower it |
 | Stamina | low stamina hurts the second half of the free skate |
 | Combination | the 2nd and later jumps are a little harder (x0.95) |
 
@@ -136,7 +136,7 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 - Below 50% (not learned): falls in a straight line to **5% at 0%**, and a miss costs
   **two steps** (clean to under-rotated, shaky to fall).
 
-**Condition of the week:** roll = 1-100, minus fatigue/2, plus (composure-50)/5. Tiers:
+**Condition of the week:** roll = 1-100, minus (100 - energy)/2, plus (composure-50)/5. Tiers:
 Great 80+, Good 60+, Normal 30+, Off 10+, Bad below. Rolled every week in career mode.
 
 ### 3.4 GOE (how good a clean element looks)
@@ -166,28 +166,45 @@ A fall is always -5.
   3T is locked until 2T is learned; a level 4 spin until level 3 is learned. A lower
   rung is always at least as trained as the rungs above it.
 - **Natural talent** for an element = its stat (jumping, spinning or footwork) +-
-  strengths/weaknesses. Stats represent natural talent; only stamina can be trained.
+  strengths/weaknesses. Stats are now *current* attributes, each with its own potential
+  (since step 2); only stamina is trained directly so far.
 - **Limit (ceiling)** = `100 - (difficulty - talent) x 3` (minimum 10). Each element has
   a difficulty 0-100 in `elements.csv` (e.g. 3T 52, 3Lz 67, 3A 85, 4T 90).
   Example: Mira (jumping 70) can reach only 55% on the 3A and about 40% on quads.
 
-### 3.6 Training weeks, fatigue and the season (career)
+### 3.6 Training weeks, energy and the season (career)
+
+*Energy replaced fatigue in step 2 of the athlete development spec (decision D4).*
 
 **One activity per week:**
 
-| Activity | Effect | Fatigue |
+| Activity | Effect | Energy |
 |---|---|---|
-| Train an element | + training % | +12 (jumps +15) |
-| Fitness | stamina +2 | +15 |
-| Program run-through | familiarity +12 for one program | +10 |
-| Rest | | -30 |
-| Competition week | compete (or withdraw = rest); no training | +15 |
+| Train an element | + training % | -12 (jumps -15) |
+| Fitness | stamina grows toward her stamina potential (3 a week with room, less near it) | -15 |
+| Program run-through | familiarity +12 for one program | -10 |
+| Rest | | +30 |
+| Competition week | compete (or withdraw = rest); no training | -15 |
 
-- Fatigue added is scaled by stamina: x0.9 at stamina 60, x0.5 at 100.
-- Every week 6 fatigue wears off on its own.
-- **Weekly gain** = 12 x talent/70 x (room left under her limit) x condition x
-  (1 - fatigue/200), +-25% random, at least 1. A new element gains about 10% a week; one
-  at 70% gains about 4%.
+- Energy costs are the same for every skater; stamina only matters inside programs.
+- Every week 6 energy comes back on its own.
+- **Weekly gain** = base x talent/70 x (room left under her limit, never below 25%) x
+  condition, +-25% random, at least 1. Energy doesn't change gains for now (D7). Base by
+  element (D8, provisional):
+
+  | Element | Base gain | Weeks from 0% to 100% (average talent) |
+  |---|---|---|
+  | Single jump | 80 | 2-3 |
+  | 1A | 64 | 2-3 |
+  | Double jump | 48 | about 5 |
+  | 2A | 36 | about 6 |
+  | Triple jump | 24 | about 10 |
+  | 3A | 18 | about 13 |
+  | Quad jump | 12 | about 20 |
+  | Spin / step: Base, L1, L2, L3, L4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 |
+
+  The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
+
 - **Program editing:** replace, add, remove or move elements; build 2-3 jump
   combinations. Each change costs 5 familiarity (minimum 20). Anything can be put in,
   even unlearned elements, with warnings before skating.
