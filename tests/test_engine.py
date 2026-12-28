@@ -2,7 +2,8 @@
 
 import random
 
-from skaterrpg.data_loader import load_catalog, load_rules, load_skater
+from skaterrpg.data_loader import load_catalog, load_rules
+from skater_fixtures import load_skater
 from skaterrpg.engine import level_down, perform_program
 from skaterrpg.minigame import Attempt
 from skaterrpg.models import Outcome, Program
@@ -117,11 +118,30 @@ def test_each_jump_keeps_its_own_mark():
     assert -4 <= element.goe <= -2
 
 
-def test_second_jump_of_a_combination_is_harder():
-    executor = Scripted(Outcome.CLEAN, Outcome.CLEAN)
-    skate_one("3T+3T", executor)
-    first, second = executor.tasks
-    assert second.consistency < first.consistency
+def test_second_jump_of_a_combination_is_harder_before_flow():
+    from skaterrpg.engine import ComboPlan
+
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
+    parts = [catalog["3T"], catalog["3T"]]
+    plan = ComboPlan(1, "3T+3T", parts, skater, Program("free", ["3T+3T"]), 0, 1, rules)
+    first, second = plan.planned
+    assert second.consistency < first.consistency  # the 0.95 combination factor
+
+
+def test_landing_changes_the_next_jump():  # clean helps, bad landings hurt
+    rules = load_rules()
+
+    def second_jump_after(outcome):
+        executor = Scripted(outcome, Outcome.CLEAN)
+        skate_one("3Lz+3T", executor)
+        return executor.tasks[1]
+
+    planned = second_jump_after(Outcome.CLEAN).consistency - rules.combo_flow["clean"]
+    shaky, under = second_jump_after(Outcome.SHAKY), second_jump_after(Outcome.UNDER_ROTATED)
+    clean = second_jump_after(Outcome.CLEAN)
+    assert clean.consistency > shaky.consistency > under.consistency
+    assert shaky.consistency == planned + rules.combo_flow["shaky"]
+    assert clean.time_limit > shaky.time_limit > under.time_limit  # less time after a bad landing
 
 
 def test_single_elements_have_no_part_label():
@@ -166,11 +186,126 @@ def test_goe_ranges_per_outcome():
 
 def test_engine_hands_combinations_to_attempt_combination():
     class ComboAware(Scripted):
-        def attempt_combination(self, tasks):
-            self.combos = [t.code for t in tasks]
-            return [Attempt(Outcome.CLEAN, 0.4) for _ in tasks]
+        def attempt_combination(self, plan):
+            self.combos = [t.code for t in plan.planned]
+            return [Attempt(Outcome.CLEAN, 0.4) for j in range(len(plan.planned)) if plan.next_task(j, Outcome.CLEAN)]
 
     executor = ComboAware()
     element = skate_one("3S+2T+2Lo", executor)
     assert executor.combos == ["3S", "2T", "2Lo"]
     assert element.executed == "3S+2T+2Lo"
+
+
+# ---------------------------------------------------------------- Plan B and tag-ons
+
+
+class Deciding(Scripted):
+    """Scripted outcomes plus scripted Plan B choices; records what was offered."""
+
+    def __init__(self, outcomes, choices=()):
+        super().__init__(*outcomes)
+        self.choices, self.offered = list(choices), []
+
+    def decide(self, options, plan, j, outcome):
+        self.offered.append(list(options))
+        return self.choices.pop(0)
+
+
+def skate(elements, executor, segment="free"):
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
+    return perform_program(skater, Program(segment, elements), catalog, rules, executor, random.Random(0)).elements
+
+
+def test_plan_b_double_it():
+    from skaterrpg.minigame import DOUBLE
+
+    executor = Deciding([Outcome.SHAKY, Outcome.CLEAN], [DOUBLE])
+    element = skate(["3Lz+3T"], executor)[0]
+    assert executor.offered == [["go", "double", "skip"]]
+    assert element.executed == "3Lz+2T"
+    assert element.base_value == 5.90 + 1.30
+    assert executor.tasks[1].code == "2T"
+
+
+def test_plan_b_skip_then_tag_on_later():
+    from skaterrpg.minigame import ADD, SKIP
+
+    executor = Deciding([Outcome.SHAKY, Outcome.CLEAN, Outcome.CLEAN], [SKIP, ADD])
+    first, later = skate(["3Lz+3T", "3F"], executor)
+    assert first.executed == "3Lz"
+    assert later.planned == "3F" and later.executed == "3F+3T"  # made up
+    assert executor.offered[1][0] == "add"
+
+
+def test_no_choice_after_a_clean_landing_and_go_is_the_default():
+    executor = Scripted(Outcome.SHAKY, Outcome.CLEAN)  # no decide(): default = go for it
+    element = skate(["3Lz+3T"], executor)[0]
+    assert element.executed == "3Lz+3T"
+    clean_first = Deciding([Outcome.CLEAN, Outcome.CLEAN])
+    skate(["3Lz+3T"], clean_first)
+    assert clean_first.offered == []
+
+
+def test_tag_on_only_after_a_clean_solo_jump():
+    from skaterrpg.minigame import SKIP
+
+    executor = Deciding([Outcome.SHAKY, Outcome.SHAKY], [SKIP])
+    first, later = skate(["3Lz+3T", "3F"], executor)
+    assert later.executed == "3F" and len(executor.offered) == 1
+
+
+def test_a_fall_also_leaves_the_jump_owed():
+    from skaterrpg.minigame import ADD
+
+    executor = Deciding([Outcome.FALL, Outcome.CLEAN, Outcome.CLEAN], [ADD])
+    first, later = skate(["3Lz+3T", "3F"], executor)
+    assert first.executed == "3Lz<" and later.executed == "3F+3T"
+
+
+def test_tag_on_must_keep_the_program_legal():
+    from skaterrpg.engine import makeup_options
+
+    catalog, rules = load_catalog(), load_rules()
+    done = ["3Lz", "2A+2T", "3S+2T", "3Lo+2T"]  # the 3Lz+3T ended short; three combinations already skated
+    assert makeup_options(catalog["3T"], catalog["3F"], done, [], "free", catalog, rules) == []
+    # with room for a combination, both the jump and its double are allowed
+    options = makeup_options(catalog["3T"], catalog["3F"], ["3Lz", "2A"], [], "free", catalog, rules)
+    assert [e.code for e in options] == ["3T", "2T"]
+    # the jump would be used a third time: only the double is offered
+    options = makeup_options(catalog["3T"], catalog["3F"], ["3Lz", "3T", "2A+3T"], [], "free", catalog, rules)
+    assert [e.code for e in options] == ["2T"]
+
+
+def test_auto_mode_plays_safe_when_the_next_jump_got_risky():
+    from skaterrpg.engine import ComboPlan
+    from skaterrpg.minigame import AutoExecutor
+
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
+    skater.consistency["3T"] = 50
+    plan = ComboPlan(1, "3Lz+3T", [catalog["3Lz"], catalog["3T"]], skater, Program("free", []), 0, 1, rules, catalog)
+    choice = AutoExecutor(random.Random(0)).decide(["go", "double", "skip"], plan, 0, Outcome.UNDER_ROTATED)
+    assert choice == "double"
+
+
+def test_every_missed_combination_can_be_made_up():  # D15: one make-up per missed combination
+    from skaterrpg.minigame import ADD, SKIP
+
+    C, S = Outcome.CLEAN, Outcome.SHAKY
+    executor = Deciding([S, S, C, C, C, C, C], [SKIP, SKIP, ADD, ADD])
+    first, second, solo1, solo2, solo3 = skate(["3F+2Lo", "3Lz+3T", "3S", "2A", "3Lo"], executor)
+    assert (first.executed, second.executed) == ("3F", "3Lz")
+    assert solo1.executed == "3S+3T"  # the most valuable missed jump first
+    assert solo2.executed == "2A+2Lo"  # then the other one
+    assert solo3.executed == "3Lo"  # nothing left to make up
+    assert [o[0] for o in executor.offered] == ["go", "go", "add", "add"]
+
+
+def test_make_up_stops_when_the_free_skate_has_three_combinations():
+    from skaterrpg.minigame import SKIP
+
+    C, S = Outcome.CLEAN, Outcome.SHAKY
+    # 3F+2T done (a combination even though the 2Lo was skipped), two more combinations, then a missed one
+    executor = Deciding([C, S, C, C, C, C, S, C], [SKIP, SKIP])
+    elements = skate(["3F+2T+2Lo", "3S+2T", "2A+2T", "3Lz+3T", "3Lo"], executor)
+    assert elements[-1].executed == "3Lo"  # a 4th combination would break the rules: no offer
+    assert all("add" not in o for o in executor.offered)

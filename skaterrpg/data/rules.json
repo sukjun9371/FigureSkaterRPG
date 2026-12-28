@@ -39,6 +39,21 @@
     "edit_familiarity_loss": 5,
     "min_familiarity": 20
   },
+  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. Her childhood is simulated with the real training rules: jump_share of training weeks go to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL.",
+  "recruitment": {
+    "mean_potential": 70,
+    "spread": 8,
+    "min_potential": 40,
+    "max_potential": 99,
+    "reputation_bonus": 15,
+    "start_age_weights": {"5": 15, "6": 40, "7": 30, "8": 15},
+    "ages": [6, 19],
+    "max_strengths": 2,
+    "max_weaknesses": 2,
+    "perfectionist_chance": 0.1,
+    "jump_share": 0.65,
+    "rest_below_energy": 25
+  },
   "goe_step": 0.10,
   "goe_min": -5,
   "goe_max": 5,
@@ -49,8 +64,29 @@
   "seconds_per_key": 0.7,
   "reaction_seconds": 1.5,
   "combo_consistency_factor": 0.95,
+  "_combo_flow_comment": "In a combination, how each jump's landing changes the next jump's effective consistency (and so its time and landing chance). A fall ends the combination. PROVISIONAL.",
+  "combo_flow": {"clean": 5, "shaky": -15, "under-rotated": -30},
+  "_plan_b_comment": "Plan B: after a shaky or under-rotated jump in a combination, choose to go for the next jump, double it (one rotation less) or skip it; a combination that ends short (skip or fall) can be made up by tagging the missing jump onto a later solo jump that lands clean, if the program stays legal. decide_seconds = time to choose (the timer keeps running); no answer = go for it / no tag-on. PROVISIONAL.",
+  "plan_b": {"decide_seconds": 3.0},
+  "_program_rules_comment": "Simplified senior women's layout. spin_groups: each spin must fill a different group (short: one of each; free: three different spins covering all three). max_combo_jumps: most jumps in one combination; max_three_jump_combos: how many may have three.",
   "program_rules": {
-    "short": {"jumps": 3, "spins": 3, "steps": 1, "choreo": 0, "max_combos": 1, "needs_axel": true},
-    "free": {"jumps": 7, "spins": 3, "steps": 1, "choreo": 1, "max_combos": 3, "needs_axel": false, "max_repeats": 2}
+    "short": {
+      "jumps": 3, "spins": 3, "steps": 1, "choreo": 0, "max_combos": 1, "needs_axel": true,
+      "max_combo_jumps": 2,
+      "spin_groups": [
+        {"name": "a flying spin", "families": ["FCSp", "FSSp"]},
+        {"name": "a layback spin", "families": ["LSp"]},
+        {"name": "a change-foot combination spin", "families": ["CCoSp"]}
+      ]
+    },
+    "free": {
+      "jumps": 7, "spins": 3, "steps": 1, "choreo": 1, "max_combos": 3, "needs_axel": false, "max_repeats": 2,
+      "max_combo_jumps": 3, "max_three_jump_combos": 1,
+      "spin_groups": [
+        {"name": "a combination spin", "families": ["CCoSp", "FCCoSp"]},
+        {"name": "a flying spin or spin with a flying entry", "families": ["FCSp", "FSSp", "FCCoSp"]},
+        {"name": "a single-position spin", "families": ["LSp", "CSp", "SSp", "FCSp", "FSSp"]}
+      ]
+    }
   }
 }

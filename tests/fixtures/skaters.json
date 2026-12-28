@@ -1,5 +1,5 @@
 {
-  "_comment": "Starting skaters. stats = CURRENT attributes (0-100); potential = per-attribute development ceiling (PROVISIONAL values). energy 0-100 = readiness to train/compete. composure 0-100. consistency = training % per element; lower levels/rotations are filled in automatically. strengths/weaknesses are element families.",
+  "_comment": "TEST FIXTURES ONLY (the game has no preset skaters; it generates them, see recruitment.py). Starting skaters. stats = CURRENT attributes (0-100); potential = per-attribute development ceiling (PROVISIONAL values). energy 0-100 = readiness to train/compete. composure 0-100. consistency = training % per element; lower levels/rotations are filled in automatically. strengths/weaknesses are element families.",
   "skaters": [
     {
       "name": "Mira Solberg",

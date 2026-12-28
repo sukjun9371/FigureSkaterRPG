@@ -1,7 +1,8 @@
 """Terminal front end:  python -m skaterrpg
 
-    New career        pick a skater, then go week by week: train, rest,
-                      edit programs and compete through the season
+    New career        recruit a random skater (pick her age or leave it to
+                      chance), then go week by week: train, rest, edit
+                      programs and compete through the season
     Continue career   load saves/career.json
     Quick competition one event with a starting skater, no saving
 
@@ -16,25 +17,48 @@ import random
 
 from .career import SAVE_PATH, load_career, new_career, save_career
 from .career_menu import CareerScreens
-from .data_loader import load_catalog, load_events, load_names, load_rules, load_skaters
-from .ui import choose, pick_executor, run_competition, show_skater
+from .data_loader import load_catalog, load_events, load_names, load_rules
+from .recruitment import generate_skater
+from .ui import choose, pause, pick_executor, run_competition, show_capabilities, show_skater
 
 
-def pick_skater(rules):
-    skaters = load_skaters()
-    print("\nChoose your skater:")
-    for s in skaters:
-        show_skater(s)
-    return skaters[choose("\nSkater", [f"{s.name}  -  {s.blurb}" for s in skaters])]
+def ask_age(rules, rng: random.Random) -> int:
+    low, high = rules.recruitment["ages"]
+    while True:
+        answer = input(f"\nHow old should she be? [{low}-{high}, Enter for random]: ").strip()
+        if not answer:
+            return rng.randint(low, high)
+        if answer.isdigit() and low <= int(answer) <= high:
+            return int(answer)
+        print(f"  Please type an age from {low} to {high}, or just press Enter.")
+
+
+def pick_skater(rules, rng: random.Random):
+    """Recruit a random skater: choose an age, then take her or roll again."""
+    catalog = load_catalog()
+    age = ask_age(rules, rng)
+    while True:
+        skater = generate_skater(age, rng, catalog=catalog, rules=rules)
+        show_skater(skater, rules)
+        pick = choose("\nThis skater?", ["Take her", "Roll another skater", "See her capabilities", "Choose a different age"])
+        if pick == 0:
+            return skater
+        if pick == 2:
+            show_capabilities(skater, catalog, rules)
+            pause()
+            if choose("This skater?", ["Take her", "Roll another skater"]) == 0:
+                return skater
+        if pick == 3:
+            age = ask_age(rules, rng)
 
 
 def quick_competition(args, rng: random.Random) -> None:
     catalog, rules, events = load_catalog(), load_rules(), load_events()
     if args.event:
-        skater = load_skaters()[0]
+        skater = generate_skater(17, rng, catalog=catalog, rules=rules)
         event = next(e for e in events if e.id == args.event)
     else:
-        skater = pick_skater(rules)
+        skater = pick_skater(rules, rng)
         print("\nWhich competition?")
         event = events[choose("Event", [f"{e.name}  ({e.level})" for e in events])]
     show_skater(skater, rules)
@@ -75,7 +99,7 @@ def main(argv: list[str] | None = None) -> None:
         if saved and choose("This replaces your saved career. Sure?", ["Yes, start over", "No"]) == 1:
             return main(argv)
         rules = load_rules()
-        career = new_career(pick_skater(rules), rules, rng)
+        career = new_career(pick_skater(rules, rng), rules, rng)
         save_career(career)
         print(f"\nCareer started. Saved to {SAVE_PATH}")
     CareerScreens(career, rng, True if args.auto else None, args.no_live).run()

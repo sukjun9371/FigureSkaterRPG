@@ -21,12 +21,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .condition import roll_condition
-from .data_loader import load_skaters, skater_from_dict, skater_to_dict
+from .data_loader import skater_from_dict, skater_to_dict
 from .models import Rules, Skater
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
 SAVE_VERSION = 2
+
+# Potentials of the three preset skaters that version-1 saves could hold. The
+# presets are gone from the game, but their saves still upgrade with them.
+LEGACY_POTENTIAL = {
+    "Mira Solberg": {"skating": 75, "jumping": 76, "spinning": 72, "footwork": 66, "artistry": 78, "stamina": 75},
+    "Ines Falk": {"skating": 82, "jumping": 72, "spinning": 90, "footwork": 88, "artistry": 92, "stamina": 80},
+    "Rin Tamm": {"skating": 80, "jumping": 97, "spinning": 70, "footwork": 70, "artistry": 72, "stamina": 78},
+}
 
 
 @dataclass
@@ -117,15 +125,15 @@ def migrate_save(data: dict) -> dict:
 
 
 def _v1_to_v2(data: dict) -> None:
-    """Fatigue becomes Energy (100 - fatigue). Potential is added: the starting
-    skater's potential if she is one of them, and never below her current
-    attributes, so nothing she has is lowered."""
+    """Fatigue becomes Energy (100 - fatigue). Potential is added: the old
+    preset skater's potential if she is one of them, and never below her
+    current attributes, so nothing she has is lowered."""
     skater = data["skater"]
     if "fatigue" in skater:
         skater["energy"] = 100 - skater.pop("fatigue")
     skater.setdefault("energy", 100)
     if not skater.get("potential"):
-        start = next((s.potential for s in load_skaters() if s.name == skater["name"]), {})
+        start = LEGACY_POTENTIAL.get(skater["name"], {})
         skater["potential"] = {k: max(v, start.get(k, v)) for k, v in skater["stats"].items()}
 
 
