@@ -1,6 +1,6 @@
 # Figure Skater RPG: Design and History
 
-*A living design document. Last updated 2026-12-18.*
+*A living design document. Last updated 2026-12-28.*
 *Repo: github.com/sukjun9371/FigureSkaterRPG*
 
 This document collects the vision, every system built so far (with its numbers), the
@@ -40,14 +40,14 @@ scores. The score sheet follows the real ISU system, simplified.
 |---|---|---|---|
 | PR #1: competition engine | 2026-11-25 | Short + free program vs a generated field, typed or dice elements, ISU-style score sheet | Merged |
 | PR #2: gameplay update | 2026-11-25 | Live timer bar, key layouts per element type and jump tier, one-line combinations, skater luck (landing roll), condition of the week, strengths/weaknesses, surprise keys, new GOE | Merged |
-| Branch `career-training` | 2026-12-18 | Career mode: 3 skaters, capabilities (talent + training + unlocking), program editor, weekly training, fatigue, season calendar, save/load | Built and played; a few fixes pending, not merged yet |
+| PR #3: career mode | 2026-12-18 | 3 skaters, capabilities (talent + training + unlocking), program editor, weekly training, fatigue, season calendar, save/load | Merged into `main` |
 
 **How to play:** `python3 -m skaterrpg` from the repo folder (Python 3.9+).
 Start menu: New career / Continue career / Quick competition.
 Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--event <id>`
 (straight to one competition), `--seed <n>` (repeatable).
 
-**Tests:** 83 automated tests (`python -m pytest`).
+**Tests:** 83 automated tests were reported in the prior project notes; rerun the suite before relying on this count.\n\n**Current design work:** The decisions agreed on 2026-12-28 are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). That specification describes planned behavior, not implemented features, and takes precedence over older open-question notes where they conflict.
 
 ---
 
@@ -314,3 +314,14 @@ The code is organised so most balance changes are data edits:
 | `calendar.json` | season length, off-season, competition weeks |
 | `events.json` | competitions: name, level, winning total, field size |
 | `names.json` | made-up opponent names and clubs |
+
+
+---
+
+## 8. New design decisions: athlete development and competition
+
+The design discussion on 2026-12-28 established a new direction for athlete development, training, spin construction, competition experience, and pressure. These are design decisions only; they have not yet been implemented.
+
+See **[Athlete Development v1 Specification](ATHLETE_DEVELOPMENT_SPEC.md)** for the full specification, explicit boundaries, implementation guidance, and unresolved questions.
+
+The older implementation descriptions above (especially fatigue, static talent stats, and generic spin-level ladders) describe the current code. They should not be mistaken for the agreed future design. The new specification explains the intended evolution and migration concerns.
