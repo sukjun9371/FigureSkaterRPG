@@ -331,3 +331,60 @@ Until these are decided, use clearly labelled provisional values in isolated con
 8. Add/adjust tests and run multi-season simulations before tuning numbers.
 
 Do not attempt to implement every future system in one large rewrite. Keep each stage playable and testable.
+
+## 15. Decisions log
+
+Decisions made after the specification above, while reviewing it against the code. Where they conflict with earlier sections, these take precedence.
+
+### D1. Jump ladder: unlock at 100%, lower jump caps higher jump (2026-12-28)
+
+Replaces the current code's rule that a lower jump is always at least as trained as the jumps above it (`fill_ladders`), which conflicted with sections 4.2 and 8.
+
+1. **Unlock:** a jump opens only when the jump one rotation below reaches **100%** proficiency (2T → 3T, 1A → 2A → 3A, 3T → 4T, and so on). The threshold is a data value, provisionally 100.
+2. **Separate proficiency:** each jump stores its own proficiency. Training a jump improves only that jump; each jump deteriorates on its own.
+3. **Cap:** a jump's usable proficiency can never exceed the usable proficiency of the jump one rotation below. If the lower jump declines (age, injury, neglect), the higher jump is capped at the lower jump's value. Its stored proficiency is kept, and becomes usable again once the lower jump is trained back up. This mirrors the spin parent cap in section 7.1.
+4. **Train the base first:** training a capped jump cannot raise its usable proficiency above the cap; the lower jump must be trained first.
+5. **Stays open:** once a jump has opened, it stays open even if the lower jump later drops below 100%. It can still be trained, but only up to the cap.
+6. **Existing skaters:** jumps that starting skaters or existing saves already have trained stay open, even where the lower jump is below 100%. They are still subject to the cap. The 100% rule applies to jumps opened from now on.
+
+100% proficiency is still not a guaranteed landing: effective consistency stays capped below 100 (currently 99) and condition, Energy and pressure still apply.
+
+### D2. Step sequences: one skill, level from proficiency (2026-12-28)
+
+Section 4 covers jumps and spins only. Step sequences use a simple model in v1; the focus stays on the RPG systems.
+
+1. **One skill:** "Step sequence" has a single proficiency, replacing today's separate per-level ladder (StSqB to StSq4).
+2. **Levels from proficiency:** each level (Base to 4) needs a minimum step-sequence proficiency, and the higher levels also a minimum Footwork. The requirements are data values, provisional until tuned.
+3. **Planning above her level is allowed:** a program can plan a level she doesn't meet yet. That element is likely to go wrong or lose a level, like other elements beyond her capability.
+4. **Training:** a step-sequence week gives the main gain to step-sequence proficiency and a smaller gain to Footwork, the same pattern as jumps and spins (section 4.2). Proficiency deteriorates like other skills (section 8).
+5. **Choreographic sequence:** stays one skill with no levels. Proposed secondary attribute for its training: Artistry (not yet confirmed).
+6. **Later, not v1:** step sequences could be mastered at the level of individual turns and steps (a construction model like spins). Out of scope until the RPG systems are in place.
+
+### D3. Spins: unchanged until the spin step (2026-12-28)
+
+Today's spin model (fixed codes with levels such as `FCSp4`, `CCoSp4`) keeps working unchanged until implementation reaches the spin step (section 14, step 4). The open spin questions (variation catalogue and names, level features and rules, variation unlock thresholds, and how a construction maps to a spin code and level on the score sheet) are decided at that step, one by one.
+
+### D4. Energy replaces fatigue; Stamina only affects programs (2026-12-28)
+
+Refines section 2.4.
+
+1. **Energy replaces fatigue everywhere it is used today, in the same direction:** low Energy reduces training gains, lowers effective consistency in competition, and makes a bad condition of the week more likely (time limits follow effective consistency).
+2. **Stamina affects programs only:** it sustains execution quality and consistency as a program goes on (especially the second half of the free skate). It no longer changes how much Energy training or competing costs. Energy costs and recovery are the same for every skater (values provisional).
+3. **Old saves:** Energy = 100 - fatigue.
+4. **Later, not v1:** a stronger in-program Stamina effect can make fitness weeks more valuable, without linking Stamina to Energy.
+
+### D5. Strengths and weaknesses become training affinities (2026-12-28)
+
+Today strengths/weaknesses (element families such as Lz, F, LSp, StSq) add +-8 effective consistency in competition and also count as extra/less talent in training.
+
+1. **Affinity:** a strength makes that family learn faster and allows it to be trained higher; a weakness makes it learn slower with a lower limit. Exact effects are provisional data values.
+2. **No flat competition bonus:** competition execution comes from proficiency, which already reflects the affinity, so the old +-8 is removed to avoid counting it twice.
+3. **Mostly fixed:** like potential, affinities are part of who the skater is and rarely change.
+4. Attribute potential (section 2) is the broad talent; affinities are the finer detail within it.
+
+### D6. Edge flaws: a born characteristic that training can correct (2026-12-28)
+
+1. **A characteristic, separate from affinities:** a skater can be born with an edge flaw on a jump, shown as in real judging: **"!"** (unclear edge, milder) or **"e"** (wrong edge, more severe). For example, Mira could have "! Flip".
+2. **On the score sheet:** when the flawed jump is skated, it can be called with "!" or "e" and lose GOE and/or base value, as in ISU judging. Call chances and penalties are provisional.
+3. **Correction:** edge-correction practice can eliminate the flaw over time, typically "e" -> "!" -> gone.
+4. **Open:** which jumps can carry a flaw (proposed: Flip and Lutz only, as in real edge calls); whether edge correction is its own weekly activity (proposed: yes, using that week's one activity); how many weeks a correction takes; whether a corrected flaw can return (for example under pressure or after a break); penalty and call-chance values.
