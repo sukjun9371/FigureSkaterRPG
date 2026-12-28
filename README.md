@@ -247,3 +247,16 @@ The full plan, the history of decisions and the open questions are in
 Ideas: opponents that train and improve, qualification for the bigger events, money and
 coaches, injuries from overtraining, skill loss when an element isn't practised, more
 skaters (the club), and a Pygame front end with graphics and two-key chords.
+
+
+## Current design work
+
+The next planned development milestone is documented in
+[`docs/ATHLETE_DEVELOPMENT_SPEC.md`](docs/ATHLETE_DEVELOPMENT_SPEC.md).
+It records the agreed direction for athlete attributes and potential, aging, Energy
+versus Stamina, targeted jump and spin training, spin construction, skill deterioration,
+competition experience, and pressure.
+
+**Important:** this is a design specification, not an implementation. The existing
+game mechanics described above remain the current behavior until the specification
+is implemented and tested.

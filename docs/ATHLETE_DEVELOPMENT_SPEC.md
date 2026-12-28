@@ -1,0 +1,333 @@
+# Athlete Development v1 — Design Specification
+
+*Status: Design agreed in principle; implementation not started.*
+*Last updated: 2026-12-28.*
+*Scope: Women's singles skater career, initially one player-controlled skater.*
+
+This document records the decisions made during the athlete-development design discussion. It is intended as an implementation brief. It deliberately separates agreed behavior from numerical values and details that remain open.
+
+## 1. Goals and design principles
+
+Athletes should develop differently based on their individual attributes, potential, age, training choices, element practice, and competition experience.
+
+The system should:
+- Preserve and extend the existing game rather than replace its architecture.
+- Keep general ability separate from proficiency in individual elements or spin skills.
+- Make training choices meaningful while retaining one activity per week.
+- Make aging consequential but not deterministically end a career.
+- Make competition experience matter without allowing it to replace technical training.
+- Keep technical rules and balance values data-driven where practical.
+- Start with a playable, simplified model and leave room for more detailed skating rules.
+
+The initial athlete model covers female skaters only. Do not add men's or pairs-specific assumptions in v1.
+
+## 2. Athlete attributes, potential, and resources
+
+### 2.1 Core attributes
+
+Retain these six general attributes:
+
+| Attribute | Meaning |
+|---|---|
+| Jumping | General jumping capability |
+| Spinning | General spinning capability |
+| Skating | General skating ability, including edges and speed |
+| Footwork | Turns, steps, and transitions |
+| Artistry | Musical interpretation and presentation |
+| Stamina | Ability to sustain physical and technical performance through a program |
+
+Each skater has an independent current value and an independent potential value for every core attribute. Do not force the six potential values to add up to a fixed total. Distinct profiles, including skaters with several exceptionally high potentials, are valid.
+
+### 2.2 Current ability versus potential
+
+- **Current attribute** represents the skater's developed capability now and contributes to performance.
+- **Attribute potential** represents long-term development capacity and influences growth rate and the long-term ceiling.
+- Potential is attribute-specific. A skater can have high jumping potential and modest spinning potential.
+- Potential is mostly stable, but may change slightly and infrequently through meaningful development events. Ordinary weekly training randomness should not constantly change potential.
+- Growth should diminish as current ability approaches potential. Potential is a development ceiling/guide, not a guarantee that every skater reaches it.
+
+The existing code currently treats `stats` largely as natural talent and only trains stamina. The intended model separates current attributes from potential. Migration of existing skaters and saves must be designed carefully; a backward-compatible default should preserve the old stat values rather than arbitrarily weaken existing skaters.
+
+### 2.3 Composure
+
+Composure remains separate from the six core attributes. It is a mental/competitive attribute and can improve through competition experience. It helps the skater manage pressure; it does not remove pressure from the event.
+
+### 2.4 Energy is separate from stamina
+
+Use a simple **Energy** resource for v1:
+
+- Energy is a dynamic resource on a 0–100 scale.
+- Training and competitions consume energy.
+- Rest restores energy.
+- Low energy reduces training effectiveness.
+- Energy is not an attribute and has no potential value.
+- Energy answers: “How ready is the skater to train or compete right now?”
+
+Stamina is a long-term core attribute:
+- It affects endurance during programs.
+- It helps preserve execution quality and consistency as a program progresses.
+- It can be developed through fitness/endurance training.
+- It is subject to age-related changes.
+- Stamina answers: “How well can the skater sustain performance?”
+
+**Scope simplification:** Do not add a separate accumulated-fatigue system in this version. The existing implementation uses fatigue; the future design should simplify/migrate that mechanic to the Energy resource rather than layering Energy on top of a second hidden fatigue meter. Exact energy costs and recovery values remain to be tuned.
+
+## 3. Attribute interactions
+
+Stamina has a broad influence on the skater's ability to sustain performance. It should affect endurance and consistency across demanding programs and elements, especially later in a program.
+
+Stamina should not directly increase the skater's underlying jump or spin potential, nor should it simply add points to TES. It should influence the ability to express existing skill reliably over time.
+
+The other attributes are mostly independent, with limited, logical synergies:
+- Skating can support footwork.
+- Spinning can have a limited relationship with artistry.
+- Jumping and stamina interact through sustained execution.
+- Synergies should be modest and must not automatically train another attribute or element.
+
+## 4. Training system
+
+### 4.1 Weekly structure
+
+Keep the existing one-activity-per-week structure. Do not introduce multiple sessions per week in v1. Preserve the existing session types and refine their outcomes:
+
+| Session | Primary outcome | Secondary outcome |
+|---|---|---|
+| Jump training | Selected jump proficiency | Smaller improvement to general Jumping |
+| Spin training | Selected basic position or variation proficiency | Smaller improvement to general Spinning |
+| Fitness | General Stamina | Consumes Energy |
+| Program run-through | Familiarity with the selected program and performance consistency | Consumes Energy |
+| Rest | Restores Energy | No direct attribute or element proficiency gain |
+| Competition week | Competition, or withdrawal/rest | Consumes Energy when competing |
+
+The existing calendar currently disallows training during competition weeks. Retain that rule unless later design work explicitly changes it.
+
+### 4.2 Targeted training plus general development
+
+Training a specific element has two distinct outcomes.
+
+**Jump training**
+1. The player selects one specific jump (for example, 3A).
+2. The selected jump's proficiency receives the primary improvement.
+3. General Jumping ability receives a smaller secondary improvement.
+4. Other individual jump proficiencies do not automatically improve.
+5. General Jumping ability can still influence execution of other jumps.
+
+**Spin training**
+1. The player selects one specific basic spin position or unlocked variation.
+2. That selected skill's proficiency receives the primary improvement.
+3. General Spinning ability receives a smaller secondary improvement.
+4. Other position/variation proficiencies do not automatically improve.
+5. General Spinning ability can still influence execution of other spins.
+
+Both primary and secondary gains are subject to diminishing returns, potential, age, and available Energy. Low Energy reduces training effectiveness. Exact gains and Energy costs are not yet specified.
+
+Fitness training develops Stamina. Run-throughs improve familiarity with one selected program. Rest restores Energy.
+
+### 4.3 Diminishing returns
+
+Training gains should become smaller as the current attribute or skill approaches its applicable potential or proficiency ceiling. A skater with more room to develop should generally gain more from the same session than a skater already near her ceiling, all else equal.
+
+Do not hardcode illustrative values from design discussions as final balance values.
+
+## 5. Aging and long-term development
+
+- Age-related development changes begin after age 20.
+- The game initially models female skaters only.
+- Aging should be gradual, not a sudden penalty on a particular birthday.
+- Physical attributes, especially Stamina, may gradually decline with age.
+- Training can slow or offset much of the physical decline; age should not make decline inevitable in every attribute.
+- Development speed and recovery efficiency may change with age.
+- Skill maintenance becomes more demanding as a skater gets older.
+- Neglected skills deteriorate faster at older ages.
+- Composure, experience, artistry, and technical maturity can continue to develop later in a career.
+- Potential remains mostly stable, with rare and small changes.
+- Careers are open-ended. No automatic retirement age; retirement remains player-controlled.
+
+Exact age bands, curves, and rates have not been chosen. Avoid implementing abrupt age brackets without further balancing discussion.
+
+## 6. Jump development
+
+Retain the existing jump-proficiency system as the foundation:
+- Individual jump proficiency remains separate for each jump.
+- Existing learning/mastery thresholds and jump ladder/unlocking logic should be reviewed and preserved where they still fit.
+- The player selects the specific jump to train.
+- Training improves the selected jump substantially and general Jumping ability slightly.
+- Other jump proficiencies remain unchanged by that session.
+- Jump proficiency is distinct from general Jumping ability and Jumping potential.
+- General Jumping ability affects execution capability; it does not automatically grant proficiency in every jump.
+
+Do not redesign jumps from scratch unless code inspection shows a concrete incompatibility with this model.
+
+## 7. Spin development and construction
+
+Spins should use a position-based, compositional system distinct from the jump ladder.
+
+### 7.1 Basic positions and variations
+
+The four foundational positions are:
+- Camel
+- Sit
+- Upright
+- Layback
+
+Each basic position has its own proficiency. Specific variations under each basic position are learned separately and have their own proficiency. Examples discussed include camel sideways and camel upright; the exact variation catalogue and canonical naming should be validated before implementation.
+
+A skater must reach a required basic-position proficiency before unlocking/learning a variation. Exact unlock thresholds remain open.
+
+**Parent proficiency ceiling:** a variation's maximum effective proficiency cannot exceed its parent basic-position proficiency. For example, if Camel basic is 65, a Camel variation cannot have effective proficiency above 65.
+
+If the parent position later deteriorates below a variation's stored proficiency:
+- Do not erase the variation's stored proficiency.
+- Cap its effective/usable proficiency at the parent's current proficiency.
+- If the parent is later improved, the retained variation proficiency can become available again, subject to its own value.
+
+Improving a variation does not automatically improve its parent. Improving the parent can raise the ceiling available to its variations.
+
+### 7.2 Features and construction
+
+Keep these concepts distinct:
+1. Basic position (Camel, Sit, Upright, Layback).
+2. Position variation (a specific learned variation within a basic position).
+3. Spin feature (for example, flying entry or change of foot).
+
+The player first selects a spin category/type. The game then automatically proposes a construction based on the skater's learned skills, prioritizing the **highest achievable technical level**. The player can inspect and modify the construction, including removing or changing a position/feature, and the game recalculates the technical level and expected execution quality.
+
+Use a hybrid workflow:
+- Spin category/template selection for convenience.
+- Underlying construction represented as actual positions and features.
+- Player can customize the generated construction.
+- A simpler construction may be preferable if it yields a higher valid technical level or better execution; the generator's default priority is technical level, not number of positions.
+
+Do not assume that adding more positions automatically increases the level. A valid technical-level calculation must be based on recognized requirements.
+
+### 7.3 ISU rules approach
+
+Start with a simplified, recognizable ISU-inspired model. Design the data structures so more detailed technical rules can be added later:
+- Feature eligibility requirements.
+- Proficiency requirements.
+- Position and transition requirements.
+- Repetition/combination restrictions when introduced.
+- Rule-version or season-specific configuration.
+
+Do not claim simplified game rules are exact current ISU rules. Validate the position/variation taxonomy and technical features before encoding them. A variation being learned does not automatically mean it qualifies as a level feature.
+
+## 8. Skill maintenance and deterioration
+
+Use a hybrid model for jumps and spin skills:
+
+- Track practice history/proficiency independently for each individual jump, basic spin position, and spin variation.
+- Each skill has a grace period before deterioration begins.
+- Deterioration is gradual, not immediate after missing one or two weeks.
+- Older skaters deteriorate faster when skills are neglected.
+- Practising a related skill provides a small maintenance benefit to related skills, but does not grant their primary proficiency gain.
+- Relearning a previously developed skill is faster than learning it from scratch.
+- General attributes do not automatically deteriorate just because one individual element is neglected.
+
+For spins, preserve the parent-child ceiling described above. If a parent basic position deteriorates, child variations are capped but their stored proficiency is not deleted.
+
+Exact grace periods, decay rates, related-skill maps, and relearning bonuses remain open for simulation and balancing. Decay processing must be deterministic/idempotent within a career week so loading or processing a week twice cannot apply deterioration twice.
+
+## 9. Competition experience
+
+Competition experience is cumulative and has diminishing returns.
+
+Experience gains should consider:
+1. **Competition importance:** major championships provide more experience than lower-tier events. Worlds should be more valuable than a Challenger Series or an ordinary international competition.
+2. **Final placement:** podiums and wins provide achievement value.
+3. **Performance relative to expectations:** exceeding the expected result provides an additional achievement bonus. A developing skater who substantially exceeds expectations can gain meaningful experience even without winning.
+
+A skater still gains participation experience when she performs below expectations. Winning under pressure should provide a stronger influence than merely participating.
+
+Experience primarily improves:
+- Composure.
+- Technical execution reliability under pressure.
+- Competitive maturity/ability to deliver in important events.
+
+Experience does not directly grant large increases to Jumping, Spinning, or individual element proficiency. Technical training is still required to learn and improve those skills.
+
+Experience gains diminish as experience accumulates. Exact tier weights and formulas remain open.
+
+## 10. Competition pressure
+
+Pressure v1 uses three inputs:
+1. Competition importance.
+2. Skater expectations/reputation.
+3. Rivalries/direct competitive context.
+
+Pressure and composure are different:
+- Pressure is the challenge imposed by the competitive situation.
+- Composure and experience help the skater handle that pressure; they do not erase it.
+
+### Short program versus free skate
+
+- **Short program:** Higher baseline execution pressure. There is less room to recover from a mistake, so mistakes can be especially consequential.
+- **Free skate:** Pressure is more dynamic and depends on standings and circumstances. A skater trailing may feel pressure to make up ground; a leader may feel pressure to protect the lead. The longer program offers more opportunities to recover from an individual mistake.
+
+Do not make the free skate automatically more pressurized just because it is longer. A mistake may influence pressure on subsequent elements, but the exact feedback mechanic is not yet decided.
+
+Pressure should affect execution reliability through composure/experience, not directly add or subtract TES points. Exact pressure formulas and element-level effects remain open.
+
+## 11. Future club and career systems
+
+These are future-facing design constraints, not v1 implementation requirements:
+
+- Every skater has individual attribute potentials.
+- As the skating club becomes more popular/reputable, recruitment should have a higher probability of producing skaters with high overall potential.
+- Club reputation changes the distribution/probability of recruited talent; it should not guarantee elite recruits.
+- Future opponents may become persistent athletes with their own attributes, potential, age, skills, experience, and development.
+- Persistent rivals and a living competition field should eventually support the pressure and expectation systems.
+
+Do not implement club management, recruitment, persistent opponents, or rankings as part of the initial athlete-development implementation unless explicitly scoped later.
+
+## 12. Architecture and implementation guidance
+
+Preserve the existing package structure and inspect the current code before changing it. Likely responsibilities:
+- `models.py`: current attributes, per-attribute potential, Energy, spin position/variation proficiency, and any practice-history state.
+- `development.py` (proposed): age effects, attribute growth, potential changes, and long-term development.
+- `training.py`: weekly activity outcomes, targeted jump/spin training, secondary general-attribute gains, Energy use/recovery.
+- `capability.py`: current ability/potential effects and jump capability; extend carefully rather than duplicate.
+- A spin-specific module (proposed): spin positions, variations, construction, and technical-level evaluation.
+- `experience.py` (proposed): competition experience gain and diminishing returns.
+- `competition.py` / `engine.py`: pressure-adjusted execution inputs while retaining the existing scoring engine.
+- `career.py`: weekly orchestration and persistence.
+- `data/rules.json` or dedicated rule data: tunable thresholds and rates.
+
+Implementation requirements:
+- Verify the current branch and code before editing.
+- Add backward-compatible save migration. Existing saves should load without losing current skater proficiency or attributes.
+- Keep presentation code separate from domain logic.
+- Keep scoring rules separate from pressure and development calculations.
+- Add unit tests for each rule and integration tests for weekly processing/save-load.
+- Simulate at least 8–10 seasons to check attribute growth, age effects, skill decay, and competitive viability.
+- Avoid adding exact numerical values until the relevant system is implemented and tested.
+
+## 13. Decisions still open
+
+These have not been finalized; Claude should not silently invent them as settled design:
+- Exact current-attribute and potential ranges/formulas.
+- How potential changes are triggered and bounded.
+- Age curves, age stages, and physical decline/recovery rates.
+- Energy costs for each session, competition cost, and weekly/rest recovery.
+- Exact training gain formulas and primary-to-secondary gain ratio.
+- Jump proficiency ceilings after the new potential model is introduced.
+- Exact spin variation catalogue, canonical labels, unlock thresholds, and feature eligibility.
+- Simplified ISU spin level-feature rules and rule-version data format.
+- Skill deterioration grace periods, decay rates, related-skill maintenance map, and relearning bonus.
+- Competition tier weights, placement bonus, expectation calculation, and experience diminishing-returns curve.
+- Pressure formula, rivalry strength, and how pressure changes after an early mistake.
+- Whether and how pressure differs numerically between individual elements and program segments.
+
+Until these are decided, use clearly labelled provisional values in isolated configuration and do not present them as design-approved.
+
+## 14. Recommended implementation sequence
+
+1. Inspect current models, training, capability, career cycle, save format, and tests. Report discrepancies before editing.
+2. Design and implement current attributes versus per-attribute potential, plus Energy and backward-compatible save migration.
+3. Implement targeted jump training with secondary general Jumping growth and diminishing returns.
+4. Implement spin basic positions, variations, parent unlock/cap rules, and targeted spin training with secondary general Spinning growth.
+5. Implement weekly practice tracking, grace periods, hybrid deterioration, and faster relearning.
+6. Implement age-dependent development/maintenance effects.
+7. Implement competition experience and pressure.
+8. Add/adjust tests and run multi-season simulations before tuning numbers.
+
+Do not attempt to implement every future system in one large rewrite. Keep each stage playable and testable.
