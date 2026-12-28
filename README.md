@@ -314,6 +314,8 @@ swap any trademarked names before sharing the game.
 
 The full plan, the history of decisions and the open questions are in
 [docs/DESIGN.md](docs/DESIGN.md).
+Planning happens in Markdown in `docs/` and the code is built from it: start with
+[docs/README.md](docs/README.md).
 
 Ideas: opponents that train and improve, qualification for the bigger events, money and
 coaches, injuries from overtraining, skill loss when an element isn't practised, more
