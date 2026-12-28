@@ -6,7 +6,8 @@ import pytest
 
 from skaterrpg.capability import LEARNED, LOCKED, MASTERED, NEW, can_train, ceiling, prerequisite, status
 from skaterrpg.career import SAVE_VERSION, Career, load_career, migrate_save, new_career, save_career
-from skaterrpg.data_loader import load_calendar, load_catalog, load_rules, load_skater, load_skaters, skater_to_dict
+from skaterrpg.data_loader import load_calendar, load_catalog, load_rules, skater_to_dict
+from skater_fixtures import load_skater, load_skaters
 from skaterrpg.minigame import hold_chance, landing_check
 from skaterrpg.models import ElementType, Outcome, Program
 from skaterrpg.programs import program_warnings, validate_program
@@ -318,3 +319,30 @@ def test_standard_programs_from_the_pacing_target_are_legal():  # D9
                             "FCSp4", "CCoSp4", "FCCoSp4", "StSq3", "ChSq1"])
     assert validate_program(short, CATALOG, RULES) == []
     assert validate_program(free, CATALOG, RULES) == []
+
+
+# ---------------------------------------------------------------- layout rules for spins and combinations
+
+
+def test_short_program_spins_must_be_flying_layback_and_change_foot_combination():
+    bad = Program("short", ["2A", "3Lz+3T", "3F", "FCCoSp4", "FCSp4", "CCoSp4", "StSq3"])
+    assert any("spins must be" in p for p in validate_program(bad, CATALOG, RULES))
+    two_flying = Program("short", ["2A", "3Lz+3T", "3F", "FSSp4", "FCSp4", "CCoSp4", "StSq3"])
+    assert any("spins must be" in p for p in validate_program(two_flying, CATALOG, RULES))
+
+
+def test_free_skate_spins_must_be_three_different_kinds():
+    same_family = Program("free", ["3Lz+3T", "3F", "3Lo", "3Lz+2T+2Lo", "2A+3T", "3S", "2A",
+                                   "CCoSp4", "CCoSp3", "FCSp4", "StSq3", "ChSq1"])
+    assert any("spins must be" in p for p in validate_program(same_family, CATALOG, RULES))
+    no_combination = Program("free", ["3Lz+3T", "3F", "3Lo", "3Lz+2T+2Lo", "2A+3T", "3S", "2A",
+                                      "LSp4", "FCSp4", "SSp4", "StSq3", "ChSq1"])
+    assert any("spins must be" in p for p in validate_program(no_combination, CATALOG, RULES))
+
+
+def test_only_one_three_jump_combination_in_the_free_and_none_in_the_short():
+    free = Program("free", ["2A+2T+2Lo", "3F+2T+2Lo", "3Lz", "3Lo", "3S", "2A", "3T",
+                            "FCSp4", "CCoSp4", "FCCoSp4", "StSq3", "ChSq1"])
+    assert any("three-jump" in p for p in validate_program(free, CATALOG, RULES))
+    short = Program("short", ["2A", "3Lz+2T+2Lo", "3F", "LSp4", "FCSp4", "CCoSp4", "StSq3"])
+    assert any("at most 2 jumps" in p for p in validate_program(short, CATALOG, RULES))

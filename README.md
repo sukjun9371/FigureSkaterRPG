@@ -24,13 +24,17 @@ On Windows use `py -m skaterrpg` if `python` is not found.
 
 ## Career mode
 
-Pick one of three skaters, each with different natural talent:
+**Recruit a random skater.** Choose her age (6-19, or leave it to chance) and the game
+generates her: a potential for each attribute (around 70 on average), strengths and
+weaknesses, composure, and the age she started skating (mostly around 6). Then it
+**plays out her childhood with the real training rules**, so what she can do fits her
+age and talent: at 9 she typically has her singles and is starting doubles and spins;
+by 15-16 most skaters have most triples. Finally she gets a legal short and free
+program built from what she can do. Don't like her? Roll another one.
 
-| Skater | Talent |
-|---|---|
-| Mira Solberg, 19 | balanced senior, strong Lutz, shaky flip |
-| Ines Falk, 17 | artistic spinner with great steps; triples still a work in progress |
-| Rin Tamm, 15 | huge jump talent (3A, quads one day), rough spins |
+As your club grows more popular, recruits get more talented on average (club
+reputation raises the average potential, up to +15 at full reputation). It shifts the
+odds; it never guarantees a star. Club reputation itself isn't in the game yet.
 
 A season has 28 weeks. Weeks 1-10 are the **off-season**; competitions are in weeks 12,
 15, 19, 23 and 27 (`data/calendar.json`). The game saves every week to `saves/career.json`.
@@ -80,8 +84,9 @@ rung is always at least as trained as the ones above it.
 **Natural talent** for an element is its stat (jumping, spinning, footwork...) plus or
 minus her strengths and weaknesses. Talent sets a **limit**: the most she can ever train
 that element to. Elements harder than her talent (`difficulty` in `elements.csv`) get a
-lower limit: `100 - (difficulty - talent) x 3`. E.g. Mira can train the 3A only to 55%
-and quads to about 40%; Rin can reach 100% on the 3A.
+lower limit: `100 - (difficulty - talent) x 3`. E.g. a skater with jumping 70 can
+train the 3A only to 55% and quads to about 40%; one with jumping 85 can reach 100% on
+the 3A.
 
 **Weekly gain** = base x talent/70 x room left under her limit (never below 25%, so the
 last stretch doesn't crawl) x condition, +-25% random. The base depends on the element:
@@ -106,7 +111,12 @@ Energy doesn't change training gains for now. All of these numbers are provision
 
 Edit the short or free program from the week menu: replace, add, remove or move elements,
 and build jump combinations of 2-3 jumps. Each element shows her training % and status.
-Programs must follow the layout rules (number of jumps, spins, steps, an Axel in the short).
+Programs must follow the layout rules (number of jumps, spins, steps, an Axel in the short):
+
+| | Short program | Free skate |
+|---|---|---|
+| Spins | a flying spin (FCSp or FSSp), a layback (LSp), a change-foot combination (CCoSp) | three different spins: a combination (CCoSp or FCCoSp), a flying spin or flying entry (FCSp, FSSp or FCCoSp), a single-position spin |
+| Combinations | one, of two jumps | up to three; only one may have three jumps |
 Each change costs 5 familiarity; a run-through week brings it back.
 
 You can put in anything, even elements she hasn't learned. That's allowed, but costly:
@@ -180,11 +190,34 @@ Each jump is still judged on its own. A fall ends the combination: the jumps aft
 are never done and score nothing, so `3Lz+3T` with a fall on the 3Lz is called just
 `3Lz<`. The second and later jumps are also a little harder.
 
+**One landing sets up the next.** In a combination, how a jump lands changes the next
+jump's consistency (and so its time and landing chance): clean +5, shaky -15,
+under-rotated -30. The summary shows it, e.g. `3T CLEAN (0 errors, flow +5)`.
+
+**Plan B.** After a shaky or under-rotated jump in a combination, a quick choice appears
+on the same line, and the timer keeps running while you decide (up to 3 seconds):
+
+```
+    ███████████░  8.8s     3S: ,  Q  .  X + ?  [Space] go (3T)  [D] double (2T)  [S] skip
+```
+
+Go for it (with the penalty), double it (one rotation less: fewer keys, easier layout,
+her better-trained double), or skip it (no risk, no points). No answer = go for it.
+
+**Make it up later (tag-on).** If a combination ended short (skipped, or a fall), the
+missing jump is owed. When a later solo jump lands clean, you're offered to tag it on:
+`[Space] +3T  [D] +2T  [N] no` (no answer = no). The solo jump becomes the
+combination on the score sheet (`3F+3T`). It's only offered when the program stays
+legal (combination count, no jump more than twice), once per missed combination.
+
+In type-then-Enter mode the same choices come as a prompt; auto mode decides by itself
+(it plays safe when the next jump has become risky).
+
 | Your input | Result |
 |---|---|
 | no mistakes | clean, positive GOE (faster = higher) |
 | 1 mistake | shaky, GOE -1 to -3 |
-| 2 mistakes | under-rotated jump (`<`, 80% base value) or a spin/step that loses a level |
+| 2 mistakes | under-rotated jump (`<`, 80% base value), or for a spin/step LOST LEVEL (it drops a level) |
 | 3+ mistakes, or too slow | fall: GOE -5, a fall deduction, `<` on jumps |
 
 Harder elements show more keys (2A: 4, 3Lz: 5, a level 4 spin: 6).
@@ -206,7 +239,6 @@ skaterrpg/
     rules.json      tunable numbers: keys, GOE, PCS, falls, timer, capability, training
     events.json     competitions and their typical winning totals
     calendar.json   the season: length, off-season, which week each competition is
-    skaters.json    the three starting skaters: talent (stats), strengths, training, programs
     names.json      made-up names for opponents
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
@@ -214,7 +246,7 @@ skaterrpg/
   condition.py      condition of the week
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
-  programs.py       checks a program: layout rules, elements she hasn't learned
+  programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
   competition.py    the field of opponents and the standings
   scoresheet.py     turns results into the printed score sheet
   capability.py     talent, limits, training status, unlocking (ladders)
@@ -222,6 +254,7 @@ skaterrpg/
   career.py         seasons, weeks, the calendar, results history, save/load, save upgrades
   __main__.py       start menu: new career, continue, quick competition
   career_menu.py    career screens: week menu, training, program editor, calendar
+  recruitment.py    random skaters: roll talent, simulate her childhood, build her programs
   ui.py             shared screen helpers: element picker, capability table, competing
 tests/              pytest tests for scoring, the mini-game, the engine, luck and career
 ```

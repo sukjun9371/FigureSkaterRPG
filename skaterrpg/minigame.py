@@ -21,6 +21,8 @@ small piece that actually talks to the keyboard.
 from __future__ import annotations
 
 import random
+import re
+import shutil
 import sys
 import time
 from dataclasses import dataclass
@@ -112,6 +114,14 @@ def judge(errors: int, elapsed: float, limit: float) -> Attempt:
     return Attempt(outcome_for_errors(errors), elapsed / limit, errors_note(errors))
 
 
+def outcome_label(outcome: Outcome, kind: ElementType) -> str:
+    """What the screen calls an outcome. Spins and steps can't be
+    under-rotated: for them that outcome means the element lost a level."""
+    if outcome is Outcome.UNDER_ROTATED and kind is not ElementType.JUMP:
+        return "LOST LEVEL"
+    return outcome.value.upper()
+
+
 # One step worse, and what the commentator says when the landing roll fails.
 SLIP = {Outcome.CLEAN: Outcome.SHAKY, Outcome.SHAKY: Outcome.UNDER_ROTATED, Outcome.UNDER_ROTATED: Outcome.FALL}
 SLIP_NOTES = {
@@ -188,6 +198,34 @@ def surprise_key(seq: list[str], pos: int, groups: list[list[str]], rng: random.
     return rng.choice(choices) if choices else seq[pos]
 
 
+# Plan B choices (live screen keys: Space = the first option, D, S or N)
+GO, DOUBLE, SKIP = "go", "double", "skip"          # after a shaky/under-rotated jump in a combination
+ADD, ADD_DOUBLE, NO = "add", "add double", "no"    # make-up offer after a clean solo jump
+CHOICE_KEYS = {DOUBLE: "d", ADD_DOUBLE: "d", SKIP: "s", NO: "n"}
+
+
+def default_choice(options: list[str]) -> str:
+    """No answer: go for the planned jump; never tag on by surprise."""
+    return GO if GO in options else NO
+
+
+class FixedPlan:
+    """A combination whose jumps are known up front and never change.
+
+    The engine passes a richer plan (engine.ComboPlan) that rebuilds each next
+    jump from how the previous one landed; executors only call next_task().
+    """
+
+    def __init__(self, tasks: list[ElementTask]):
+        self.planned = list(tasks)
+
+    def next_task(self, j: int, previous: Outcome | None) -> ElementTask:
+        return self.planned[j]
+
+    def options_after(self, j: int, outcome: Outcome) -> list[str]:
+        return []
+
+
 # ---------------------------------------------------------------- executors
 #
 # An "executor" decides how an element went. The engine does not care which
@@ -230,19 +268,62 @@ class KeyPressExecutor:
         typed = self.input("    > ")
         elapsed = self.clock() - start
         result = judge(count_errors(seq, typed), elapsed, task.time_limit)
-        self.output(f"    {result.outcome.value.upper()}  ({elapsed:.1f}s, {result.note})")
+        self.output(f"    {outcome_label(result.outcome, task.kind)}  ({elapsed:.1f}s, {result.note})")
         outcome, slip = landing_check(
             result.outcome, task.consistency, task.kind, self.luck_scale, self.rng, self.learned_at, self.floor
         )
         if slip:
-            self.output(f"    ...but {slip}!  -> {outcome.value.upper()}")
+            self.output(f"    ...but {slip}!  -> {outcome_label(outcome, task.kind)}")
             result = Attempt(outcome, result.speed_ratio, f"{result.note}; {slip}")
         return result
+
+    def decide(self, options: list[str], plan, j: int, outcome: Outcome) -> str:
+        """Plan B, asked as a prompt (no timer in this mode)."""
+        keys = ["Enter"] + [CHOICE_KEYS[o] for o in options[1:]]
+        self.output("    Plan B: " + "   ".join(f"[{k}] {plan.option_text(j, o)}" for k, o in zip(keys, options)))
+        answer = self.input("    > ").strip().lower()
+        for option in options[1:]:
+            if answer == CHOICE_KEYS[option]:
+                return option
+        return options[0]  # Enter (or anything else) picks the first option
 
 
 GREEN, RED, YELLOW, MAGENTA = "\x1b[32m", "\x1b[31m", "\x1b[33m", "\x1b[35m"
 BOLD, RESET = "\x1b[1m", "\x1b[0m"
 CLEAR_LINE = "\r\x1b[K"  # back to the start of the line and wipe it
+_ANSI = re.compile(r"(\x1b\[[0-9;]*m)")
+
+
+def visible_len(text: str) -> int:
+    """Length on screen (colour codes take no space)."""
+    return len(_ANSI.sub("", text))
+
+
+def fit_line(line: str, columns: int) -> str:
+    """Make a redrawn line fit the terminal width.
+
+    A line wider than the window wraps onto a second row, and redrawing with
+    '\r' then only goes back to the start of that second row, so the screen
+    fills up with repeated rows. So: first tighten the spacing, then cut the
+    line short with '...' (colour codes kept intact).
+    """
+    limit = max(10, columns - 1)
+    if visible_len(line) <= limit:
+        return line
+    line = re.sub(r" {2,}", " ", line)
+    if visible_len(line) <= limit:
+        return line
+    out, shown = [], 0
+    for piece in _ANSI.split(line):
+        if _ANSI.fullmatch(piece or ""):
+            out.append(piece)
+            continue
+        room = limit - 1 - shown
+        if room <= 0:
+            break
+        out.append(piece[:room])
+        shown += len(piece[:room])
+    return "".join(out) + RESET + "…"
 
 
 def render_keys(seq: list[str], typed: list[str], changed: int | None = None, active: bool = True) -> str:
@@ -323,8 +404,12 @@ class LiveKeyExecutor:
         surprise_chance: dict[str, float] | None = None,
         learned_at: float = 0,
         floor: float = 0.05,
+        decide_seconds: float = 1.0,
+        columns: int | None = None,
     ):
         self.learned_at, self.floor = learned_at, floor
+        self.decide_seconds = decide_seconds
+        self.columns = columns  # None = ask the terminal each time (the window can be resized)
         if reader_factory is None:
             from .terminal import KeyReader, enable_ansi
 
@@ -339,6 +424,11 @@ class LiveKeyExecutor:
         self.luck_scale = luck_scale
         self.surprise_chance = surprise_chance or {}
 
+    def _draw(self, line: str) -> None:
+        """Redraw the live line in place, never wider than the window."""
+        columns = self.columns or shutil.get_terminal_size((80, 24)).columns
+        self.write(CLEAR_LINE + fit_line(line, columns))
+
     @staticmethod
     def _stdout_write(text: str) -> None:
         sys.stdout.write(text)
@@ -347,79 +437,153 @@ class LiveKeyExecutor:
     # -- the two entry points the engine calls
 
     def attempt(self, task: ElementTask) -> Attempt:
-        return self._perform([task])[0]
+        return self._perform(FixedPlan([task]))[0]
 
-    def attempt_combination(self, tasks: list[ElementTask]) -> list[Attempt]:
+    def attempt_combination(self, plan) -> list[Attempt]:
         """All jumps of a combination on one line. Stops after a fall, so it
-        can return fewer attempts than jumps."""
-        return self._perform(tasks)
+        can return fewer attempts than jumps. `plan` has the planned jumps and
+        rebuilds each next jump from how the previous one landed (a list of
+        tasks also works: then nothing changes between jumps)."""
+        return self._perform(plan if hasattr(plan, "next_task") else FixedPlan(plan))
 
     # -- the work
 
-    def _perform(self, tasks: list[ElementTask]) -> list[Attempt]:
-        combo = len(tasks) > 1
-        first = tasks[0]
-        seqs = [make_sequence(t.n_keys, self.keys[t.layout], self.rng) for t in tasks]
-        triggers = [self._surprise_trigger(t, len(seq)) for t, seq in zip(tasks, seqs)]
-        total = sum(t.time_limit for t in tasks)
-        labels = [f"{t.code}: " if combo else "" for t in tasks]
+    def _perform(self, plan) -> list[Attempt]:
+        first = plan.planned[0]
+        makeup = bool(getattr(plan, "makeup", None))
+        combo = len(plan.planned) > 1 or makeup
+        seqs = [make_sequence(t.n_keys, self.keys[t.layout], self.rng) for t in plan.planned]
+        seq_codes = [t.code for t in plan.planned]
+        triggers = [self._surprise_trigger(t, len(seq)) for t, seq in zip(plan.planned, seqs)]
+        total = sum(t.time_limit for t in plan.planned)
         width = 12 if combo else 24
 
-        n_keys = "+".join(str(t.n_keys) for t in tasks)
-        consistency = "/".join(f"{t.consistency:.0f}" for t in tasks)
+        n_keys = "+".join(str(t.n_keys) for t in plan.planned)
+        consistency = "/".join(f"{t.consistency:.0f}" for t in plan.planned)
         self.write(
             f"\n[{first.number}] {BOLD}{first.kind.value.upper()}{RESET}  {first.label}"
             f"   ({n_keys} keys, {total:.1f}s, {consistency}% consistency)\n"
         )
+        if makeup:
+            self.write(f"    {MAGENTA}Land it clean and you can tag on the missing jump.{RESET}\n")
 
         done: list[str] = []  # finished jumps, drawn
+        skated: list[ElementTask] = []
         typed_results: list[Attempt] = []  # what the typing earned
         results: list[Attempt] = []  # after the landing roll
         slips: list[tuple[ElementTask, Outcome, str]] = []
+        notes: list[str] = []
         with self.reader_factory() as reader:
             self.write("    Press Space or Enter when ready...")
             while reader.read(None) not in (" ", "\r", "\n"):
                 pass
             start = self.clock()
             deadline = start + total
-            for j, (task, seq) in enumerate(zip(tasks, seqs)):
-                before = "".join(d + self.SEP for d in done) + labels[j]
-                after = "".join(self.SEP + labels[k] + "  ".join(seqs[k]) for k in range(j + 1, len(tasks)))
+            j = 0
+            while j < len(plan.planned):
+                # The next jump depends on how the last one landed: rebuild it,
+                # and move the shared deadline by the change in its time.
+                planned_j = plan.planned[j]
+                task = plan.next_task(j, results[-1].outcome if results else None)
+                flow = task.consistency - planned_j.consistency
+                deadline += task.time_limit - planned_j.time_limit
+                total += task.time_limit - planned_j.time_limit
+                label = f"{task.code}: " if combo else ""
+                before = "".join(d + self.SEP for d in done) + label
+                after = "".join(self.SEP + f"{plan.planned[k].code}: " + "  ".join(seqs[k])
+                                for k in range(j + 1, len(plan.planned)))
                 jump_start = self.clock()
-                typed, changed, timed_out = self._type(reader, seq, triggers[j], task, deadline, total, width, before, after, not combo)
+                typed, changed, timed_out = self._type(reader, seqs[j], triggers[j], task, deadline, total, width,
+                                                       before, after, not combo)
                 used = self.clock() - jump_start
                 if timed_out:
                     result = Attempt(Outcome.FALL, 1.0, "time ran out")
                 else:
-                    errors = count_errors(seq, "".join(typed))
+                    errors = count_errors(seqs[j], "".join(typed))
                     result = Attempt(outcome_for_errors(errors), min(1.0, used / task.time_limit), errors_note(errors))
+                if j > 0 and round(flow):
+                    result = Attempt(result.outcome, result.speed_ratio, f"{result.note}, flow {flow:+.0f}")
                 typed_results.append(result)
                 outcome, slip = landing_check(
-            result.outcome, task.consistency, task.kind, self.luck_scale, self.rng, self.learned_at, self.floor
-        )
+                    result.outcome, task.consistency, task.kind, self.luck_scale, self.rng, self.learned_at, self.floor
+                )
                 if slip:
                     slips.append((task, outcome, slip))
                     result = Attempt(outcome, result.speed_ratio, f"{result.note}; {slip}")
                 results.append(result)
-                done.append(labels[j] + render_keys(seq, typed, changed, active=False))
+                skated.append(task)
+                done.append(label + render_keys(seqs[j], typed, changed, active=False))
                 if result.outcome is Outcome.FALL:
                     break
+                options = plan.options_after(j, result.outcome)
+                if options:
+                    choice = self._decide_live(reader, options, plan, j, deadline, total, width, done)
+                    notes.append(self._choice_note(plan, j, choice))
+                    shift = plan.apply(choice, j)
+                    deadline += shift
+                    total += shift
+                    # new sequences for jumps that changed or were added
+                    seqs, seq_codes, triggers = seqs[: len(plan.planned)], seq_codes[: len(plan.planned)], triggers[: len(plan.planned)]
+                    for k in range(j + 1, len(plan.planned)):
+                        if k >= len(seqs) or seq_codes[k] != plan.planned[k].code:
+                            t = plan.planned[k]
+                            seq = make_sequence(t.n_keys, self.keys[t.layout], self.rng)
+                            if k >= len(seqs):
+                                seqs.append(seq), seq_codes.append(t.code), triggers.append(self._surprise_trigger(t, len(seq)))
+                            else:
+                                seqs[k], seq_codes[k], triggers[k] = seq, t.code, self._surprise_trigger(t, len(seq))
+                j += 1
             elapsed = self.clock() - start
 
-        not_done = "".join(self.SEP + labels[k] + "(not done)" for k in range(len(results), len(tasks)))
-        line = render_timer_line([], [], total - elapsed, total, width, before=self.SEP.join(done), after=not_done)
-        self.write(CLEAR_LINE + line + "\n")
-        if combo:
-            summary = self.SEP.join(f"{t.code} {self._coloured(r.outcome)} ({r.note})" for t, r in zip(tasks, typed_results))
+        not_done = "".join(self.SEP + f"{plan.planned[k].code}: (not done)" for k in range(len(results), len(plan.planned)))
+        self._draw(render_timer_line([], [], total - elapsed, total, width, before=self.SEP.join(done), after=not_done))
+        self.write("\n")
+        if len(skated) > 1:
+            summary = self.SEP.join(f"{t.code} {self._coloured(r.outcome, t.kind)} ({r.note})" for t, r in zip(skated, typed_results))
             self.write(f"    {summary}   {elapsed:.1f}s\n")
         else:
-            self.write(f"    {self._coloured(typed_results[0].outcome)}  ({elapsed:.1f}s, {typed_results[0].note})\n")
+            self.write(f"    {self._coloured(typed_results[0].outcome, first.kind)}  ({elapsed:.1f}s, {typed_results[0].note})\n")
         for task, outcome, slip in slips:
-            where = f"on the {task.code} " if combo else ""
-            self.write(f"    ...but {where}{slip}!  -> {self._coloured(outcome)}\n")
-        if combo and len(results) < len(tasks):
-            self.write("    The fall ends the combination.\n")
+            where = f"on the {task.code} " if len(skated) > 1 else ""
+            self.write(f"    ...but {where}{slip}!  -> {self._coloured(outcome, task.kind)}\n")
+        for note in notes:
+            if note:
+                self.write(f"    {MAGENTA}{note}{RESET}\n")
+        if len(results) < len(plan.planned):
+            self.write("    The fall ends the combination. The missing jump can be tagged on to a later clean solo jump.\n")
         return results
+
+    def _decide_live(self, reader, options, plan, j, deadline, total, width, done) -> str:
+        """Plan B on the same line, with a short window; the timer keeps running."""
+        keys = {" ": options[0], "\r": options[0], "\n": options[0]}
+        labels = ["Space"]
+        for option in options[1:]:
+            keys[CHOICE_KEYS[option]] = option
+            labels.append(CHOICE_KEYS[option].upper())
+        prompt = "  ".join(f"[{k}] {plan.option_text(j, o)}" for k, o in zip(labels, options))
+        window_end = min(deadline, self.clock() + self.decide_seconds)
+        # Only the jump just landed is shown, so the choice fits on the line.
+        shown = ("… + " if len(done) > 1 else "") + done[-1]
+        while self.clock() < window_end:
+            remaining = deadline - self.clock()
+            before = shown + self.SEP + f"{MAGENTA}{BOLD}?{RESET}  "
+            self._draw(render_timer_line([], [], remaining, total, width, before=before, after=prompt, tag_change=False))
+            key = reader.read(min(self.tick, max(0.0, window_end - self.clock())))
+            if key and key.lower() in keys:
+                return keys[key.lower()]
+        return default_choice(options)
+
+    @staticmethod
+    def _choice_note(plan, j, choice) -> str:
+        if choice == GO:
+            return f"Plan B: went for the {plan.parts[j + 1].code}."
+        if choice == DOUBLE:
+            return f"Plan B: doubled to {plan._lower(plan.parts[j + 1]).code}."
+        if choice == SKIP:
+            return "Plan B: skipped the rest. Tag the missing jump on to a later clean solo jump to make it up."
+        if choice in (ADD, ADD_DOUBLE):
+            return f"Tag-on: {plan.option_text(j, choice)}!"
+        return ""
 
     def _surprise_trigger(self, task: ElementTask, n: int) -> int | None:
         """How many keys in the surprise happens (None = no surprise)."""
@@ -439,8 +603,7 @@ class LiveKeyExecutor:
                 # The key after the next one changes, so you can see it coming.
                 changed = min(trigger + 1, len(seq) - 1)
                 seq[changed] = surprise_key(seq, changed, self.keys[task.layout], self.rng)
-            line = render_timer_line(seq, typed, remaining, total, width, changed, before, after, tag_change)
-            self.write(CLEAR_LINE + line)
+            self._draw(render_timer_line(seq, typed, remaining, total, width, changed, before, after, tag_change))
             key = reader.read(min(self.tick, remaining))
             if key in ("\x7f", "\x08"):  # Backspace
                 if typed:
@@ -450,9 +613,9 @@ class LiveKeyExecutor:
         return typed, changed, False
 
     @staticmethod
-    def _coloured(outcome: Outcome) -> str:
+    def _coloured(outcome: Outcome, kind: ElementType) -> str:
         colour = {Outcome.CLEAN: GREEN, Outcome.FALL: RED}.get(outcome, YELLOW)
-        return f"{colour}{BOLD}{outcome.value.upper()}{RESET}"
+        return f"{colour}{BOLD}{outcome_label(outcome, kind)}{RESET}"
 
 
 class AutoExecutor:
@@ -480,3 +643,14 @@ class AutoExecutor:
         else:
             outcome = Outcome.FALL
         return Attempt(outcome, self.rng.uniform(0.35, 0.9), "auto")
+
+    def decide(self, options: list[str], plan, j: int, outcome: Outcome) -> str:
+        """Plan B by rule: play safe when the next jump has become risky."""
+        if GO in options:
+            if plan.preview(j + 1, outcome).consistency >= 60:
+                return GO
+            return DOUBLE if DOUBLE in options else SKIP
+        best = plan.makeup[0]
+        if plan.skater.consistency.get(best.code, 0) >= 70:
+            return ADD
+        return ADD_DOUBLE if ADD_DOUBLE in options else NO

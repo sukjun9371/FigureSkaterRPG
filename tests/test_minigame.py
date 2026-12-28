@@ -3,7 +3,7 @@
 import random
 
 from skaterrpg.data_loader import load_catalog, load_rules
-from skaterrpg.minigame import KeyPressExecutor, LiveKeyExecutor, ElementTask, render_timer_line, count_errors, judge, make_sequence, time_limit
+from skaterrpg.minigame import CLEAR_LINE, KeyPressExecutor, LiveKeyExecutor, ElementTask, render_timer_line, count_errors, judge, make_sequence, time_limit
 from skaterrpg.models import ElementType, Outcome
 
 
@@ -202,3 +202,126 @@ def test_live_combination_carries_time_over():
     executor = LiveKeyExecutor(keys, random.Random(0), reader, out.append, lambda: clock[0])
     attempts = executor.attempt_combination(tasks)
     assert [a.outcome for a in attempts] == [Outcome.CLEAN, Outcome.CLEAN]
+
+
+
+def test_spins_and_steps_lose_a_level_instead_of_under_rotating():
+    from skaterrpg.minigame import outcome_label
+
+    assert outcome_label(Outcome.UNDER_ROTATED, ElementType.JUMP) == "UNDER-ROTATED"
+    assert outcome_label(Outcome.UNDER_ROTATED, ElementType.SPIN) == "LOST LEVEL"
+    assert outcome_label(Outcome.UNDER_ROTATED, ElementType.STEP) == "LOST LEVEL"
+    assert outcome_label(Outcome.SHAKY, ElementType.SPIN) == "SHAKY"
+
+
+def test_live_spin_never_says_under_rotated():
+    clock, out = [0.0], []
+    keys = {"spin": [["A", "S", "D", "F"]]}
+    seq = make_sequence(5, keys["spin"], random.Random(0))  # the sequence the executor will draw
+    reader = FakeReader([" ", "X", "X"] + seq[2:], clock, 0.2)  # first two keys wrong -> 2 errors
+    executor = LiveKeyExecutor(keys, random.Random(0), reader, out.append, lambda: clock[0])
+    attempt = executor.attempt(ElementTask(4, "CCoSp4", ElementType.SPIN, "spin", 5, 6.0, 70))
+    screen = "".join(out)
+    assert attempt.outcome is Outcome.UNDER_ROTATED
+    assert "LOST LEVEL" in screen and "UNDER-ROTATED" not in screen
+
+
+
+def test_live_combination_uses_the_plan_for_the_next_jump():
+    """After a clean first jump, the live screen asks the plan for the second
+    jump and moves the shared deadline by its time."""
+    keys, tasks, seqs = combo_tasks(limit=6.0)
+
+    class Plan:
+        planned = tasks
+        asked = []
+
+        def options_after(self, j, outcome):
+            return []
+
+        def next_task(self, j, previous):
+            self.asked.append((j, previous))
+            if j == 0:
+                return tasks[0]
+            from dataclasses import replace
+            return replace(tasks[1], consistency=tasks[1].consistency + 5, time_limit=tasks[1].time_limit + 1.0)
+
+    clock, out = [0.0], []
+    reader = FakeReader([" "] + seqs[0] + seqs[1], clock, 0.3)
+    executor = LiveKeyExecutor(keys, random.Random(0), reader, out.append, lambda: clock[0])
+    plan = Plan()
+    attempts = executor.attempt_combination(plan)
+    assert [a.outcome for a in attempts] == [Outcome.CLEAN, Outcome.CLEAN]
+    assert plan.asked == [(0, None), (1, Outcome.CLEAN)]
+    assert "flow +5" in "".join(out)
+
+
+def plan_b_screen(keys_after_first_jump, outcome_typing="shaky"):
+    """Live combination 3Lz+3T where the first jump is typed with one mistake (shaky)."""
+    from skaterrpg.data_loader import load_catalog, load_rules
+    from skaterrpg.engine import ComboPlan
+    from skater_fixtures import load_skater
+    from skaterrpg.models import Program
+
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
+    plan = ComboPlan(3, "3Lz+3T", [catalog["3Lz"], catalog["3T"]], skater, Program("free", []), 0, 1, rules, catalog)
+    rng = random.Random(0)
+    first = make_sequence(plan.planned[0].n_keys, rules.keys[plan.planned[0].layout], rng)
+    typed = ["#"] + first[1:]  # one wrong key -> shaky
+    clock, out = [0.0], []
+    reader = FakeReader([" "] + typed + keys_after_first_jump, clock, 0.1)
+    executor = LiveKeyExecutor(rules.keys, random.Random(0), reader, out.append, lambda: clock[0])
+    attempts = executor.attempt_combination(plan)
+    return plan, attempts, "".join(out)
+
+
+def test_live_plan_b_choice_appears_and_d_doubles():
+    plan, attempts, screen = plan_b_screen(["d"] + list("XXX"))
+    assert "[Space] go (3T)" in screen and "[D] double (2T)" in screen
+    assert plan.used[1].code == "2T"
+    assert "Plan B: doubled to 2T" in screen
+
+
+def test_live_plan_b_no_answer_goes_for_it():
+    plan, attempts, screen = plan_b_screen([])  # nothing pressed: the window runs out
+    assert [e.code for e in plan.used] == ["3Lz", "3T"]  # went for the planned 3T
+    assert "[Space] go (3T)" in screen
+
+
+def test_redrawn_lines_never_wrap():
+    """A redrawn line wider than the window wraps, and '\\r' then leaves copies
+    of it behind (repeated rows). Every redrawn line must fit, even for a
+    three-jump combination with Plan B prompts and surprise keys."""
+    import re
+    from skaterrpg.data_loader import load_catalog, load_rules
+    from skaterrpg.engine import ComboPlan
+    from skaterrpg.minigame import visible_len
+    from skater_fixtures import load_skater
+    from skaterrpg.models import Program
+
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
+    for columns in (80, 50):
+        for seed in range(5):
+            plan = ComboPlan(5, "3Lz+2T+2Lo", [catalog["3Lz"], catalog["2T"], catalog["2Lo"]], skater,
+                             Program("free", []), 0, 1, rules, catalog)
+            rng = random.Random(seed)
+            seqs = [make_sequence(t.n_keys, rules.keys[t.layout], rng) for t in plan.planned]
+            typing = ["#"] + seqs[0][1:] + [" "] + ["#"] + seqs[1][1:] + [" "] + seqs[2]  # shaky, go, shaky, go
+            clock, out = [0.0], []
+            executor = LiveKeyExecutor(rules.keys, random.Random(seed), FakeReader([" "] + typing, clock, 0.1),
+                                       out.append, lambda: clock[0], surprise_chance={"jump_mid": 1.0, "jump_easy": 1.0},
+                                       columns=columns)
+            executor.attempt_combination(plan)
+            redrawn = [f[len(CLEAR_LINE):] for f in out if f.startswith(CLEAR_LINE)]
+            assert redrawn and max(visible_len(line) for line in redrawn) <= columns - 1
+            assert any("[Space] go" in re.sub(r"\x1b\[[0-9;]*m", "", line) for line in redrawn)
+
+
+def test_fit_line_keeps_short_lines_and_cuts_long_ones():
+    from skaterrpg.minigame import fit_line, visible_len, GREEN, RESET
+
+    short = f"    {GREEN}Q{RESET}  P"
+    assert fit_line(short, 80) == short
+    long_line = "    " + "  ".join(f"{GREEN}K{RESET}" for _ in range(60))
+    fitted = fit_line(long_line, 40)
+    assert visible_len(fitted) <= 39

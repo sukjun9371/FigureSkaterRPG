@@ -4,7 +4,8 @@ weaknesses, the landing roll, and the surprise key."""
 import random
 
 from skaterrpg.condition import condition_modifier, roll_condition
-from skaterrpg.data_loader import load_catalog, load_rules, load_skater
+from skaterrpg.data_loader import load_catalog, load_rules
+from skater_fixtures import load_skater
 from skaterrpg.engine import effective_consistency
 from skaterrpg.minigame import (
     ElementTask,

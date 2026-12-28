@@ -4,6 +4,7 @@ beyond what the skater has learned."""
 from __future__ import annotations
 
 from collections import Counter
+from itertools import combinations, permutations
 
 from .engine import parse_element
 from .models import ElementDef, ElementType, Program, Rules, Skater
@@ -15,8 +16,10 @@ def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Ru
     problems: list[str] = []
     counts: Counter[ElementType] = Counter()
     combos = 0
+    three_jump_combos = 0
     jump_uses: Counter[str] = Counter()
     has_axel = False
+    spin_families: list[str] = []
 
     for code in program.elements:
         try:
@@ -25,9 +28,15 @@ def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Ru
             problems.append(str(err))
             continue
         counts[parts[0].type] += 1
+        if parts[0].type is ElementType.SPIN:
+            spin_families.append(parts[0].family)
         if parts[0].is_jump:
+            if len(parts) > spec.get("max_combo_jumps", len(parts)):
+                problems.append(f"{code}: at most {spec['max_combo_jumps']} jumps in a combination here")
             if len(parts) > 1:
                 combos += 1
+            if len(parts) == 3:
+                three_jump_combos += 1
             for p in parts:
                 jump_uses[p.code] += 1
                 if p.family == "A":
@@ -44,6 +53,12 @@ def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Ru
             problems.append(f"{program.segment} program needs {want} {kind.value} element(s), has {counts[kind]}")
     if combos > spec["max_combos"]:
         problems.append(f"At most {spec['max_combos']} jump combination(s) allowed, has {combos}")
+    if three_jump_combos > spec.get("max_three_jump_combos", three_jump_combos):
+        problems.append(f"Only {spec['max_three_jump_combos']} three-jump combination allowed, has {three_jump_combos}")
+    groups = spec.get("spin_groups")
+    if groups and len(spin_families) == len(groups) and not spins_fill_groups(spin_families, groups):
+        problems.append(f"{program.segment} program spins must be " + ", ".join(g["name"] for g in groups)
+                        + f" (has {', '.join(spin_families)})")
     if spec.get("needs_axel") and not has_axel:
         problems.append("Short program needs an Axel jump")
     max_repeats = spec.get("max_repeats")
@@ -52,6 +67,14 @@ def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Ru
             if uses > max_repeats:
                 problems.append(f"{code} is used {uses} times (max {max_repeats})")
     return problems
+
+
+def spins_fill_groups(families: list[str], groups: list[dict]) -> bool:
+    """True if each spin can fill a different group (e.g. a flying spin, a
+    layback, a combination). Families must also all be different."""
+    if len(set(families)) != len(families):
+        return False
+    return any(all(f in g["families"] for f, g in zip(order, groups)) for order in permutations(families))
 
 
 def program_warnings(program: Program, skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> list[str]:
@@ -71,3 +94,115 @@ def program_warnings(program: Program, skater: Skater, catalog: dict[str, Elemen
                 seen.add(part.code)
                 warnings.append(f"{part.code} is only {value}% trained (under {learned}%): beyond her, it will rarely land")
     return warnings
+
+
+# ---------------------------------------------------------------- building programs automatically
+#
+# Used for generated skaters. Picks the most valuable legal layout from what
+# she can do: an element counts if she has learned it (training >= learned);
+# if she has learned nothing of a kind, her best-trained element of that kind
+# is used. Jumps: value = base value x (training %)^2, so a reliable jump beats
+# a harder one she rarely lands (a miss is a fall). Spins and steps: the
+# highest learned level wins, since a miss only costs a level.
+
+FOLLOW_UP_FAMILIES = ("T", "Lo")  # second/third jumps of a combination
+# Realism rules for generated layouts: no jump twice inside one combination,
+# a three-jump combination ends with doubles in the usual order (toe loop
+# before loop, e.g. 3Lz+2T+2Lo), no element appears twice (so a
+# repeated jump shows up once solo and once in a combination, or in two
+# different combinations).
+
+
+def _value(element: ElementDef, skater: Skater) -> float:
+    return element.base_value * (skater.consistency.get(element.code, 0) / 100) ** 2
+
+
+def _usable(elements: list[ElementDef], skater: Skater, learned: int) -> list[ElementDef]:
+    good = [e for e in elements if skater.consistency.get(e.code, 0) >= learned]
+    if good:
+        return good
+    best = max(skater.consistency.get(e.code, 0) for e in elements)
+    return [e for e in elements if skater.consistency.get(e.code, 0) == best]
+
+
+def _level_key(element: ElementDef, skater: Skater) -> tuple:
+    """Spins/steps: highest level first, then the better trained."""
+    return (element.rank, skater.consistency.get(element.code, 0))
+
+
+def build_programs(skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> dict[str, Program]:
+    """A legal short and free program from the skater's current abilities."""
+    learned = rules.capability["learned"]
+    of_type = lambda kind: [e for e in catalog.values() if e.type is kind]  # noqa: E731
+    jumps = _usable(of_type(ElementType.JUMP), skater, learned)
+    step = max(_usable(of_type(ElementType.STEP), skater, learned), key=lambda e: _level_key(e, skater))
+    choreo = of_type(ElementType.CHOREO)[0]
+
+    # Spins: her best level in every spin family, then the most valuable set
+    # that fills the segment's spin groups (e.g. a flying spin, a layback, a
+    # combination in the short program).
+    spin_families = sorted({e.family for e in of_type(ElementType.SPIN)})
+    best_spin = {f: max(_usable([e for e in of_type(ElementType.SPIN) if e.family == f], skater, learned),
+                        key=lambda e: _level_key(e, skater)) for f in spin_families}
+    spin_score = lambda e: e.base_value * (1 if skater.consistency.get(e.code, 0) >= learned else 0.3)  # noqa: E731
+
+    def pick_spins(segment: str) -> list[str]:
+        groups = rules.program_rules[segment].get("spin_groups")
+        n = rules.program_rules[segment]["spins"]
+        sets = [c for c in combinations(spin_families, n) if not groups or spins_fill_groups(list(c), groups)]
+        chosen = max(sets, key=lambda c: sum(spin_score(best_spin[f]) for f in c))
+        return [best_spin[f].code for f in sorted(chosen, key=lambda f: spin_score(best_spin[f]), reverse=True)]
+
+    value = lambda codes: sum(_value(catalog[c], skater) for c in codes)  # noqa: E731
+    axels = [j for j in jumps if j.family == "A"] or [catalog["1A"]]
+    by_value = lambda js: sorted(js, key=lambda e: _value(e, skater), reverse=True)  # noqa: E731
+    follow = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES])[:3]
+    follow_doubles = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES and j.rank <= 2])[:3]
+    firsts = by_value(jumps)[:6]
+    combos = [[a.code, b.code] for a in firsts for b in follow if a.code != b.code]
+    combos += [[a.code, b.code, c.code] for a in firsts for b in follow_doubles for c in follow_doubles
+               if len({a.code, b.code, c.code}) == 3 and not (b.family == "Lo" and c.family == "T")]
+
+    # Short: an Axel, a two-jump combination, a different solo jump.
+    axel = max(axels, key=lambda e: _value(e, skater))
+    sp_combo = max((c for c in combos if len(c) == 2 and axel.code not in c), key=value, default=None)
+    if sp_combo is None:
+        sp_combo = [firsts[0].code, catalog["1T"].code]
+    used = {axel.code, *sp_combo}
+    solos = sorted(jumps, key=lambda e: _value(e, skater), reverse=True)
+    solo = next((j for j in solos if j.code not in used and j.family != "A"), solos[0])
+    spec = rules.program_rules
+    short = [axel.code, "+".join(sp_combo), solo.code] + pick_spins("short") + [step.code]
+
+    # Free: 7 jump elements, at most 3 combinations, each jump at most twice, an Axel included.
+    max_uses, n_jumps, max_combos = spec["free"].get("max_repeats", 2), spec["free"]["jumps"], spec["free"]["max_combos"]
+    candidates = [[j.code] for j in jumps] + combos
+    candidates.sort(key=value, reverse=True)
+    chosen: list[list[str]] = [[axel.code]]
+    uses = {axel.code: 1}
+
+    max_three = spec["free"].get("max_three_jump_combos", 3)
+
+    def fits(codes: list[str]) -> bool:
+        if len(codes) > 1 and sum(len(c) > 1 for c in chosen) >= max_combos:
+            return False
+        if len(codes) == 3 and sum(len(c) == 3 for c in chosen) >= max_three:
+            return False
+        if sorted(codes) in [sorted(c) for c in chosen]:  # the same element twice, or the same jumps reordered
+            return False
+        counts = {c: uses.get(c, 0) for c in codes}
+        for c in codes:
+            counts[c] += 1
+        return all(n <= max_uses for n in counts.values())
+
+    while len(chosen) < n_jumps:
+        pick = next((c for c in candidates if fits(c)), None)
+        if pick is None:  # nothing fits (very few jumps learned): fall back to unused singles and doubles
+            pick = next([j.code] for j in sorted(of_type(ElementType.JUMP), key=lambda e: e.base_value)
+                        if uses.get(j.code, 0) == 0)
+        chosen.append(pick)
+        for c in pick:
+            uses[c] = uses.get(c, 0) + 1
+    free_jumps = ["+".join(c) for c in sorted(chosen, key=value, reverse=True)]
+    free = free_jumps + pick_spins("free") + [step.code, choreo.code]
+    return {"short": Program("short", short), "free": Program("free", free)}

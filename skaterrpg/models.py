@@ -63,6 +63,8 @@ class Rules:
     seconds_per_key: float
     reaction_seconds: float
     combo_consistency_factor: float
+    combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
+    plan_b: dict  # mid-combination choices and make-up, see engine.ComboPlan
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
     strength_bonus: int
@@ -71,6 +73,7 @@ class Rules:
     capability: dict  # learned / mastered thresholds, ceiling slope, see capability.py
     landing_floor: float  # chance a 0% element holds when typed perfectly
     training: dict  # weekly training numbers, see training.py
+    recruitment: dict  # random skater generation, see recruitment.py
     program_rules: dict[str, dict]
 
 

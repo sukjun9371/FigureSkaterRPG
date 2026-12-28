@@ -150,7 +150,7 @@ def pick_executor(rules: Rules, rng: random.Random, auto: bool | None = None, no
     if live:
         executor = LiveKeyExecutor(
             rules.keys, rng, luck_scale=rules.luck_scale, surprise_chance=rules.surprise_chance,
-            learned_at=learned, floor=rules.landing_floor,
+            learned_at=learned, floor=rules.landing_floor, decide_seconds=rules.plan_b["decide_seconds"],
         )
     else:
         executor = KeyPressExecutor(rules.keys, rng, luck_scale=rules.luck_scale, learned_at=learned, floor=rules.landing_floor)
@@ -162,7 +162,9 @@ def pick_executor(rules: Rules, rng: random.Random, auto: bool | None = None, no
         print("Watch out: sometimes a key ahead of you changes (shown in magenta with '!').")
     else:
         print("Type them (spaces optional) and press Enter before time runs out.")
-    print("A combination is one element; a fall ends it.")
+    print("A combination is one element; a fall ends it. A clean landing helps the next jump, a bad one hurts.")
+    print("Plan B: after a shaky landing in a combination, quickly press Space (go), D (double it) or S (skip).")
+    print("Skipped or fell? Land a later solo jump clean and you'll be offered to tag the missing jump on.")
     print("Even typed right, she can slip. Elements she hasn't learned (under 50%) rarely hold.")
     return executor
 

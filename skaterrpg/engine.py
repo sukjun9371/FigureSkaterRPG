@@ -23,7 +23,7 @@ from typing import Callable, Protocol
 
 from . import scoring
 from .condition import condition_modifier
-from .minigame import Attempt, ElementTask, time_limit
+from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, time_limit
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
 
 
@@ -140,6 +140,121 @@ def decide_goe(
 OUTCOME_ORDER = [Outcome.CLEAN, Outcome.SHAKY, Outcome.UNDER_ROTATED, Outcome.FALL]
 
 
+BAD_LANDINGS = (Outcome.SHAKY, Outcome.UNDER_ROTATED)
+
+
+class ComboPlan:
+    """The jumps of one element, built one at a time, and able to change.
+
+    `parts` / `planned`: the jumps as they stand now (planned tasks have no
+    landing effect). next_task(j, previous) builds jump j for real: how the
+    previous jump landed changes its effective consistency (rules
+    "combo_flow"), and with it its time and landing chance. `used` records
+    the tasks actually skated.
+
+    Plan B: options_after(j, outcome) says what the player may choose before
+    the next jump, and apply(choice, j) changes the plan:
+      - after a shaky or under-rotated jump with more jumps to come:
+        go for it / double it (one rotation less) / skip the rest;
+      - after a clean last jump, when `makeup` is set (a jump owed from an
+        earlier combination that ended short): add it / add it doubled / no.
+    """
+
+    def __init__(self, number, planned, parts, skater, program, position, n_elements, rules, catalog=None,
+                 makeup: list[ElementDef] | None = None):
+        self.number, self.label = number, planned
+        self.skater, self.program, self.position, self.n_elements, self.rules = skater, program, position, n_elements, rules
+        self.catalog = catalog or {}
+        self.parts: list[ElementDef] = list(parts)
+        self.makeup = list(makeup or [])  # allowed tag-ons, best first (e.g. [3T, 2T])
+        self.used: list[ElementDef] = []
+        self.used_tasks: list[ElementTask] = []
+        self.tagged_on = False
+        self.planned = [self._task(j, 0) for j in range(len(self.parts))]
+
+    # -- building tasks
+
+    def _task(self, j: int, flow: float) -> ElementTask:
+        part = self.parts[j]
+        consistency = effective_consistency(
+            self.skater, [part], self.program, self.position, self.n_elements, self.rules, after_jump=j > 0
+        )
+        consistency = max(5.0, min(99.0, consistency + flow))
+        if self.tagged_on and j == len(self.parts) - 1:
+            label = f"tag-on: {part.code}"
+        else:
+            label = f"jump {j + 1} of {len(self.parts)}: {part.code}" if len(self.parts) > 1 else ""
+        return ElementTask(
+            number=self.number,
+            label=self.label,
+            kind=part.type,
+            layout=part.layout,
+            n_keys=part.keys,
+            time_limit=time_limit(part.keys, consistency, self.skater.composure, self.rules),
+            consistency=consistency,
+            part=label,
+            code=part.code,
+        )
+
+    def flow_after(self, previous: Outcome | None) -> float:
+        return self.rules.combo_flow.get(previous.value, 0) if previous is not None else 0
+
+    def next_task(self, j: int, previous: Outcome | None) -> ElementTask:
+        task = self._task(j, self.flow_after(previous))
+        self.used.append(self.parts[j])
+        self.used_tasks.append(task)
+        return task
+
+    def preview(self, j: int, previous: Outcome | None) -> ElementTask:
+        """What jump j would look like after `previous`, without skating it."""
+        return self._task(j, self.flow_after(previous))
+
+    # -- Plan B
+
+    def _lower(self, part: ElementDef) -> ElementDef | None:
+        """The same jump with one rotation less (3T -> 2T), or None for singles."""
+        return next((e for e in self.catalog.values() if e.is_jump and e.family == part.family
+                     and e.rank == part.rank - 1), None)
+
+    def options_after(self, j: int, outcome: Outcome) -> list[str]:
+        if outcome is Outcome.FALL:
+            return []
+        if j + 1 < len(self.parts) and outcome in BAD_LANDINGS:
+            lower = self._lower(self.parts[j + 1])
+            return [GO, DOUBLE, SKIP] if lower is not None else [GO, SKIP]
+        if j + 1 == len(self.parts) and self.makeup and not self.tagged_on and outcome is Outcome.CLEAN:
+            return [ADD, ADD_DOUBLE, NO] if len(self.makeup) > 1 else [ADD, NO]
+        return []
+
+    def apply(self, choice: str, j: int) -> float:
+        """Change the plan after jump j. Returns the change in planned time
+        (seconds), so a live timer can move its deadline."""
+        before = sum(t.time_limit for t in self.planned)
+        if choice == DOUBLE:
+            self.parts[j + 1] = self._lower(self.parts[j + 1])
+        elif choice == SKIP:
+            self.parts = self.parts[: j + 1]
+        elif choice in (ADD, ADD_DOUBLE):
+            self.parts.append(self.makeup[0] if choice == ADD else self.makeup[1])
+            self.tagged_on = True
+        self.planned = [self._task(k, 0) for k in range(len(self.parts))]
+        return sum(t.time_limit for t in self.planned) - before
+
+    def option_text(self, j: int, choice: str) -> str:
+        """Short screen text for a choice, e.g. 'double it (2T)'."""
+        if choice == GO:
+            return f"go ({self.parts[j + 1].code})"
+        if choice == DOUBLE:
+            return f"double ({self._lower(self.parts[j + 1]).code})"
+        if choice == SKIP:
+            return "skip"
+        if choice == ADD:
+            return f"add +{self.makeup[0].code}"
+        if choice == ADD_DOUBLE:
+            return f"add +{self.makeup[1].code}"
+        return "no"
+
+
 def attempt_element(
     number: int,
     planned: str,
@@ -150,40 +265,71 @@ def attempt_element(
     n_elements: int,
     rules: Rules,
     executor: Executor,
-) -> tuple[list[ElementTask], list[Attempt]]:
-    """Ask the executor how the element went. Returns (tasks, attempts).
+    catalog: dict[str, ElementDef] | None = None,
+    makeup: list[ElementDef] | None = None,
+) -> tuple[ComboPlan, list[Attempt]]:
+    """Ask the executor how the element went. Returns (plan, attempts).
 
     A single element is one attempt. A jump combination is one attempt per
-    jump; after a fall the combination is over, so fewer attempts come back
-    than there are jumps. Executors that can show a whole combination at once
-    (the live timer) get every jump in one attempt_combination() call, so it
-    feels like one element; others get the jumps one by one.
+    jump; how each jump lands changes the next one, the player may change the
+    plan in between (Plan B: go / double / skip), and after a fall the
+    combination is over. A clean solo jump may get a missing jump tagged on
+    (`makeup`). plan.used lists the jumps actually skated.
+
+    Executors that show a whole combination at once (the live timer) get the
+    plan in one attempt_combination() call; others get the jumps one by one,
+    with their decide() method (if any) asked for Plan B choices.
     """
-    tasks = []
-    for j, part in enumerate(parts):
-        consistency = effective_consistency(skater, [part], program, position, n_elements, rules, after_jump=j > 0)
-        tasks.append(
-            ElementTask(
-                number=number,
-                label=planned,
-                kind=part.type,
-                layout=part.layout,
-                n_keys=part.keys,
-                time_limit=time_limit(part.keys, consistency, skater.composure, rules),
-                consistency=consistency,
-                part=f"jump {j + 1} of {len(parts)}: {part.code}" if len(parts) > 1 else "",
-                code=part.code,
-            )
-        )
-    if len(tasks) > 1 and hasattr(executor, "attempt_combination"):
-        return tasks, executor.attempt_combination(tasks)
+    plan = ComboPlan(number, planned, parts, skater, program, position, n_elements, rules, catalog, makeup)
+    if (len(parts) > 1 or plan.makeup) and hasattr(executor, "attempt_combination"):
+        return plan, executor.attempt_combination(plan)
     attempts: list[Attempt] = []
-    for task in tasks:
-        attempt = executor.attempt(task)
+    j = 0
+    while j < len(plan.parts):
+        attempt = executor.attempt(plan.next_task(j, attempts[-1].outcome if attempts else None))
         attempts.append(attempt)
+        options = plan.options_after(j, attempt.outcome)
+        if options:
+            decide = getattr(executor, "decide", None)
+            plan.apply(decide(options, plan, j, attempt.outcome) if decide else default_choice(options), j)
         if attempt.outcome is Outcome.FALL:
             break
-    return tasks, attempts
+        j += 1
+    return plan, attempts
+
+
+# ---------------------------------------------------------------- make-up (tag-on) rules
+
+
+def _skated_code(executed: str) -> str:
+    """'3Lz<+3T' -> '3Lz+3T' (marks removed, for rule checks)."""
+    return executed.replace("<", "")
+
+
+def makeup_options(
+    owed: ElementDef,
+    solo: ElementDef,
+    done: list[str],
+    remaining: list[str],
+    segment: str,
+    catalog: dict[str, ElementDef],
+    rules: Rules,
+) -> list[ElementDef]:
+    """Which tag-ons onto this solo jump keep the program legal: the owed jump
+    and/or the same jump one rotation less. Legal = the program as it would
+    then be skated has no rule problems the planned version doesn't have."""
+    from .programs import validate_program  # local import: programs imports engine
+
+    base = set(validate_program(Program(segment, done + [solo.code] + remaining), catalog, rules))
+    lower = next((e for e in catalog.values() if e.is_jump and e.family == owed.family and e.rank == owed.rank - 1), None)
+    options = []
+    for jump in (owed, lower):
+        if jump is None:
+            continue
+        trial = Program(segment, done + [f"{solo.code}+{jump.code}"] + remaining)
+        if set(validate_program(trial, catalog, rules)) <= base:
+            options.append(jump)
+    return options
 
 
 def score_element(
@@ -248,12 +394,27 @@ def perform_program(
     """Skate every element of the program and return the scored segment."""
     elements: list[ExecutedElement] = []
     n = len(program.elements)
+    owed: list[ElementDef] = []  # jumps missed from combinations that ended short, one per combination
     for i, planned in enumerate(program.elements):
         parts = parse_element(planned, catalog)
-        tasks, attempts = attempt_element(i + 1, planned, parts, skater, program, i, n, rules, executor)
-        consistency = min(t.consistency for t in tasks[: len(attempts)])  # of the jumps actually done
-        executed = score_element(i + 1, planned, parts, attempts, consistency, skater, catalog, rules, rng)
+        makeup, offered = [], None
+        if owed and len(parts) == 1 and parts[0].is_jump:
+            # Offer the most valuable missed jump that can still legally be tagged on.
+            done = [_skated_code(e.executed) for e in elements]
+            for jump in sorted(owed, key=lambda e: e.base_value, reverse=True):
+                makeup = makeup_options(jump, parts[0], done, program.elements[i + 1:], program.segment, catalog, rules)
+                if makeup:
+                    offered = jump
+                    break
+        plan, attempts = attempt_element(i + 1, planned, parts, skater, program, i, n, rules, executor, catalog, makeup)
+        done_parts = plan.used[: len(attempts)]
+        consistency = min(t.consistency for t in plan.used_tasks[: len(attempts)])  # of the jumps actually done
+        executed = score_element(i + 1, planned, done_parts, attempts, consistency, skater, catalog, rules, rng)
         elements.append(executed)
+        if plan.tagged_on and len(attempts) == len(plan.parts):
+            owed.remove(offered)  # made up
+        elif len(parts) > 1 and len(attempts) < len(parts):
+            owed.append(parts[len(attempts)])  # ended short (skip or fall): owe the first jump not done
         if on_element:
             on_element(executed)
 

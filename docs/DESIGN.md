@@ -213,13 +213,22 @@ A fall is always -5.
   a new season starts and she turns a year older.
 - **Saving:** automatic every week to `saves/career.json`.
 
-### 3.7 Starting skaters
+### 3.7 Skaters: random recruits (no presets)
 
-| Skater | Talent (stats) | Strengths / weaknesses | Profile |
-|---|---|---|---|
-| Mira Solberg, 19 | jumping 70, spinning 66, artistry 64, stamina 62 | Lz, LSp / F, StSq | Balanced senior. Solid triples, 3A out of reach |
-| Ines Falk, 17 | spinning 80, artistry 80, footwork 74, jumping 60 | CCoSp, StSq / Lz | Artist and spinner; triples a work in progress |
-| Rin Tamm, 15 | jumping 84, spinning 55, artistry 50, stamina 58 | A, Lz / LSp | Raw jump talent (3A at 20%, quads possible), rough spins |
+*Since 2026-12-28 the game has no preset skaters (decisions D10-D12 in the athlete
+development spec). The former presets Mira, Ines and Rin are kept only as test fixtures.*
+
+**Recruit a random skater.** Choose her age (6-19, or leave it to chance) and the game
+generates her: a potential for each attribute (around 70 on average), strengths and
+weaknesses, composure, and the age she started skating (mostly around 6). Then it
+**plays out her childhood with the real training rules**, so what she can do fits her
+age and talent: at 9 she typically has her singles and is starting doubles and spins;
+by 15-16 most skaters have most triples. Finally she gets a legal short and free
+program built from what she can do. Don't like her? Roll another one.
+
+As your club grows more popular, recruits get more talented on average (club
+reputation raises the average potential, up to +15 at full reputation). It shifts the
+odds; it never guarantees a star. Club reputation itself isn't in the game yet.
 
 ---
 
@@ -329,7 +338,7 @@ The code is organised so most balance changes are data edits:
 |---|---|
 | `rules.json` | keys, timer, luck, surprise chance, GOE step, PCS factors, falls, capability thresholds, training numbers, conditions |
 | `elements.csv` | every element: base value, key count, key layout, stat, difficulty |
-| `skaters.json` | starting skaters: stats, strengths/weaknesses, training, programs |
+| `rules.json` → `recruitment` | random skaters: average potential and spread, club reputation bonus, start ages, coaching plan |
 | `calendar.json` | season length, off-season, competition weeks |
 | `events.json` | competitions: name, level, winning total, field size |
 | `names.json` | made-up opponent names and clubs |

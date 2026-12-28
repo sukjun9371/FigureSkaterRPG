@@ -75,20 +75,17 @@ def skater_to_dict(skater: Skater) -> dict:
     return asdict(skater)
 
 
-def load_skaters(path: Path | None = None) -> list[Skater]:
-    """All starting skaters, with lower rotations/levels filled in."""
+def load_skaters(path: Path) -> list[Skater]:
+    """Skaters from a JSON file ({"skaters": [...]}), with lower rotations/levels
+    filled in. The game itself has no preset skaters (see recruitment.py); this
+    reads test fixtures and similar files."""
     from .capability import fill_ladders
 
     catalog = load_catalog()
-    skaters = [skater_from_dict(s) for s in _read_json(path or DATA_DIR / "skaters.json")["skaters"]]
+    skaters = [skater_from_dict(s) for s in _read_json(path)["skaters"]]
     for skater in skaters:
         fill_ladders(skater, catalog)
     return skaters
-
-
-def load_skater(index: int = 0) -> Skater:
-    """One starting skater (the first, Mira, by default)."""
-    return load_skaters()[index]
 
 
 def load_calendar(path: Path | None = None) -> dict:
