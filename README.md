@@ -7,6 +7,16 @@ So far: a **career mode** (pick a skater, train week by week, build her programs
 through a season) on top of a **competition engine** (short program and free skate against
 a generated field, with an ISU-style score sheet).
 
+## Play in the browser (phone or computer)
+
+**https://sukjun9371.github.io/FigureSkaterRPG/** — the web version, made for phones in
+portrait: six big buttons for your two thumbs (on a computer: W S X and O L .). The
+first visit downloads the game engine (a few MB); after that it starts faster. Your
+career is saved in that browser.
+
+It runs the same Python rules as the terminal version, inside the browser (Pyodide).
+The screens are in `web/`; `skaterrpg/webapi.py` is the bridge between them.
+
 ## Run it
 
 Needs Python 3.10 or newer. No packages are needed to play.
@@ -256,6 +266,8 @@ skaterrpg/
   career_menu.py    career screens: week menu, training, program editor, calendar
   recruitment.py    random skaters: roll talent, simulate her childhood, build her programs
   ui.py             shared screen helpers: element picker, capability table, competing
+  webapi.py         the game for the web page: JSON in and out, step-by-step competitions
+web/                the browser version: index.html, style.css, app.js (Pyodide + the 6-button pad)
 tests/              pytest tests for scoring, the mini-game, the engine, luck and career
 ```
 

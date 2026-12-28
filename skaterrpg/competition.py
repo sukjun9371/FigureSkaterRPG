@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from .engine import Executor, perform_program
+from .engine import Executor, drive, skate_program
 from .models import ElementDef, Event, Rules, SegmentResult, Skater
 
 SHORT_SHARE = 0.35  # roughly how much of a total comes from the short program
@@ -67,9 +67,13 @@ class Competition:
         self.results: dict[str, SegmentResult] = {}
 
     def skate(self, segment: str) -> SegmentResult:
-        result = perform_program(
-            self.skater, self.skater.programs[segment], self.catalog, self.rules, self.executor, self.rng
-        )
+        """Skate a segment with the competition's executor (terminal, auto)."""
+        return drive(self.skate_steps(segment), self.executor)
+
+    def skate_steps(self, segment: str):
+        """Skate a segment step by step (a generator, see engine.skate_program),
+        for front ends that answer the engine's requests themselves."""
+        result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng)
         self.results[segment] = result
         setattr(self.player, segment, result.total)
         return result

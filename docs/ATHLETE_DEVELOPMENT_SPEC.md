@@ -342,6 +342,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Random skaters (D10-D12) | Done 2026-12-28: generator, childhood simulation, automatic programs; preset skaters removed |
 | Combination flow, Plan B, tag-on, wording (D13-D16) | Done 2026-12-28 |
 | Layout rules for spins and combinations (D17) | Done 2026-12-28 |
+| Web version (browser, phone first) | Done 2026-12-28: the engine runs step by step; `webapi.py` + `web/` with the 6-button pad; GitHub Pages |
 | 4-8 | Not started |
 
 ## 16. Decisions log
