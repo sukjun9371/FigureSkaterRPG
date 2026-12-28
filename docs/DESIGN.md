@@ -1,6 +1,6 @@
 # Figure Skater RPG: Design and History
 
-*A living design document. Last updated 2026-12-28.*
+*A living design document. Last updated 2026-12-28 (after PR #8, the web version).*
 *Repo: github.com/sukjun9371/FigureSkaterRPG*
 
 This document collects the vision, every system built so far (with its numbers), the
@@ -40,16 +40,24 @@ scores. The score sheet follows the real ISU system, simplified.
 |---|---|---|---|
 | PR #1: competition engine | 2026-11-25 | Short + free program vs a generated field, typed or dice elements, ISU-style score sheet | Merged |
 | PR #2: gameplay update | 2026-11-25 | Live timer bar, key layouts per element type and jump tier, one-line combinations, skater luck (landing roll), condition of the week, strengths/weaknesses, surprise keys, new GOE | Merged |
-| PR #3: career mode | 2026-12-18 | 3 skaters, capabilities (talent + training + unlocking), program editor, weekly training, fatigue, season calendar, save/load | Merged into `main` |
+| PR #3: career mode | 2026-12-18 | 3 skaters, capabilities (talent + training + unlocking), program editor, weekly training, fatigue, season calendar, save/load | Merged |
+| PR #4: athlete development spec | 2026-12-28 | `docs/ATHLETE_DEVELOPMENT_SPEC.md`, written in planning (design only) | Merged |
+| PR #5: decisions D1-D6 | 2026-12-28 | Spec reviewed against the code: jump ladder, steps, spins later, Energy, affinities, edge flaws | Merged |
+| PR #6: step 2 + training pace | 2026-12-28 | Current attributes vs potential, Energy replaces fatigue, save versions; training speed by rotation and level (D7-D9) | Merged |
+| PR #7: random skaters, Plan B | 2026-12-28 | Random recruits with a simulated childhood, no presets (D10-D12); combination flow, Plan B, tag-on (D13-D16); spin and combination layout rules (D17) | Merged |
+| PR #8: web version | 2026-12-28 | Play in the browser on a phone: 6-button pad, all screens; Python rules run in the browser (Pyodide); GitHub Pages | Merged |
 
-**How to play:** `python3 -m skaterrpg` from the repo folder (Python 3.9+).
+**Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
+into `main` updates it within a minute or two).
+
+**Terminal version:** `python3 -m skaterrpg` from the repo folder (Python 3.9+).
 Start menu: New career / Continue career / Quick competition.
 Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--event <id>`
 (straight to one competition), `--seed <n>` (repeatable).
 
-**Tests:** 83 automated tests were reported in the prior project notes; rerun the suite before relying on this count.
+**Tests:** 139 automated tests (`python -m pytest`), as of PR #8.
 
-**Current design work:** The decisions agreed on 2026-12-28 are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). That specification describes planned behavior, not implemented features, and takes precedence over older open-question notes where they conflict.
+**Current design work:** The athlete development plan and every decision since (D1-D17, with an implementation status table) are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). That specification describes planned behavior, not implemented features, and takes precedence over older open-question notes where they conflict.
 
 ---
 
@@ -81,6 +89,11 @@ Championships (~225, 24).
   combinations, the same jump at most twice.
 
 ### 3.2 The element mini-game (the player's skill)
+
+*Two versions of the same rules:* the **terminal** (keys below) and the **web version**
+(phone first): six big buttons, three per thumb. Jumps alternate thumbs (hard jumps add
+a two-thumb chord), spins stay on one thumb, step sequences zigzag. The sequence is
+hidden until the player taps Ready. On a computer the six buttons are W S X / O L .
 
 For each element a key sequence appears, with a **live timer bar** that shrinks
 (green, yellow, red). Press Space when ready, then type the keys. No Enter. Typed keys
@@ -253,7 +266,7 @@ typed or dice elements, ISU-style score sheet. Typing was line-based (type, then
 | "A combination should feel like one thing" | One line, one shared timer, time carries over |
 | "GOE based on training, condition and typing speed" | New GOE formula (section 3.4) |
 
-**Round 3: career mode (branch `career-training`)**
+**Round 3: career mode (PR #3)**
 
 | Request | Decision |
 |---|---|
@@ -261,10 +274,43 @@ typed or dice elements, ISU-style score sheet. Typing was line-based (type, then
 | "Customise the program, even beyond capabilities, with a very low success rate" | Program editor; elements under 50% land rarely even with perfect typing |
 | "Train one thing per week; more training off-season; care about stamina" | Weekly activities, fatigue scaled by stamina, 10-week off-season, no training in competition weeks |
 
+**Round 4: athlete development spec (PRs #4-#6)**
+
+| Request | Decision |
+|---|---|
+| A planning spec written outside Claude (attributes vs potential, Energy, spins, decay, aging, experience, pressure) | Reviewed against the code point by point; decisions D1-D6 recorded in the spec |
+| "3T opens only after 2T hits 100%; 3T can never be better than 2T" | D1: unlock at 100% (or the lower jump's limit), higher jump capped by the lower one |
+| "Steps: keep it simple, focus on RPG things" | D2: one step-sequence skill; turn-level mastery later |
+| "Stamina impacts programs, energy impacts training and the rest" | D4 |
+| "Edge calls (e / !) as a born trait, fixed through practice" | D6 |
+| "Singles mastered in 2-3 weeks, doubles and triples a quarter of the old time; spin/step levels 1-2-3-4-4 weeks" | D8 training speeds |
+| "Start at 6, have the standard SP/FS by 13 (junior debut)" | D9 pacing target (~7 seasons) |
+
+**Round 5: random skaters and Plan B (PR #7)**
+
+| Request | Decision |
+|---|---|
+| "Randomly generate a skater who fits her age; no preset skaters; a more popular club recruits more talent" | D10-D12: talent around 70, childhood simulated with the real rules, programs built automatically; club reputation raises the average |
+| "Spins shouldn't say under-rotated" | D16: LOST LEVEL |
+| "The landing of one jump should affect the next" | D13: clean +5, shaky -15, under-rotated -30 |
+| "A plan B" | D14: go / double / skip after a bad landing, up to 3 seconds |
+| "If I skip, can I make it up?" | D15: tag-on to a later clean solo jump, one per missed combination |
+| Generated programs had FCCoSp in the SP and two three-jump combinations | D17: spin and combination layout rules |
+
+**Round 6: web version for phones (PR #8)**
+
+| Request | Decision |
+|---|---|
+| "Playable on mobile, with a virtual keyboard with fewer keys" | 6 big buttons (3 per thumb), portrait; jumps alternate thumbs, hard jumps add two-thumb chords, spins one thumb, steps zigzag |
+| "Don't show the keys before Start, so the player can't prepare" | The sequence stays covered until Ready is tapped |
+| "Python and GitHub Pages" | The Python rules run in the browser (Pyodide); the engine runs step by step so the page can answer it; hosted on GitHub Pages |
+
 **Principles we follow**
 - Build in small playable steps, play, then adjust.
 - Numbers in data files so balance is easy to tune.
-- Rules separate from screens (for a future Pygame version).
+- Rules separate from screens: the terminal and the web page are two front ends on the same rules.
+- New numbers are marked PROVISIONAL in the data files until tuned.
+- Decisions are recorded in the spec's decisions log with a D-number.
 - Every rule has automated tests.
 - Names of skaters, opponents and clubs are made up. Event names are placeholders, to
   be swapped before sharing publicly.
@@ -273,17 +319,28 @@ typed or dice elements, ISU-style score sheet. Typing was line-based (type, then
 
 ## 5. Known issues and things to fix
 
-From the developer's own notes (the player's list from playtesting to be added here):
+Open, as of PR #8:
 
-- [ ] *(Fixes found while playing career mode: to be listed)*
-- [ ] Opponents don't improve, and the field doesn't depend on the skater's level. The
-      Club Cup is far too easy for Mira (she won by about 90 points).
-- [ ] Skills never fade; there is no cost to not practising an element.
-- [ ] The fatigue and training pace is untested over a full season.
-- [ ] Every competition is open to everyone: no qualification for Nationals or Worlds.
-- [ ] The surprise key felt frequent in early testing (4 of 7 elements once).
-- [ ] The element list when training is long (20 jumps, 25 spins); it could hide
-      elements she can't use.
+- [ ] **Not built yet from the spec:** D1 (unlock at 100%, cap by the lower jump; the code
+      still opens the next rung at 50% and fills lower rungs), D5 (strengths/weaknesses
+      still add a flat +-8 in competition), D6 edge flaws, secondary attribute growth
+      from training (spec step 3), spins rework (step 4), skill decay (step 5), aging
+      (step 6), experience and pressure (step 7).
+- [ ] **Current attributes equal potential** for generated skaters (stamina excepted) until
+      attributes can grow through training (D10 point 5).
+- [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
+      not 13 (D10 point 6).
+- [ ] **Opponents** are random scores, don't develop, and don't depend on the skater's
+      level; no age categories (a 9-year-old enters senior events); no qualification.
+- [ ] **Club reputation** exists only as a recruiting knob (D12); the club itself isn't built.
+- [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
+- [ ] **Layout rules not checked yet:** an Axel in the free skate, the short program's
+      solo-jump requirements.
+- [ ] **FCCoSp** lower-level base values are placeholders (level 4 = 3.50); check against
+      the ISU table at the spin step.
+- [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
+      desktop Chrome); the career is saved only in that one browser; first load
+      downloads the engine (a few MB).
 
 ---
 
@@ -324,6 +381,10 @@ From the developer's own notes (the player's list from playtesting to be added h
 ---
 
 ## 7. How to bring ideas back
+
+**The workflow:** plan in Markdown (for example with ChatGPT), code with Claude. See
+[`docs/README.md`](README.md) for which file holds what and how a planning session
+hands over to a coding session.
 
 When coming back with a plan, the most useful format is:
 
