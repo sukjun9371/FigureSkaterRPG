@@ -47,7 +47,9 @@ Start menu: New career / Continue career / Quick competition.
 Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--event <id>`
 (straight to one competition), `--seed <n>` (repeatable).
 
-**Tests:** 83 automated tests were reported in the prior project notes; rerun the suite before relying on this count.\n\n**Current design work:** The decisions agreed on 2026-12-28 are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). That specification describes planned behavior, not implemented features, and takes precedence over older open-question notes where they conflict.
+**Tests:** 83 automated tests were reported in the prior project notes; rerun the suite before relying on this count.
+
+**Current design work:** The decisions agreed on 2026-12-28 are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). That specification describes planned behavior, not implemented features, and takes precedence over older open-question notes where they conflict.
 
 ---
 
