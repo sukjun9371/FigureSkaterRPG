@@ -37,16 +37,16 @@ def test_condition_changes_consistency():
     assert great > normal > bad
 
 
-def test_tired_skaters_have_worse_weeks():
+def test_low_energy_skaters_have_worse_weeks():
     rules = load_rules()
 
-    def average(fatigue):
+    def average(energy):
         skater = load_skater()
-        skater.fatigue = fatigue
+        skater.energy = energy
         rng = random.Random(1)
         return sum(condition_modifier(roll_condition(skater, rules, rng), rules) for _ in range(500)) / 500
 
-    assert average(0) > average(90)
+    assert average(100) > average(10)
 
 
 def test_roll_condition_stores_a_known_tier():
@@ -121,3 +121,7 @@ def test_live_surprise_changes_a_key_ahead():
 def test_render_marks_the_changed_key():
     line = render_timer_line(["Q", "P", "W"], ["Q"], 3.0, 4.0, changed=2)
     assert "W!" in line and "change!" in line
+
+
+def test_low_energy_lowers_competition_consistency():  # D4
+    assert consistency_of("3T", energy=100) > consistency_of("3T", energy=20)

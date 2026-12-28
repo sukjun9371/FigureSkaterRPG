@@ -69,7 +69,7 @@ def effective_consistency(
     """Chance (0-100) to do this element cleanly right now.
 
     Starts from the skater's practised consistency, then: low familiarity,
-    fatigue and poor composure lower it, and in the second half of the free
+    low Energy and poor composure lower it, and in the second half of the free
     program low stamina lowers it too. A jump done straight after another
     jump in a combination (after_jump) is a little harder.
     Her strengths and weaknesses, and her condition this week, shift it.
@@ -83,7 +83,7 @@ def effective_consistency(
     if any(p.family in skater.weaknesses for p in parts):
         value -= rules.weakness_penalty
     value += condition_modifier(skater.condition, rules)
-    value -= skater.fatigue * 0.1
+    value -= (100 - skater.energy) * 0.1
     value -= (50 - skater.composure) * 0.1
     if program.segment == "free" and position >= n_elements / 2:
         value -= (100 - skater.stat("stamina")) * 0.15

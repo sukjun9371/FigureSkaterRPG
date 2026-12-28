@@ -21,7 +21,7 @@ LEGEND = "M mastered (85+)   L learned (50+)   ~ learning   - not started   x lo
 FAMILY_NAMES = {
     "T": "Toe loop", "S": "Salchow", "Lo": "Loop", "F": "Flip", "Lz": "Lutz", "A": "Axel",
     "LSp": "Layback", "CSp": "Camel", "SSp": "Sit", "FCSp": "Flying camel", "FSSp": "Flying sit",
-    "CCoSp": "Combination", "StSq": "Step sequence", "ChSq": "Choreo seq.",
+    "CCoSp": "Combination", "FCCoSp": "Flying combo", "StSq": "Step sequence", "ChSq": "Choreo seq.",
 }
 
 
@@ -54,11 +54,12 @@ def show_skater(skater: Skater, rules: Rules | None = None) -> None:
     print(f"\n{skater.name}, {skater.age}  ({skater.club})")
     if skater.blurb:
         print(f"  {skater.blurb}")
-    print("  " + "  ".join(f"{k.title()} {v}" for k, v in skater.stats.items()))
+    print("  " + "  ".join(f"{k.title()} {v}/{skater.potential_of(k)}" for k, v in skater.stats.items())
+          + "   (current/potential)")
     condition = skater.condition
     if rules:
         condition += f" ({condition_modifier(skater.condition, rules):+d})"
-    print(f"  Composure {skater.composure}  Fatigue {skater.fatigue}  Condition {condition}"
+    print(f"  Composure {skater.composure}  Energy {skater.energy}  Condition {condition}"
           f"  Traits: {', '.join(skater.traits) or '-'}")
     print(f"  Strengths: {', '.join(skater.strengths) or '-'}   Weaknesses: {', '.join(skater.weaknesses) or '-'}")
     for seg, prog in skater.programs.items():

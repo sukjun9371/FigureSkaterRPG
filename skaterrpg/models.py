@@ -87,9 +87,10 @@ class Skater:
     name: str
     age: int
     club: str
-    stats: dict[str, int]  # skating, jumping, spinning, footwork, artistry, stamina
+    stats: dict[str, int]  # CURRENT attributes: skating, jumping, spinning, footwork, artistry, stamina
+    potential: dict[str, int] = field(default_factory=dict)  # per-attribute development ceiling
     composure: int = 50  # "Nerves" in the design doc: higher = calmer
-    fatigue: int = 0
+    energy: int = 100  # 0-100 readiness to train/compete; training uses it, rest restores it
     traits: list[str] = field(default_factory=list)
     strengths: list[str] = field(default_factory=list)  # element families, e.g. "Lz", "LSp"
     weaknesses: list[str] = field(default_factory=list)
@@ -100,6 +101,10 @@ class Skater:
 
     def stat(self, name: str) -> int:
         return self.stats.get(name, 0)
+
+    def potential_of(self, name: str) -> int:
+        """Development ceiling for an attribute (no potential given = its current value)."""
+        return self.potential.get(name, self.stat(name))
 
 
 @dataclass(frozen=True)

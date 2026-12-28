@@ -1,13 +1,16 @@
 """One week of training. Each week the skater does ONE thing:
 
     train an element   +training % on one element (see element_gain)
-    fitness            +stamina
+    fitness            +stamina, toward her stamina potential
     run-through        +familiarity with one program
-    rest               fatigue goes down a lot
+    rest               restores a lot of Energy
 
-Training and competing add fatigue; more stamina means less fatigue. Every
-week some fatigue wears off on its own. A tired skater gains less from
-training and is more likely to have a bad week (condition.py).
+Energy (0-100) is her readiness to train and compete. Training and competing
+use it, rest restores it, and a little comes back every week on its own.
+Low Energy makes a bad week more likely and hurts in competition; for now it
+does not change training gains (design decision D7). Costs are the same for
+every skater: Stamina does not change them, it only matters while skating a
+program (design decision D4).
 
 All numbers are in data/rules.json under "training". Functions change the
 skater and return a short report line for the screen.
@@ -26,35 +29,51 @@ def _clamp(value: float, low: int = 0, high: int = 100) -> int:
     return int(max(low, min(high, round(value))))
 
 
-def fatigue_scale(skater: Skater) -> float:
-    """Stamina 60 -> 0.9x fatigue, 100 -> 0.5x, 30 -> 1.2x."""
-    return 1.5 - skater.stat("stamina") / 100
+def use_energy(skater: Skater, amount: float) -> None:
+    """Spend Energy (negative amounts restore it). Stays within 0-100."""
+    skater.energy = _clamp(skater.energy - amount)
 
 
-def add_fatigue(skater: Skater, amount: float) -> None:
-    """Positive amounts are scaled by stamina; rest (negative) is not."""
-    if amount > 0:
-        amount *= fatigue_scale(skater)
-    skater.fatigue = _clamp(skater.fatigue + amount)
+def attribute_gain(skater: Skater, name: str, base: float, rules: Rules) -> int:
+    """Points an attribute grows from one week aimed at it.
+
+    base x how much room is left under her potential (full speed while she is
+    at least attribute_room points below it). At least 1 while below
+    potential, never past it, nothing once she has reached it.
+    """
+    room = skater.potential_of(name) - skater.stat(name)
+    if room <= 0:
+        return 0
+    gain = base * min(1.0, room / rules.training["attribute_room"])
+    return min(room, max(1, round(gain)))
 
 
 def element_gain(skater: Skater, element: ElementDef, rules: Rules, rng: random.Random) -> int:
     """Training % gained on one element in one week.
 
-    element_gain x talent / talent_center     more talent, faster learning
-                 x room left under the ceiling   slower near her limit
-                 x condition and fatigue         a good, fresh week helps
-                 +- gain_random
+    base x talent / talent_center      more talent, faster learning
+         x room left under the ceiling  slower near her limit, but never below
+                                        min_room_factor (no endless crawl at the top)
+         x condition                    a good week helps
+         +- gain_random
+    base: for jumps by rotation (jump_gain_by_rotation: singles fastest, each
+    rotation slower), with per-jump exceptions in jump_gain_by_code (Axels
+    sit between rotations: 1A between single and double, and so on); for
+    spins, steps and the choreo sequence
+    by level (level_gain: Base fastest, level 4 slowest).
     At least 1 while below the ceiling, never past it.
     """
     t = rules.training
     current, top = training(skater, element), ceiling(skater, element, rules)
     if current >= top:
         return 0
-    gain = t["element_gain"] * talent(skater, element, rules) / t["talent_center"]
-    gain *= (top - current) / top
+    if element.is_jump:
+        base = t["jump_gain_by_code"].get(element.code, t["jump_gain_by_rotation"][str(element.rank)])
+    else:
+        base = t["level_gain"][str(element.rank)]
+    gain = base * talent(skater, element, rules) / t["talent_center"]
+    gain *= max(t["min_room_factor"], (top - current) / top)
     gain *= 1 + condition_modifier(skater.condition, rules) / 50
-    gain *= 1 - skater.fatigue / 200
     gain *= rng.uniform(1 - t["gain_random"], 1 + t["gain_random"])
     return min(top - current, max(1, round(gain)))
 
@@ -70,8 +89,8 @@ def train_element(
     gain = element_gain(skater, element, rules, rng)
     skater.consistency[element.code] = before + gain
     fill_ladders(skater, catalog)
-    fatigue = rules.training["fatigue"]
-    add_fatigue(skater, fatigue["jump"] if element.is_jump else fatigue["element"])
+    cost = rules.training["energy"]
+    use_energy(skater, cost["jump"] if element.is_jump else cost["element"])
     after_status = status(skater, element, catalog, rules)
     line = f"{element.code} training: {before}% -> {before + gain}% (+{gain})"
     if after_status != before_status and after_status in (LEARNED, MASTERED):
@@ -84,30 +103,33 @@ def train_element(
 
 def train_fitness(skater: Skater, rules: Rules) -> str:
     before = skater.stat("stamina")
-    skater.stats["stamina"] = _clamp(before + rules.training["fitness_stamina_gain"])
-    add_fatigue(skater, rules.training["fatigue"]["fitness"])
-    return f"Fitness: stamina {before} -> {skater.stats['stamina']}"
+    skater.stats["stamina"] = before + attribute_gain(skater, "stamina", rules.training["fitness_gain"], rules)
+    use_energy(skater, rules.training["energy"]["fitness"])
+    line = f"Fitness: stamina {before} -> {skater.stats['stamina']}"
+    if skater.stat("stamina") >= skater.potential_of("stamina"):
+        line += f"  (at her stamina potential, {skater.potential_of('stamina')})"
+    return line
 
 
 def run_through(skater: Skater, program: Program, rules: Rules) -> str:
     before = program.familiarity
     program.familiarity = _clamp(before + rules.training["run_through_familiarity"])
-    add_fatigue(skater, rules.training["fatigue"]["run_through"])
+    use_energy(skater, rules.training["energy"]["run_through"])
     return f"Run-through: {program.segment} program familiarity {before} -> {program.familiarity}"
 
 
 def rest(skater: Skater, rules: Rules) -> str:
-    before = skater.fatigue
-    add_fatigue(skater, rules.training["fatigue"]["rest"])
-    return f"Rest: fatigue {before} -> {skater.fatigue}"
+    before = skater.energy
+    use_energy(skater, -rules.training["energy"]["rest"])
+    return f"Rest: energy {before} -> {skater.energy}"
 
 
-def competition_fatigue(skater: Skater, rules: Rules) -> None:
-    add_fatigue(skater, rules.training["fatigue"]["competition"])
+def competition_energy(skater: Skater, rules: Rules) -> None:
+    use_energy(skater, rules.training["energy"]["competition"])
 
 
 def weekly_recovery(skater: Skater, rules: Rules) -> None:
-    add_fatigue(skater, -rules.training["fatigue"]["weekly_recovery"])
+    use_energy(skater, -rules.training["energy"]["weekly_recovery"])
 
 
 def edit_familiarity(program: Program, rules: Rules) -> None:

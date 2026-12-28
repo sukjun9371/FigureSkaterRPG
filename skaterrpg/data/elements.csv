@@ -49,6 +49,11 @@ CCoSp1,Change Foot Combination Spin Level 1,spin,CCoSp,1,2.00,3,spinning,spin,15
 CCoSp2,Change Foot Combination Spin Level 2,spin,CCoSp,2,2.50,4,spinning,spin,30
 CCoSp3,Change Foot Combination Spin Level 3,spin,CCoSp,3,3.00,5,spinning,spin,45
 CCoSp4,Change Foot Combination Spin Level 4,spin,CCoSp,4,3.50,6,spinning,spin,60
+FCCoSpB,Flying Change Foot Combination Spin (Base),spin,FCCoSp,0,2.00,3,spinning,spin,10
+FCCoSp1,Flying Change Foot Combination Spin Level 1,spin,FCCoSp,1,2.30,3,spinning,spin,20
+FCCoSp2,Flying Change Foot Combination Spin Level 2,spin,FCCoSp,2,2.80,4,spinning,spin,35
+FCCoSp3,Flying Change Foot Combination Spin Level 3,spin,FCCoSp,3,3.30,5,spinning,spin,50
+FCCoSp4,Flying Change Foot Combination Spin Level 4,spin,FCCoSp,4,3.50,6,spinning,spin,65
 StSqB,Step Sequence (Base),step,StSq,0,1.50,3,footwork,step,5
 StSq1,Step Sequence Level 1,step,StSq,1,1.80,3,footwork,step,15
 StSq2,Step Sequence Level 2,step,StSq,2,2.60,4,footwork,step,30
