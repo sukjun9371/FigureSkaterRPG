@@ -354,6 +354,6 @@ It records the agreed direction for athlete attributes and potential, aging, Ene
 versus Stamina, targeted jump and spin training, spin construction, skill deterioration,
 competition experience, and pressure.
 
-**Important:** this is a design specification, not an implementation. The existing
-game mechanics described above remain the current behavior until the specification
-is implemented and tested.
+These specifications guide ongoing design and implementation. Not every planned
+athlete-development or competition detail is complete; unresolved scoring and official
+rule details are marked in the relevant documents and in the game interface.
