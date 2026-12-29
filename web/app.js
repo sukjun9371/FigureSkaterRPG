@@ -730,6 +730,7 @@ const Competition = {
     render(`
       <h3>Judges' details</h3>
       <h2>${esc(v.name)}: ${v.total.toFixed(2)}</h2>
+      ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Post-performance rule review</b><br>${v.rule_violations.map(esc).join("<br>")}<p class="small">These findings do not alter the score already earned.</p></div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
         <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table></div>
