@@ -284,7 +284,7 @@ class WebGame:
             roll_condition(self.quick, self.rules, self.rng)
         self.event_id = event_id
         event = self.events[event_id]
-        self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng)
+        self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng, self.current_category, season_id(self.career.season_start_year) if self.quick is None else "2026-27")
         if self.current_category == "novice":
             for entry in self.comp.entries:
                 if not entry.is_player:
