@@ -284,7 +284,9 @@ def test_auto_mode_plays_safe_when_the_next_jump_got_risky():
     from skaterrpg.minigame import AutoExecutor
 
     catalog, rules, skater = load_catalog(), load_rules(), load_skater()
-    skater.consistency["3T"] = 50
+    skater.consistency["3T"] = 0
+    skater.consistency["2T"] = 100
+    skater.competitive_judgment = 100
     plan = ComboPlan(1, "3Lz+3T", [catalog["3Lz"], catalog["3T"]], skater, Program("free", []), 0, 1, rules, catalog)
     choice = AutoExecutor(random.Random(0)).decide(["go", "double", "skip"], plan, 0, Outcome.UNDER_ROTATED)
     assert choice == "double"
