@@ -61,6 +61,77 @@ Competition orchestration must therefore be category-aware:
 - Novice: start directly with Free Skate, then finish the event.
 - Junior/Senior: Short Program first, then Free Skate, then finish the event.
 
+## 4. Competition calendar, eligibility, and qualification
+
+Competition availability is determined by the skater's selected category for the season and the event's entry pathway. Being age-eligible for a category does not automatically make a skater eligible for every competition in that category.
+
+### 4.1 Competition eligibility overview
+
+The initial game model uses the following competition access rules:
+
+| Competition | Novice | Junior | Senior | Entry pathway |
+|---|---:|---:|---:|---|
+| Local / regional events | Yes | Yes | Yes | Category eligibility and event registration |
+| National Championships | Yes | Yes | Yes | Category eligibility and applicable national qualification rules |
+| Grand Prix series events | No | No | Yes | Senior-only invitation using the hybrid qualification system below |
+| World Junior Championships | No | Yes | No | Junior eligibility and national federation selection |
+| World Championships | No | No | Yes | Senior eligibility and national federation selection |
+
+This is the game's initial competition-access model. Additional competitions and country-specific qualification rules can be added through event data rather than hard-coded category checks.
+
+### 4.2 Grand Prix invitations and assignments
+
+Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Grand Prix event entry lists.
+
+Use a **hybrid qualification model** for invitations:
+
+- A skater must meet a configurable minimum Grand Prix qualification-points threshold to be considered.
+- Among eligible skaters who meet the threshold, invitations are offered in ranking order until each event's available invitation slots are filled.
+- Meeting the threshold does not guarantee an invitation; ranking and event capacity still matter.
+- A skater may receive assignments to **no more than two Grand Prix events in one season**.
+- Event-specific invitation capacity and the qualification-points threshold must be configurable data, not constants scattered through event logic.
+- The qualification-points system used to determine invitations is distinct from the placement points awarded at Grand Prix events.
+
+The exact qualification-points sources, threshold, tie-breakers, invitation timing, and event capacities remain configurable design values to be balanced. The initial model should support designated qualifying competitions and/or a season ranking as sources without requiring a rewrite.
+
+### 4.3 Grand Prix Final qualification
+
+The Grand Prix Final is the culminating event of the Senior Grand Prix series:
+
+- Only Senior skaters who participated in the Grand Prix series are eligible.
+- Each Grand Prix event awards **Grand Prix series points** according to the skater's final placement.
+- A skater's results from their assigned Grand Prix events are combined to produce their season Grand Prix standing. A skater with two assignments has both results counted.
+- The **top six skaters** in the final series standings qualify for the Grand Prix Final, subject to eligibility and tie-break rules.
+- The Final is not a third regular-season Grand Prix assignment; it is a separate championship event.
+- The points awarded for Grand Prix event placement are separate from the qualification points used earlier to issue Grand Prix invitations.
+
+The game should reward consistency across both assignments. Qualification should be based on cumulative series points, not a requirement to win both events. Exact placement-point values and tie-breakers are open configuration items. The standings calculation must also handle a skater with only one completed assignment, for example after a withdrawal or an unavailable second assignment, without treating a missing result as a zero-score performance unless that behavior is explicitly selected.
+
+### 4.4 National selection for championships
+
+World Championships and World Junior Championships require national federation selection in addition to category eligibility:
+
+- World Championships: Senior skaters only.
+- World Junior Championships: Junior skaters only.
+- A skater cannot enter either event merely by reaching a score threshold or registering independently; the national federation must select the skater.
+- National Championships results should be the primary selection input in the initial game model.
+- Selection must respect the number of entries available to the skater's country. That quota may vary by country and season.
+- The selection process should consider national championship placement and may include configurable discretionary selection rules, such as injury replacement or exceptional circumstances.
+- Selection outcomes must be recorded explicitly so the event-entry system can distinguish eligible, selected, and not-selected skaters.
+
+The exact national quota rules, selection criteria, and discretionary policies are country- and season-dependent and remain configurable. Do not assume every country sends the same number of skaters.
+
+### 4.5 Competition points and standings are separate concepts
+
+Keep these values distinct in the data model:
+
+1. **Competition score:** the score earned in an individual event (for example, TES + PCS minus deductions).
+2. **Grand Prix qualification points:** points or ranking values used to determine who receives Grand Prix invitations.
+3. **Grand Prix series points:** placement points earned at each Grand Prix event and accumulated to determine Grand Prix Final qualification.
+4. **National selection status:** a federation decision for World Championships or World Junior Championships; it is not a competition score.
+
+Do not use raw TES/PCS totals as a substitute for series placement points or national selection decisions.
+
 ## 4. Program requirements — design baseline
 
 The game should use a simplified ISU-inspired rule model. The following values are the current design baseline from the planning discussion, not a claim that every detail has been fully source-verified for every season. Before implementation, validate the complete rule tables against the official ISU communications/rules applicable to the selected season and encode season-dependent requirements as data.
@@ -225,6 +296,14 @@ The program validator must return structured rule violations or warnings rather 
 19. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
 20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
 
+21. Competition entry is category-aware: Grand Prix is Senior-only, World Junior Championships is Junior-only, and World Championships is Senior-only.
+22. Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
+23. A Senior skater receives no more than two Grand Prix assignments per season.
+24. Grand Prix event placement awards separate series points; cumulative series standings determine qualification for a six-skater Grand Prix Final.
+25. Grand Prix Final qualification is based on cumulative results, not a requirement to win both assignments; incomplete assignments are handled explicitly.
+26. World Championships and World Junior Championships require national federation selection and respect country/season entry quotas.
+27. Competition scores, Grand Prix invitation qualification points, Grand Prix series points, and national selection status are stored and evaluated separately.
+
 ## 7. Open questions and validation required
 
 Do not silently treat these as settled:
@@ -238,18 +317,26 @@ Do not silently treat these as settled:
 - Exact scoring treatment for invalid elements and rule violations.
 - Novice second-half bonus applicability and any separate novice bonus-point system.
 - Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
+- Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
+- Grand Prix event placement-points table and Grand Prix Final tie-breakers; the initial Final field size is six.
+- Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
+- Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.
 - How the category recommendation algorithm measures readiness.
 - Whether later game versions should add other disciplines or categories. Initial scope remains women's singles only.
 
 ## 8. Recommended implementation sequence
 
-1. Verify the applicable official ISU source documents and freeze the first supported season's category rule tables.
-2. Design the category/season rule-data schema.
-3. Implement age eligibility and season-boundary category selection.
-4. Make program validation category-, segment-, and season-aware.
-5. Update automatic program generation to use category rules and current skater capability.
-6. Update competition orchestration for Novice Free-only versus Junior/Senior Short+Free.
-7. Update score sheets, standings, and UI to display category.
-8. Add unit and integration tests for age boundaries, seasonal changes, program validation, generation, and event flow.
+1. Define the season competition calendar and data-driven event eligibility/entry pathways.
+2. Implement Grand Prix invitation qualification points, hybrid threshold-plus-ranking allocation, and the two-assignment cap.
+3. Implement Grand Prix event placement points, cumulative standings, and Grand Prix Final qualification.
+4. Implement national federation selection and country-specific entry quotas for World Championships and World Junior Championships.
+5. Verify the applicable official ISU source documents and freeze the first supported season's category rule tables.
+6. Design the category/season rule-data schema.
+7. Implement age eligibility and season-boundary category selection.
+8. Make program validation category-, segment-, and season-aware.
+9. Update automatic program generation to use category rules and current skater capability.
+10. Update competition orchestration for Novice Free-only versus Junior/Senior Short+Free.
+11. Update score sheets, standings, and UI to display category.
+12. Add unit and integration tests for age boundaries, seasonal changes, program validation, generation, event flow, invitations, standings, and national selection.
 
 Do not implement the entire category system in one rewrite. Keep each stage testable and playable.
