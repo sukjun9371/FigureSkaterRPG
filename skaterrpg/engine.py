@@ -385,7 +385,7 @@ def attempt_element(
 
 def _skated_code(executed: str) -> str:
     """'3Lz<+3T' -> '3Lz+3T' (marks removed, for rule checks)."""
-    return executed.replace("<", "")
+    return executed.replace("<<", "").replace("<", "").replace("q", "")
 
 
 def makeup_options(
