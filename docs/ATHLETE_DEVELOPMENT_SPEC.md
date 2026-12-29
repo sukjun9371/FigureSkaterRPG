@@ -13,7 +13,7 @@ Athletes should develop differently based on their individual attributes, potent
 The system should:
 - Preserve and extend the existing game rather than replace its architecture.
 - Keep general ability separate from proficiency in individual elements or spin skills.
-- Make training choices meaningful while retaining one activity per week.
+- Make training choices meaningful with two independently selected, fully interchangeable sessions per training week, while keeping total development pacing balanced.
 - Make aging consequential but not deterministically end a career.
 - Make competition experience matter without allowing it to replace technical training.
 - Keep technical rules and balance values data-driven where practical.
@@ -88,18 +88,26 @@ The other attributes are mostly independent, with limited, logical synergies:
 
 ### 4.1 Weekly structure
 
-Keep the existing one-activity-per-week structure. Do not introduce multiple sessions per week in v1. Preserve the existing session types and refine their outcomes:
+Each training week provides **two independently selected training sessions**. The two sessions are fully interchangeable: neither slot is restricted to on-ice or off-ice activities, and the player may select the same activity twice or combine different activities. For example, a week may contain two jump sessions, skating skills plus choreography, or mental preparation plus fitness.
+
+The expanded training catalogue should include:
 
 | Session | Primary outcome | Secondary outcome |
 |---|---|---|
-| Jump training | Selected jump proficiency | Smaller improvement to general Jumping |
-| Spin training | Selected basic position or variation proficiency | Smaller improvement to general Spinning |
+| Jump technique | Selected jump proficiency | Smaller improvement to general Jumping |
+| Spin technique | Selected basic position or variation proficiency | Smaller improvement to general Spinning |
+| Footwork / step-sequence practice | Step-sequence proficiency | Smaller improvement to Footwork |
+| Skating skills | General Skating, including edges, speed, control, and flow | Any related secondary gain must be modest and explicitly defined |
+| Choreography / performance | Choreographic-sequence proficiency and/or performance skill | Artistry, with the exact split to be tuned |
+| Mental preparation | Composure and/or defined mental-performance skills | Exact attributes and gain rates remain to be designed |
 | Fitness | General Stamina | Consumes Energy |
 | Program run-through | Familiarity with the selected program and performance consistency | Consumes Energy |
-| Rest | Restores Energy | No direct attribute or element proficiency gain |
+| Rest / recovery | Restores Energy | No direct attribute or element proficiency gain |
 | Competition week | Competition, or withdrawal/rest | Consumes Energy when competing |
 
-The existing calendar currently disallows training during competition weeks. Retain that rule unless later design work explicitly changes it.
+The two weekly slots are not separate training tracks. Both can be used for any available activity, subject to the existing calendar rules and resource requirements. The existing calendar currently disallows training during competition weeks; retain that rule unless later design work explicitly changes it.
+
+Because the catalogue now covers more development areas, the two-session structure must be balanced across the whole system. Do not simply double the old weekly gains or allow every attribute and skill to develop twice as quickly. Recalibrate per-session gains, diminishing returns, Energy costs, and the childhood training simulation together, preserving the intended long-term progression target in D9 (an average skater starting around age 6 can build a standard Junior-level program around age 13). The exact per-session rates remain provisional until tested in multi-season simulations.
 
 ### 4.2 Targeted training plus general development
 
@@ -308,7 +316,8 @@ These have not been finalized; Claude should not silently invent them as settled
 - How potential changes are triggered and bounded.
 - Age curves, age stages, and physical decline/recovery rates.
 - Energy costs for each session, competition cost, and weekly/rest recovery.
-- Exact training gain formulas and primary-to-secondary gain ratio.
+- Exact per-session training gain formulas and primary-to-secondary gain ratios after moving to two sessions per week.
+- Exact focus catalogue and proficiency model for skating skills, choreography/performance, and mental preparation; clarify how these interact with Skating, Footwork, Artistry, and Composure.
 - Jump proficiency ceilings after the new potential model is introduced.
 - Exact spin variation catalogue, canonical labels, unlock thresholds, and feature eligibility.
 - Simplified ISU spin level-feature rules and rule-version data format.
@@ -323,12 +332,14 @@ Until these are decided, use clearly labelled provisional values in isolated con
 
 1. Inspect current models, training, capability, career cycle, save format, and tests. Report discrepancies before editing.
 2. Design and implement current attributes versus per-attribute potential, plus Energy and backward-compatible save migration.
-3. Implement targeted jump training with secondary general Jumping growth and diminishing returns.
-4. Implement spin basic positions, variations, parent unlock/cap rules, and targeted spin training with secondary general Spinning growth.
-5. Implement weekly practice tracking, grace periods, hybrid deterioration, and faster relearning.
-6. Implement age-dependent development/maintenance effects.
-7. Implement competition experience and pressure.
-8. Add/adjust tests and run multi-season simulations before tuning numbers.
+3. Implement the two-session weekly training scheduler and rebalance per-session gains against the expanded training catalogue and D9 pacing target.
+4. Implement targeted jump training with secondary general Jumping growth and diminishing returns.
+5. Implement spin basic positions, variations, parent unlock/cap rules, and targeted spin training with secondary general Spinning growth.
+6. Implement footwork, skating-skills, choreography/performance, and mental-preparation training with clearly separated primary and secondary outcomes.
+7. Implement weekly practice tracking, grace periods, hybrid deterioration, and faster relearning.
+8. Implement age-dependent development/maintenance effects.
+9. Implement competition experience and pressure.
+10. Add/adjust tests and run multi-season simulations before tuning numbers.
 
 Do not attempt to implement every future system in one large rewrite. Keep each stage playable and testable.
 
