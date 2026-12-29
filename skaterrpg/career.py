@@ -47,9 +47,6 @@ class Career:
     category: str = "senior"
     season_start_year: int = DEFAULT_SEASON_START_YEAR
     category_locked: bool = True
-    category: str = "senior"
-    season_start_year: int = DEFAULT_SEASON_START_YEAR
-    category_locked: bool = True
 
     # -- calendar
 
