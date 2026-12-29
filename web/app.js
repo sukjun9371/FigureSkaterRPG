@@ -100,7 +100,8 @@ const pct = v => `${Math.round(v)}%`;
 const signed = v => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2));
 const title = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-function skaterCard(s, withPrograms = true) {
+function skaterCard(s, withPrograms = true, categoryOverride = null) {
+  const category = categoryOverride || s.category;
   const stats = s.stats.map(st => `
     <div class="stat"><span>${esc(title(st.name))}</span>
       <span class="meter"><span class="pot" style="width:${st.potential}%"></span><span class="cur" style="width:${st.current}%"></span></span>
@@ -112,7 +113,7 @@ function skaterCard(s, withPrograms = true) {
   ].join("");
   const programs = withPrograms ? `
     <div class="stack small">
-      <div><h3>Short program</h3><p class="mono">${esc(s.programs.short.join("  "))}</p></div>
+      ${category === "novice" ? "" : `<div><h3>Short program</h3><p class="mono">${esc(s.programs.short.join("  "))}</p></div>`}
       <div><h3>Free skating</h3><p class="mono">${esc(s.programs.free.join("  "))}</p></div>
     </div>` : "";
   return `
@@ -120,7 +121,7 @@ function skaterCard(s, withPrograms = true) {
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
       <p class="muted small">${esc(s.club)} · ${esc(s.blurb)}</p>
       <div class="stack">${stats}</div>
-      <p class="small muted">Current / potential · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)}</p>
+      <p class="small muted">Current / potential · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)} · Competitive Judgment ${s.competitive_judgment} <span class="muted">(simulation only)</span></p>
       ${tags ? `<div class="tags">${tags}</div>` : ""}
       ${programs}
     </div>`;
@@ -174,7 +175,7 @@ function showRecruit(mode, age) {
   const choices = s.category_options.eligible;
   render(`
     <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
-    ${skaterCard(s)}
+    ${skaterCard(s, true, selectedCategory)}
     <div class="card">
       <h3>Choose competition category · ${esc(s.category_options.season)}</h3>
       <p class="small muted">Eligibility is based on age on July 1. Your choice is locked for the season.</p>
