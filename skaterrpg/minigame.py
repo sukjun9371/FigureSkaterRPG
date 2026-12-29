@@ -645,13 +645,47 @@ class AutoExecutor:
             outcome = Outcome.FALL
         return Attempt(outcome, self.rng.uniform(0.35, 0.9), "auto")
 
+    def _expected_value(self, element, consistency: float) -> float:
+        """Expected scoring value, not a risk-preference setting."""
+        probability = max(0.0, min(1.0, consistency / 100.0))
+        base = element.base_value
+        return probability * base + (1.0 - probability) * (base * 0.5 - 1.5)
+
     def decide(self, options: list[str], plan, j: int, outcome: Outcome) -> str:
-        """Plan B by rule: play safe when the next jump has become risky."""
+        """Choose the highest expected-value action; Judgment controls accuracy.
+
+        Competitive Judgment changes how reliably the AI identifies the best
+        option. It does not alter execution, score, or a separate risk appetite.
+        """
+        values = {}
         if GO in options:
-            if plan.preview(j + 1, outcome).consistency >= 60:
-                return GO
-            return DOUBLE if DOUBLE in options else SKIP
-        best = plan.makeup[0]
-        if plan.skater.consistency.get(best.code, 0) >= 70:
-            return ADD
-        return ADD_DOUBLE if ADD_DOUBLE in options else NO
+            next_task = plan.preview(j + 1, outcome)
+            values[GO] = self._expected_value(plan.parts[j + 1], next_task.consistency)
+        if DOUBLE in options:
+            original = plan.parts[j + 1]
+            lower = plan._lower(original)
+            if lower is not None:
+                base_consistency = plan.preview(j + 1, outcome).consistency
+                mastery_delta = plan.skater.consistency.get(lower.code, 0) - plan.skater.consistency.get(original.code, 0)
+                lower_consistency = max(0, min(100, base_consistency + mastery_delta))
+                values[DOUBLE] = self._expected_value(lower, lower_consistency)
+        if SKIP in options:
+            values[SKIP] = 0.0
+        if ADD in options or ADD_DOUBLE in options:
+            owed = plan.makeup[0]
+            if ADD in options:
+                values[ADD] = self._expected_value(owed, plan.skater.consistency.get(owed.code, 0))
+            lower = plan._lower(owed)
+            if ADD_DOUBLE in options and lower is not None:
+                values[ADD_DOUBLE] = self._expected_value(lower, plan.skater.consistency.get(lower.code, 0))
+            if NO in options:
+                values[NO] = 0.0
+        if not values:
+            return default_choice(options)
+        best = max(values, key=values.get)
+        judgment = max(0, min(100, plan.skater.competitive_judgment))
+        accuracy = 0.20 + 0.80 * judgment / 100
+        if self.rng.random() < accuracy or len(values) == 1:
+            return best
+        alternatives = [choice for choice in options if choice in values and choice != best]
+        return self.rng.choice(alternatives) if alternatives else best
