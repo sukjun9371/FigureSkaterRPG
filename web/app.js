@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
