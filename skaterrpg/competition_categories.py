@@ -6,7 +6,6 @@ marked explicitly and must not be treated as scoring authority.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 CATEGORIES = ("novice", "junior", "senior")
@@ -153,3 +152,169 @@ def category_view(age: int, start_year: int = DEFAULT_SEASON_START_YEAR) -> dict
         "recommended": recommended_category(age),
         "segments": {c: list(segments_for_category(c)) for c in eligible},
     }
+
+
+
+def adapt_programs_for_category(programs: dict, skater, catalog: dict, category: str, season: str) -> dict:
+    """Build a category-appropriate layout from the skater's generated programs.
+
+    Only confirmed structural limits are applied. The season rule table keeps
+    unresolved official requirements visible for the editor and validator.
+    """
+    from .models import ElementType
+
+    value = validate_category_name(category)
+    adapted = dict(programs)
+
+    def kind(code: str):
+        return catalog[code.split("+", 1)[0]].type
+
+    def keep_segment(source, *, jumps=None, spins=None, steps=None, choreo=None):
+        selected = []
+        counts = {ElementType.JUMP: 0, ElementType.SPIN: 0, ElementType.STEP: 0, ElementType.CHOREO: 0}
+        limits = {ElementType.JUMP: jumps, ElementType.SPIN: spins, ElementType.STEP: steps, ElementType.CHOREO: choreo}
+        for code in source.elements:
+            element_type = kind(code)
+            limit = limits[element_type]
+            if limit is None or counts[element_type] < limit:
+                selected.append(code)
+                counts[element_type] += 1
+        return type(source)(source.segment, selected, source.choreo_quality, source.familiarity)
+
+    free = adapted["free"]
+    if value == "novice":
+        free = keep_segment(free, jumps=5, spins=2, steps=1, choreo=0)
+        jump_codes = [part for entry in free.elements if kind(entry) is ElementType.JUMP for part in entry.split("+")]
+        if not any(catalog[c].family == "A" for c in jump_codes):
+            axel = _best_code(catalog, skater, "A", ElementType.JUMP, max_rank=2)
+            if axel:
+                jump_indexes = [i for i, entry in enumerate(free.elements) if kind(entry) is ElementType.JUMP]
+                if jump_indexes:
+                    free.elements[jump_indexes[-1]] = axel
+        free.elements = [_reduce_jump_parts(code, catalog) for code in free.elements]
+    elif value == "junior":
+        free = keep_segment(free, jumps=6, spins=3, steps=0, choreo=1)
+    else:
+        free = keep_segment(free, jumps=6, spins=3, steps=1, choreo=1)
+    adapted["free"] = free
+
+    if value == "junior":
+        short = adapted["short"]
+        rules = get_segment_rules(value, season, "short") or {}
+        prescribed = rules.get("solo_jump")
+        if prescribed:
+            solo_indexes = [
+                i for i, entry in enumerate(short.elements)
+                if kind(entry) is ElementType.JUMP and "+" not in entry
+                and catalog[entry].family != "A"
+            ]
+            replacement = _best_code(catalog, skater, prescribed, ElementType.JUMP)
+            if solo_indexes and replacement:
+                short.elements[solo_indexes[-1]] = replacement
+        flying = rules.get("flying_spin")
+        if flying:
+            spin_indexes = [i for i, entry in enumerate(short.elements) if kind(entry) is ElementType.SPIN]
+            replacement = _best_code(catalog, skater, flying, ElementType.SPIN)
+            if spin_indexes and replacement:
+                short.elements[spin_indexes[0]] = replacement
+        alternatives = rules.get("one_position_spin_alternatives", [])
+        if alternatives:
+            spin_indexes = [i for i, entry in enumerate(short.elements) if kind(entry) is ElementType.SPIN]
+            if len(spin_indexes) >= 2:
+                replacement = next((_best_code(catalog, skater, family, ElementType.SPIN) for family in alternatives
+                                    if _best_code(catalog, skater, family, ElementType.SPIN)), None)
+                if replacement:
+                    short.elements[spin_indexes[1]] = replacement
+        adapted["short"] = short
+    return adapted
+
+
+def _best_code(catalog: dict, skater, family: str, element_type, max_rank: int | None = None) -> str | None:
+    candidates = [e for e in catalog.values() if e.type is element_type and e.family == family
+                  and (max_rank is None or e.rank <= max_rank)]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda e: (skater.consistency.get(e.code, 0), e.rank)).code
+
+
+def _reduce_jump_parts(code: str, catalog: dict) -> str:
+    """Reduce any Novice jump above double to the same family's double/single."""
+    reduced = []
+    for part in code.split("+"):
+        element = catalog[part]
+        if element.is_jump and element.rank > 2:
+            choices = [e for e in catalog.values() if e.is_jump and e.family == element.family and e.rank <= 2]
+            if choices:
+                element = max(choices, key=lambda e: e.rank)
+        reduced.append(element.code)
+    return "+".join(reduced)
+
+
+def validate_category_program(program, catalog: dict, category: str, season: str) -> list[str]:
+    """Validate category-specific structural rules that are currently specified."""
+    from .models import ElementType
+
+    value = validate_category_name(category)
+    if program.segment not in segments_for_category(value):
+        return [f"{CATEGORY_LABELS[value]} does not contest the {program.segment} segment."]
+    counts = {kind: 0 for kind in ElementType}
+    jump_parts = []
+    combinations = 0
+    spin_families = []
+    for entry in program.elements:
+        parts = entry.split("+")
+        first = catalog[parts[0]]
+        counts[first.type] += 1
+        if first.type is ElementType.JUMP:
+            if len(parts) > 1:
+                combinations += 1
+            jump_parts.extend(parts)
+            if value == "novice" and len(parts) > 2:
+                return [f"{entry}: Novice combinations may contain at most two jumps."]
+        elif first.type is ElementType.SPIN:
+            spin_families.append(first.family)
+
+    issues = []
+    if value == "novice" and program.segment == "free":
+        if counts[ElementType.JUMP] > 5:
+            issues.append("Novice Free Skate allows at most 5 jump elements.")
+        if not any(catalog[c].family == "A" for c in jump_parts):
+            issues.append("Novice Free Skate requires an Axel-type jump.")
+        if any(catalog[c].rank > 2 for c in jump_parts):
+            issues.append("Novice Free Skate does not allow triple or quadruple jumps.")
+        if combinations > 2:
+            issues.append("Novice Free Skate allows at most 2 jump combinations/sequences.")
+        if counts[ElementType.SPIN] != 2:
+            issues.append("Novice Free Skate requires 2 spins.")
+        if counts[ElementType.STEP] > 1:
+            issues.append("Novice Free Skate allows at most 1 step sequence.")
+    elif value == "junior" and program.segment == "short":
+        if len(program.elements) != 7:
+            issues.append("Junior Short Program requires 7 elements.")
+        rules = get_segment_rules(value, season, "short") or {}
+        required_jump = rules.get("solo_jump")
+        if required_jump and not any(catalog[c].family == required_jump for c in jump_parts if "+" not in c):
+            issues.append(f"Junior Short Program requires a solo {required_jump} jump.")
+        flying = rules.get("flying_spin")
+        if flying and flying not in spin_families:
+            issues.append(f"Junior Short Program requires a {flying} flying spin.")
+        alternatives = rules.get("one_position_spin_alternatives", [])
+        if alternatives and not any(f in alternatives for f in spin_families):
+            issues.append("Junior Short Program is missing its required one-position spin.")
+    elif value == "junior" and program.segment == "free":
+        if counts[ElementType.JUMP] > 6:
+            issues.append("Junior Free Skate allows at most 6 jump elements.")
+        if counts[ElementType.SPIN] > 3:
+            issues.append("Junior Free Skate allows at most 3 spins.")
+        if counts[ElementType.STEP] > 0:
+            issues.append("The 2026-27 Junior Free Skate baseline has no step sequence.")
+        if counts[ElementType.CHOREO] > 1:
+            issues.append("Junior Free Skate allows at most 1 choreographic sequence.")
+    elif value == "senior" and program.segment == "free":
+        if counts[ElementType.JUMP] > 6:
+            issues.append("Senior Free Skate allows at most 6 jump elements.")
+        if counts[ElementType.SPIN] > 3:
+            issues.append("Senior Free Skate allows at most 3 spins.")
+        if counts[ElementType.STEP] > 1 or counts[ElementType.CHOREO] > 1:
+            issues.append("Senior Free Skate allows at most one step and one choreographic sequence.")
+    return issues
