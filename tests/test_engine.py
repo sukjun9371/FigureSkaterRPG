@@ -111,7 +111,7 @@ def test_fall_on_second_jump_keeps_the_first():
     element = skate_one("3Lz+3T", Scripted(Outcome.CLEAN, Outcome.FALL))
     assert element.executed == "3Lz+3T"
     assert element.execution[1]["fell"] is True
-    assert element.base_value == 5.90 + 3.36
+    assert element.base_value == 5.90 + 4.20
 
 
 def test_each_jump_keeps_its_own_mark():
