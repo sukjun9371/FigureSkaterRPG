@@ -51,6 +51,7 @@ class Attempt:
     outcome: Outcome
     speed_ratio: float  # time used / time allowed (0-1, lower is faster)
     note: str = ""
+    execution: dict | None = None  # populated for jump attempts by the performance engine
 
 
 # ---------------------------------------------------------------- pure helpers
