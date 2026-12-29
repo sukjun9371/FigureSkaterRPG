@@ -12,7 +12,7 @@ def test_novice_post_performance_rule_evaluation_uses_performed_elements():
     catalog = load_catalog()
     result = rows(
         "2Aq", "2Lz", "2F", "2Lo", "2S", "2T",
-        "CCoSp3", "SSp3", "StSq1",
+        "CCoSp3", "SSp3", "FCSp3", "StSq1",
     )
     issues = validate_executed_program(result, catalog, "novice", "2026-27", "free")
     assert any("exceeds 5 jump elements" in issue for issue in issues)
