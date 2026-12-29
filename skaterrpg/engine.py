@@ -25,6 +25,7 @@ from typing import Callable, Protocol
 from . import scoring
 from .condition import condition_modifier
 from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, time_limit
+from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
 
 
@@ -162,10 +163,11 @@ class ComboPlan:
     """
 
     def __init__(self, number, planned, parts, skater, program, position, n_elements, rules, catalog=None,
-                 makeup: list[ElementDef] | None = None):
+                 makeup: list[ElementDef] | None = None, rng: random.Random | None = None):
         self.number, self.label = number, planned
         self.skater, self.program, self.position, self.n_elements, self.rules = skater, program, position, n_elements, rules
         self.catalog = catalog or {}
+        self.rng = rng or random.Random(0)
         self.parts: list[ElementDef] = list(parts)
         self.makeup = list(makeup or [])  # allowed tag-ons, best first (e.g. [3T, 2T])
         self.used: list[ElementDef] = []
@@ -306,14 +308,25 @@ def element_steps(plan: "ComboPlan"):
     combination is over. A clean solo jump may get a missing jump tagged on
     (plan.makeup). plan.used lists the jumps actually skated.
     """
+    def resolve_attempt(j: int, attempt: Attempt) -> Attempt:
+        if j >= len(plan.used) or not plan.used[j].is_jump:
+            return attempt
+        planned_parts = parse_element(plan.label, plan.catalog)
+        intended = planned_parts[j].code if j < len(planned_parts) else plan.used[j].code
+        detail = resolve_jump_execution(
+            intended, plan.used[j].code, attempt.outcome, plan.skater, plan.catalog,
+            plan.rng, condition_modifier(plan.skater.condition, plan.rules),
+        )
+        return Attempt(detail.summary_outcome, attempt.speed_ratio, attempt.note, detail.to_dict())
+
     whole = yield ElementStart(plan)
     if whole is not None:
-        return list(whole)
+        return [resolve_attempt(j, attempt) for j, attempt in enumerate(whole)]
     attempts: list[Attempt] = []
     j = 0
     while j < len(plan.parts):
         task = plan.next_task(j, attempts[-1].outcome if attempts else None)
-        attempt = yield AttemptRequest(plan, j, task)
+        attempt = resolve_attempt(j, (yield AttemptRequest(plan, j, task)))
         attempts.append(attempt)
         options = plan.options_after(j, attempt.outcome)
         if options:
@@ -420,32 +433,56 @@ def score_element(
     """
     outcome = max((a.outcome for a in attempts), key=OUTCOME_ORDER.index)
     speed_ratio = sum(a.speed_ratio for a in attempts) / len(attempts)
-    info = "F" if outcome is Outcome.FALL else ""
+    info_parts = []
+    execution_details = []
 
     if parts[0].is_jump:
         base_values, codes = [], []
-        for part, attempt in zip(parts, attempts):
-            bv, mark = part.base_value, ""
-            if attempt.outcome is Outcome.UNDER_ROTATED:
-                bv, mark = scoring.reduced_base_value(bv, rules.under_rotation_factor), "<"
-            elif attempt.outcome is Outcome.FALL:
-                bv, mark = scoring.reduced_base_value(bv, rules.fall_base_factor), "<"
+        planned_parts = parse_element(planned, catalog)
+        for index, (part, attempt) in enumerate(zip(parts, attempts)):
+            detail = attempt.execution or resolve_jump_execution(
+                planned_parts[index].code if index < len(planned_parts) else part.code,
+                part.code, attempt.outcome, skater, catalog, rng,
+                condition_modifier(skater.condition, rules),
+            ).to_dict()
+            attempted_code = detail["attempted"]
+            performed_code = detail["performed"]
+            call = detail["rotation_call"]
+            popped = detail["popped"]
+            fell = detail["fell"]
+            if popped:
+                bv = catalog[performed_code].base_value
+                info_parts.append("POP")
+            elif call == "<<":
+                lower = next((e for e in catalog.values() if e.is_jump and e.family == part.family and e.rank == part.rank - 1), None)
+                bv = lower.base_value if lower else part.base_value
+                info_parts.append("<<")
+            elif call == "<":
+                bv = scoring.reduced_base_value(part.base_value, rules.under_rotation_factor)
+                info_parts.append("<")
+            else:
+                bv = part.base_value
+                if call == "q":
+                    info_parts.append("q")
+            if fell:
+                info_parts.append("F")
             base_values.append(bv)
-            codes.append(part.code + mark)
-        if "<" in "".join(codes):
-            info = ("< " + info).strip()
+            codes.append(performed_code + (call or ""))
+            execution_details.append(detail)
         executed = "+".join(codes)
+        info = " ".join(dict.fromkeys(info_parts))
     else:
         defn = parts[0]
         if outcome in (Outcome.UNDER_ROTATED, Outcome.FALL):
             defn = level_down(defn, catalog)
         base_values = [defn.base_value]
         executed = defn.code
+        info = "F" if outcome is Outcome.FALL else ""
 
     quality = (skater.stat(parts[0].stat) + skater.stat("artistry")) / 2
     goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng)
     bv, gv, score = scoring.element_score(base_values, goe, rules.goe_step)
-    return ExecutedElement(number, planned, executed, info, outcome, bv, goe, gv, score)
+    return ExecutedElement(number, planned, executed, info, outcome, bv, goe, gv, score, execution=execution_details)
 
 
 # ---------------------------------------------------------------- whole program
@@ -474,7 +511,7 @@ def skate_program(
                 if makeup:
                     offered = jump
                     break
-        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup)
+        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng)
         attempts = yield from element_steps(plan)
         done_parts = plan.used[: len(attempts)]
         consistency = min(t.consistency for t in plan.used_tasks[: len(attempts)])  # of the jumps actually done
