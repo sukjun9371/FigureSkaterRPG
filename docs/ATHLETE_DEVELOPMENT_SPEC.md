@@ -25,18 +25,19 @@ The initial athlete model covers female skaters only. Do not add men's or pairs-
 
 ### 2.1 Core attributes
 
-Retain these six general attributes:
+Use these eight core attributes: 
 
 | Attribute | Meaning |
 |---|---|
 | Jumping | General jumping capability |
 | Spinning | General spinning capability |
-| Skating | General skating ability, including edges and speed |
-| Footwork | Turns, steps, and transitions |
-| Artistry | Musical interpretation and presentation |
+| Skating Skills | Edge quality, speed, flow, control, and ice coverage |
+| Footwork | Turns, steps, and transitions; the technical execution of step sequences |
+| Musicality | Rhythm, timing, phrasing, interpretation of the music, and connection between movement and music |
+| Artistry | Expression, presentation, performance quality, and the overall artistic impression |
 | Stamina | Ability to sustain physical and technical performance through a program |
 
-Each skater has an independent current value and an independent potential value for every core attribute. Do not force the six potential values to add up to a fixed total. Distinct profiles, including skaters with several exceptionally high potentials, are valid.
+Each skater has an independent current value and an independent potential value for every core attribute. Do not force the eight potential values to add up to a fixed total. Distinct profiles, including skaters with several exceptionally high potentials, are valid.
 
 ### 2.2 Current ability versus potential
 
@@ -48,9 +49,11 @@ Each skater has an independent current value and an independent potential value 
 
 The existing code currently treats `stats` largely as natural talent and only trains stamina. The intended model separates current attributes from potential. Migration of existing skaters and saves must be designed carefully; a backward-compatible default should preserve the old stat values rather than arbitrarily weaken existing skaters.
 
-### 2.3 Composure
+### 2.3 Mentality and Composure
 
-Composure remains separate from the six core attributes. It is a mental/competitive attribute and can improve through competition experience. It helps the skater manage pressure; it does not remove pressure from the event.
+**Mentality** is a core attribute representing the skater's general psychological capability: focus, confidence, discipline, adaptability, resilience after mistakes, and ability to sustain concentration through training and performance. It has its own current value and potential, like the other core attributes.
+
+**Composure** remains a separate competitive attribute, not a ninth core attribute. It represents how effectively the skater handles pressure in a specific competitive setting. Mentality is the broader underlying capability; Composure is the competition-facing ability to deliver under pressure. Mentality may support the development or effectiveness of Composure, but the two must not be treated as interchangeable or double-counted in execution calculations. Competition experience remains a primary source of Composure growth.
 
 ### 2.4 Energy is separate from stamina
 
@@ -79,9 +82,11 @@ Stamina has a broad influence on the skater's ability to sustain performance. It
 Stamina should not directly increase the skater's underlying jump or spin potential, nor should it simply add points to TES. It should influence the ability to express existing skill reliably over time.
 
 The other attributes are mostly independent, with limited, logical synergies:
-- Skating can support footwork.
-- Spinning can have a limited relationship with artistry.
-- Jumping and stamina interact through sustained execution.
+- Skating Skills can support Footwork, but the attributes measure different capabilities: skating fundamentals versus turns, steps, and transitions.
+- Musicality can support Artistry, but musical interpretation and expressive presentation remain distinct.
+- Mentality can support training discipline, focus, and recovery from mistakes; Composure governs competitive pressure response.
+- Spinning can have a limited relationship with Artistry.
+- Jumping and Stamina interact through sustained execution.
 - Synergies should be modest and must not automatically train another attribute or element.
 
 ## 4. Training system
@@ -97,9 +102,10 @@ The expanded training catalogue should include:
 | Jump technique | Selected jump proficiency | Smaller improvement to general Jumping |
 | Spin technique | Selected basic position or variation proficiency | Smaller improvement to general Spinning |
 | Footwork / step-sequence practice | Step-sequence proficiency | Smaller improvement to Footwork |
-| Skating skills | General Skating, including edges, speed, control, and flow | Any related secondary gain must be modest and explicitly defined |
-| Choreography / performance | Choreographic-sequence proficiency and/or performance skill | Artistry, with the exact split to be tuned |
-| Mental preparation | Composure and/or defined mental-performance skills | Exact attributes and gain rates remain to be designed |
+| Skating skills | Skating Skills (edges, speed, control, flow, and ice coverage) | Modest Footwork gain only if the drill explicitly includes turns/steps |
+| Musicality / music interpretation | Musicality | Modest Artistry gain |
+| Choreography / artistic performance | Artistry and/or choreographic-sequence proficiency | Musicality when the session explicitly includes musical interpretation |
+| Mental preparation | Mentality | Composure may receive a smaller secondary gain, subject to balancing |
 | Fitness | General Stamina | Consumes Energy |
 | Program run-through | Familiarity with the selected program and performance consistency | Consumes Energy |
 | Rest / recovery | Restores Energy | No direct attribute or element proficiency gain |
@@ -129,7 +135,7 @@ Training a specific element has two distinct outcomes.
 
 Both primary and secondary gains are intended to be subject to diminishing returns, potential, age, and training eligibility. **Energy does not modify training gains for now** (D7); low Energy instead affects competition consistency and the chance of a bad weekly condition. Exact gains and Energy costs remain provisional.
 
-Fitness training develops Stamina. Run-throughs improve familiarity with one selected program. Rest restores Energy.
+Fitness training develops Stamina. Run-throughs improve familiarity with one selected program. Rest restores Energy. Musicality, Artistry, and Mentality are trained as distinct capabilities rather than being collapsed into one general performance stat.
 
 ### 4.3 Diminishing returns
 
@@ -147,7 +153,7 @@ Do not hardcode illustrative values from design discussions as final balance val
 - Development speed and recovery efficiency may change with age.
 - Skill maintenance becomes more demanding as a skater gets older.
 - Neglected skills deteriorate faster at older ages.
-- Composure, experience, artistry, and technical maturity can continue to develop later in a career.
+- Musicality, Artistry, Mentality, Composure, experience, and technical maturity can continue to develop later in a career.
 - Potential remains mostly stable, with rare and small changes.
 - Careers are open-ended. No automatic retirement age; retirement remains player-controlled.
 
@@ -317,7 +323,7 @@ These have not been finalized; Claude should not silently invent them as settled
 - Age curves, age stages, and physical decline/recovery rates.
 - Energy costs for each session, competition cost, and weekly/rest recovery.
 - Exact per-session training gain formulas and primary-to-secondary gain ratios after moving to two sessions per week.
-- Exact focus catalogue and proficiency model for skating skills, choreography/performance, and mental preparation; clarify how these interact with Skating, Footwork, Artistry, and Composure.
+- Exact training gain rates and secondary-gain ratios for Skating Skills, Musicality, Artistry, and Mentality; define when practice also improves specific choreographic/step skills and Composure.
 - Jump proficiency ceilings after the new potential model is introduced.
 - Exact spin variation catalogue, canonical labels, unlock thresholds, and feature eligibility.
 - Simplified ISU spin level-feature rules and rule-version data format.
@@ -335,7 +341,7 @@ Until these are decided, use clearly labelled provisional values in isolated con
 3. Implement the two-session weekly training scheduler and rebalance per-session gains against the expanded training catalogue and D9 pacing target.
 4. Implement targeted jump training with secondary general Jumping growth and diminishing returns.
 5. Implement spin basic positions, variations, parent unlock/cap rules, and targeted spin training with secondary general Spinning growth.
-6. Implement footwork, skating-skills, choreography/performance, and mental-preparation training with clearly separated primary and secondary outcomes.
+6. Implement Footwork, Skating Skills, Musicality, Artistry/choreography, and Mentality training with clearly separated primary and secondary outcomes.
 7. Implement weekly practice tracking, grace periods, hybrid deterioration, and faster relearning.
 8. Implement age-dependent development/maintenance effects.
 9. Implement competition experience and pressure.
@@ -382,7 +388,7 @@ Section 4 covers jumps and spins only. Step sequences use a simple model in v1; 
 2. **Levels from proficiency:** each level (Base to 4) needs a minimum step-sequence proficiency, and the higher levels also a minimum Footwork. The requirements are data values, provisional until tuned.
 3. **Planning above her level is allowed:** a program can plan a level she doesn't meet yet. That element is likely to go wrong or lose a level, like other elements beyond her capability.
 4. **Training:** a step-sequence week gives the main gain to step-sequence proficiency and a smaller gain to Footwork, the same pattern as jumps and spins (section 4.2). Proficiency deteriorates like other skills (section 8).
-5. **Choreographic sequence:** stays one skill with no levels. Proposed secondary attribute for its training: Artistry (not yet confirmed).
+5. **Choreographic sequence:** stays one skill with no levels. Its training can improve Artistry, with Musicality as a secondary outcome when the session includes music interpretation. The exact gain split remains provisional.
 6. **Later, not v1:** step sequences could be mastered at the level of individual turns and steps (a construction model like spins). Out of scope until the RPG systems are in place.
 
 ### D3. Spins: unchanged until the spin step (2026-12-28)
@@ -484,6 +490,22 @@ After a shaky or under-rotated jump with more jumps to come (including before th
 ### D16. Spins and steps don't "under-rotate" (2026-12-28)
 
 On screen, the two-mistake outcome is called UNDER-ROTATED only for jumps; for spins and steps it is LOST LEVEL (the element really drops a level).
+
+
+### D18. Explicit skating, musicality, and mentality attributes (2026-12-29)
+
+The core athlete model expands from six to **eight attributes**. The existing broad Skating attribute is renamed/redefined as Skating Skills; Musicality and Mentality are added as independent core attributes. Do not retain a separate broad Skating attribute alongside Skating Skills.
+
+1. **Skating Skills** covers edge quality, speed, flow, control, and ice coverage. It is distinct from Footwork.
+2. **Footwork** covers turns, steps, and transitions, including the technical capability used in step sequences.
+3. **Musicality** covers rhythm, timing, phrasing, interpretation, and connection between movement and music.
+4. **Artistry** covers expression, presentation, performance quality, and overall artistic impression. It is distinct from Musicality.
+5. **Mentality** covers focus, confidence, discipline, adaptability, resilience after mistakes, and sustained concentration.
+6. **Composure remains separate** from the eight core attributes. It measures competitive pressure response; Mentality is the broader underlying psychological capability. Mentality may support Composure, but the two must not be conflated or double-counted.
+7. Training catalogue entries must target these capabilities distinctly: skating-skills practice develops Skating Skills; musicality practice develops Musicality; choreography/artistic-performance practice develops Artistry and relevant choreographic proficiency; mental preparation develops Mentality. Any secondary gains, including Composure, must remain modest and explicitly configured.
+8. Attribute current values and potentials apply independently to all eight core attributes. Save migration must preserve the existing Skating value as the initial Skating Skills value and initialize new Musicality and Mentality values/potentials through explicit backward-compatible defaults; do not silently randomize or discard existing skater ability.
+
+Exact formulas, starting distributions, training gains, and secondary interactions remain provisional and require simulation.
 
 ### D17. Layout rules for spins and combinations (2026-12-28)
 
