@@ -110,7 +110,7 @@ class WebGame:
         self.quick = self.recruit
         self.quick_category = validate_category_choice(category or recommended_category(self.quick.age), self.quick.age)
         self.quick.programs = adapt_programs_for_category(self.quick.programs, self.quick, self.catalog, self.quick_category, "2026-27")
-        return {"events": [{"id": e.id, "name": e.name, "level": e.level} for e in self.events.values()]}
+        return {"category": self.quick_category, "events": [{"id": e.id, "name": e.name, "level": e.level} for e in self.events.values()]}
 
     # ------------------------------------------------------------ views
 
