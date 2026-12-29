@@ -7,7 +7,7 @@
 
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
-  "__init__.py", "capability.py", "career.py", "competition.py", "condition.py", "data_loader.py", "engine.py",
+  "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
   "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
 ];
@@ -170,17 +170,31 @@ function recruitScreen(mode, age = null) {
 
 function showRecruit(mode, age) {
   const s = api("roll_recruit", age);
+  let selectedCategory = s.category_options.recommended;
+  const choices = s.category_options.eligible;
   render(`
     <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
     ${skaterCard(s)}
+    <div class="card">
+      <h3>Choose competition category · ${esc(s.category_options.season)}</h3>
+      <p class="small muted">Eligibility is based on age on July 1. Your choice is locked for the season.</p>
+      <div class="chips" id="category-choices">
+        ${choices.map(c => `<button class="chip" data-category="${c.id}" aria-pressed="${c.id === selectedCategory}">${esc(c.label)}</button>`).join("")}
+      </div>
+      <p class="small muted">Suggested starting point: ${esc(choices.find(c => c.id === selectedCategory).label)}. You can choose any eligible category.</p>
+    </div>
     <div class="grid2">
       <button class="btn" id="again">Roll another</button>
       <button class="btn primary" id="take">Take her</button>
     </div>`);
   on("back", () => recruitScreen(mode, age));
   on("again", () => showRecruit(mode, age));
+  onAll("#category-choices .chip", el => {
+    selectedCategory = el.dataset.category;
+    main.querySelectorAll("#category-choices .chip").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+  });
   on("take", () => {
-    const r = api("take_recruit", mode);
+    const r = api("take_recruit", mode, selectedCategory);
     if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events);
   });
 }
@@ -196,6 +210,23 @@ function eventScreen(events) {
 
 // ------------------------------------------------------------------ the week (career hub)
 
+// Category is selected once per season, using age on July 1.
+function categorySelectionScreen(w) {
+  render(`
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · Season setup</h3></div>
+    <h2>Choose her competition category</h2>
+    <p class="muted">She has reached a new season. Select one age-eligible category; this choice stays locked until next season.</p>
+    <div class="stack">
+      ${w.category_options.map(c => `<button class="btn" data-category="${c.id}">${esc(c.label)}<small>${c.id === "novice" ? "Free Skate only" : "Short Program + Free Skate"}</small></button>`).join("")}
+    </div>`);
+  on("menu", startScreen);
+  onAll("[data-category]", el => {
+    const next = api("set_category", el.dataset.category);
+    writeSave();
+    weekScreen(next);
+  });
+}
+
 function weekScreen(w) {
   const s = w.skater;
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
@@ -209,11 +240,11 @@ function weekScreen(w) {
         <button class="btn" id="rest">Rest<small>Energy +${w.rest_gain}</small></button>
       </div>
       <div class="grid2">
-        <button class="btn" id="run-short">Run-through SP<small>Familiarity +${w.run_through_gain}</small></button>
+        ${w.category === "novice" ? "" : `<button class="btn" id="run-short">Run-through SP<small>Familiarity +${w.run_through_gain}</small></button>`}
         <button class="btn" id="run-free">Run-through FS<small>Familiarity +${w.run_through_gain}</small></button>
       </div>`;
   render(`
-    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>Season ${w.season} · week ${w.week} of ${w.weeks}</h3></div>
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · ${esc(title(w.category))} · week ${w.week} of ${w.weeks}</h3></div>
     ${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
     <div class="card">
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
@@ -234,7 +265,7 @@ function weekScreen(w) {
   on("train", () => trainScreen("jump"));
   on("fitness", () => done(api("fitness")));
   on("rest", () => done(api("rest")));
-  on("run-short", () => done(api("run_through", "short")));
+  if (w.category !== "novice") on("run-short", () => done(api("run_through", "short")));
   on("run-free", () => done(api("run_through", "free")));
   on("withdraw", () => done(api("withdraw")));
   on("compete", () => checkPrograms());
