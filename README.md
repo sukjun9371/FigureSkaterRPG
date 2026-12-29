@@ -304,9 +304,10 @@ engine.perform_program
   -> attempt_element()         one attempt, or one per jump in a combination
        -> effective_consistency()   how likely is a clean element right now?
        -> executor.attempt(task)    LiveKeyExecutor / KeyPressExecutor (you type) or AutoExecutor (dice)
-            returns an Outcome: clean / shaky / under-rotated / fall
-  -> score_element()           outcome -> executed code, base value, GOE
-  -> scoring.*                 GOE points, TES, PCS, deductions, segment score
+  -> resolve_jump_execution()  intended / attempted / performed, q / < / <<, pop, independent fall
+  -> score_element()            per-jump execution -> base value, GOE, score sheet
+  -> validate_executed_program() category rules after the full segment; advisory only
+  -> scoring.*                  GOE points, TES, PCS, deductions, segment score
 ```
 
 An executor is anything with an `attempt(task)` method.
@@ -314,20 +315,21 @@ An executor is anything with an `attempt(task)` method.
 ## Scoring rules used (simplified)
 
 - **Base values** from `elements.csv` (close to current ISU values; tune freely).
-- **GOE** is -5 to +5, each point = 10% of base value. A clean element's GOE comes from
-  its effective consistency (training, strengths/weaknesses, condition of the week:
-  50% -> 0, 80% -> +2, 95% -> +3), how fast you typed (fast adds up to about +2, slow
-  takes up to about -2), the skater's stats and a small judge variation (mostly 0);
-  it never goes below 0. Shaky starts at -2 and under-rotated at -3, and typing speed
-  moves them one step either way. A fall is -5. In a combination GOE uses the
-  highest-value jump and follows the worst-landed jump. Under-rotated or fallen jumps
-  keep 80% of their base value; jumps never reached after a fall score nothing.
+- **GOE** is -5 to +5, each point = 10% of base value. Current GOE handling is a
+  simplified game-balance model, not an official ISU scoring implementation. A clean
+  element's GOE comes from effective consistency, typing speed, skater attributes, and
+  small judge variation. A q call, < call, << call, pop, and fall remain distinct in
+  the execution record; the exact q / < / << GOE treatment is still provisional.
+  A < call uses the configured under-rotation base-value factor; << uses the base value
+  of the jump one revolution lower; pop performs and scores the lower jump. A fall is
+  separate and does not automatically reduce base value or add a rotation-call symbol.
+  Jumps never reached after a fall score nothing.
 - **Components**: Composition (choreography quality and familiarity), Presentation
   (artistry and composure, lower after falls), Skating Skills (skating). Marks are 0.25
-  to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), the senior women's factors.
+  to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), currently using the senior women's factors for all categories pending category-specific scoring verification.
 - **Deductions**: falls cost 1, 1, 2, 2, then 3 each.
-- **Opponents** are not simulated element by element yet; their scores are drawn
-  around the event's typical winning total.
+- **Opponents** are simulated element by element through the same engine. Their
+  category-specific programs and AI Plan B decisions use each opponent's Competitive Judgment.
 
 Event names are in `events.json`. Real-sounding names are fine for private play;
 swap any trademarked names before sharing the game.
