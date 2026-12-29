@@ -228,6 +228,7 @@ function categorySelectionScreen(w) {
 }
 
 function weekScreen(w) {
+  if (!w.category_locked) return categorySelectionScreen(w);
   const s = w.skater;
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
   const news = [w.report, ...w.news].filter(Boolean);
