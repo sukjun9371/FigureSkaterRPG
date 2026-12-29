@@ -129,6 +129,27 @@ Programs must follow the layout rules (number of jumps, spins, steps, an Axel in
 | Combinations | one, of two jumps | up to three; only one may have three jumps |
 Each change costs 5 familiarity; a run-through week brings it back.
 
+### Competition categories and execution
+
+At recruitment, choose an age-eligible category using age on July 1: Novice, Junior, or
+Senior. The choice is locked for the season and selected again at the next season
+boundary. Novice skates Free Skate only; Junior and Senior skate Short Program + Free
+Skate. The program editor shows the current season's rule baseline and flags details
+that still require official-rule verification.
+
+Each jump now records intended, attempted, and performed difficulty separately.
+Technical calls are distinct: q (exactly one-quarter short), < (more than one-quarter
+but less than one-half short), and << (at least one-half short). A pop performs a lower
+jump without a rotation-call symbol. A fall is independent and can coexist with a
+rotation call. The probability curve and q / < / << GOE treatment are game-balance
+baselines, not official scoring formulas.
+
+Plan B offers physically possible options without filtering them for program legality.
+After the segment, the game evaluates the executed program and reports rule violations
+without changing the score already earned. AI opponents use category-specific programs
+and the same performance engine. Competitive Judgment affects AI decision quality
+only; it is not an execution stat or a separate risk preference.
+
 You can put in anything, even elements she hasn't learned. That's allowed, but costly:
 below 50% an element **rarely lands even when typed perfectly** (at 0% about 1 in 20),
 and a miss costs two steps (clean -> under-rotated, shaky -> fall).
@@ -217,18 +238,19 @@ her better-trained double), or skip it (no risk, no points). No answer = go for 
 **Make it up later (tag-on).** If a combination ended short (skipped, or a fall), the
 missing jump is owed. When a later solo jump lands clean, you're offered to tag it on:
 `[Space] +3T  [D] +2T  [N] no` (no answer = no). The solo jump becomes the
-combination on the score sheet (`3F+3T`). It's only offered when the program stays
-legal (combination count, no jump more than twice), once per missed combination.
+combination on the score sheet (`3F+3T`). Plan B choices are not filtered by program legality. After the segment, the executed
+program is checked and any rule violations are shown without changing the score.
 
-In type-then-Enter mode the same choices come as a prompt; auto mode decides by itself
-(it plays safe when the next jump has become risky).
+In type-then-Enter mode the same choices come as a prompt; auto mode decides by itself. Its decision quality depends on Competitive Judgment,
+an AI-only attribute that grows through competition experience.
 
 | Your input | Result |
 |---|---|
 | no mistakes | clean, positive GOE (faster = higher) |
-| 1 mistake | shaky, GOE -1 to -3 |
-| 2 mistakes | under-rotated jump (`<`, 80% base value), or for a spin/step LOST LEVEL (it drops a level) |
-| 3+ mistakes, or too slow | fall: GOE -5, a fall deduction, `<` on jumps |
+| 1 mistake | shaky execution signal; may receive a q call |
+| 2 mistakes | under-rotation signal; may receive < or << |
+| 3+ mistakes, or too slow | fall event; fall GOE and deduction are separate from the rotation call |
+| Takeoff difficulty lost | pop: a lower jump is performed with no rotation-call symbol |
 
 Harder elements show more keys (2A: 4, 3Lz: 5, a level 4 spin: 6).
 A skater with higher consistency, familiarity and composure gets more time.
@@ -257,7 +279,9 @@ skaterrpg/
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
-  competition.py    the field of opponents and the standings
+  competition.py    simulated AI opponents and the standings
+  competition_categories.py  category eligibility, season rules, and post-performance validation
+  jump_execution.py per-jump rotation calls, pops, and independent falls
   scoresheet.py     turns results into the printed score sheet
   capability.py     talent, limits, training status, unlocking (ladders)
   training.py       one week: train an element, fitness, run-through, rest; energy
@@ -313,7 +337,8 @@ swap any trademarked names before sharing the game.
 ## Next steps
 
 The full plan, the history of decisions and the open questions are in
-[docs/DESIGN.md](docs/DESIGN.md).
+[docs/DESIGN.md](docs/DESIGN.md), [docs/COMPETITION_CATEGORIES_SPEC.md](docs/COMPETITION_CATEGORIES_SPEC.md),
+and [docs/COMPETITION_EXECUTION_SPEC.md](docs/COMPETITION_EXECUTION_SPEC.md).
 Planning happens in Markdown in `docs/` and the code is built from it: start with
 [docs/README.md](docs/README.md).
 
