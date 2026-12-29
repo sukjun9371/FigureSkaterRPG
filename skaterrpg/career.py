@@ -21,12 +21,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .condition import roll_condition
+from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
 from .data_loader import skater_from_dict, skater_to_dict
 from .models import Rules, Skater
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 2
+SAVE_VERSION = 4
 
 # Potentials of the three preset skaters that version-1 saves could hold. The
 # presets are gone from the game, but their saves still upgrade with them.
@@ -43,6 +44,9 @@ class Career:
     season: int = 1
     week: int = 1
     history: list[dict] = field(default_factory=list)  # one entry per competition skated
+    category: str = "senior"
+    season_start_year: int = DEFAULT_SEASON_START_YEAR
+    category_locked: bool = True
 
     # -- calendar
 
@@ -65,11 +69,19 @@ class Career:
         return self.week <= calendar["off_season_until"]
 
     def can_train(self, calendar: dict) -> bool:
-        return self.competition_this_week(calendar) is None
+        return self.competition_this_week(calendar) is None and self.category_locked
+
+    def choose_category(self, category: str) -> None:
+        """Choose an age-eligible category for this season; locked until rollover."""
+        self.category = validate_category_choice(category, self.skater.age)
+        self.category_locked = True
 
     # -- progress
 
     def record(self, event_id: str, place: int, field_size: int, total: float) -> None:
+        # Competition experience improves decision quality with diminishing returns.
+        if self.skater.competitive_judgment < 90:
+            self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
         self.history.append(
             {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total}
         )
@@ -88,6 +100,8 @@ class Career:
             self.season += 1
             self.week = 1
             self.skater.age += 1
+            self.season_start_year += 1
+            self.category_locked = False  # player chooses again at the new season boundary
             news.append(f"Season {self.season - 1} is over. {self.skater.name} is now {self.skater.age}.")
         roll_condition(self.skater, rules, rng)
         return news
@@ -100,13 +114,18 @@ class Career:
             "season": self.season,
             "week": self.week,
             "history": self.history,
+            "category": self.category,
+            "season_start_year": self.season_start_year,
+            "category_locked": self.category_locked,
             "skater": skater_to_dict(self.skater),
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> "Career":
         data = migrate_save(data)
-        return cls(skater_from_dict(data["skater"]), data["season"], data["week"], data["history"])
+        return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
+                   history=data["history"], category=data["category"],
+                   season_start_year=data["season_start_year"], category_locked=data["category_locked"])
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -120,6 +139,12 @@ def migrate_save(data: dict) -> dict:
         raise ValueError(f"This save is from a newer version of the game (format {version}).")
     if version < 2:
         _v1_to_v2(data)
+        version = 2
+    if version < 3:
+        _v2_to_v3(data)
+        version = 3
+    if version < 4:
+        _v3_to_v4(data)
     data["version"] = SAVE_VERSION
     return data
 
@@ -137,8 +162,24 @@ def _v1_to_v2(data: dict) -> None:
         skater["potential"] = {k: max(v, start.get(k, v)) for k, v in skater["stats"].items()}
 
 
-def new_career(skater: Skater, rules: Rules, rng: random.Random) -> Career:
-    career = Career(skater)
+def _v2_to_v3(data: dict) -> None:
+    """Add season/category state without changing an existing skater."""
+    age = int(data["skater"]["age"])
+    data.setdefault("season_start_year", DEFAULT_SEASON_START_YEAR + int(data.get("season", 1)) - 1)
+    data.setdefault("category", recommended_category(age))
+    data.setdefault("category_locked", True)
+    if data["category"] not in eligible_categories(age):
+        data["category"] = recommended_category(age)
+
+
+
+def _v3_to_v4(data: dict) -> None:
+    """Add the AI-only decision-quality attribute to older skater saves."""
+    data["skater"].setdefault("competitive_judgment", 50)
+
+def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:
+    chosen = validate_category_choice(category or recommended_category(skater.age), skater.age)
+    career = Career(skater, category=chosen)
     roll_condition(skater, rules, rng)
     return career
 

@@ -64,12 +64,14 @@ def test_a_training_week_moves_time_on():
 
 
 def test_views_for_capabilities_calendar_and_programs():
-    game, _ = career_game()
+    game, week = career_game()
     caps = j(game.capabilities())
     assert len(caps["jumps"]) == 6 and all(len(r["cells"]) == 4 for r in caps["jumps"])
     assert len(j(game.calendar_view())) == 5
-    prog = j(game.program("short"))
-    assert prog["problems"] == [] and len(prog["elements"]) == 7
+    segment = "free" if week["category"] == "novice" else "short"
+    prog = j(game.program(segment))
+    assert prog["problems"] == []
+    assert len(prog["elements"]) == len(game.skater.programs[segment].elements)
 
 
 def test_program_edits_and_familiarity():

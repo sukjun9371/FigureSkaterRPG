@@ -191,6 +191,7 @@ def generate_skater(
         club=rng.choice(names["clubs"]),
         stats=stats,
         potential=potential,
+        competitive_judgment=int(max(20, min(90, round(rng.gauss(50, 12))))),
         composure=int(max(25, min(80, round(rng.gauss(50, 8))))),
         energy=100,
         traits=["Perfectionist"] if rng.random() < r["perfectionist_chance"] else [],

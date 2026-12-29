@@ -7,8 +7,8 @@
 
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
-  "__init__.py", "capability.py", "career.py", "competition.py", "condition.py", "data_loader.py", "engine.py",
-  "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
+  "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -100,7 +100,8 @@ const pct = v => `${Math.round(v)}%`;
 const signed = v => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2));
 const title = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-function skaterCard(s, withPrograms = true) {
+function skaterCard(s, withPrograms = true, categoryOverride = null) {
+  const category = categoryOverride || s.category;
   const stats = s.stats.map(st => `
     <div class="stat"><span>${esc(title(st.name))}</span>
       <span class="meter"><span class="pot" style="width:${st.potential}%"></span><span class="cur" style="width:${st.current}%"></span></span>
@@ -112,7 +113,7 @@ function skaterCard(s, withPrograms = true) {
   ].join("");
   const programs = withPrograms ? `
     <div class="stack small">
-      <div><h3>Short program</h3><p class="mono">${esc(s.programs.short.join("  "))}</p></div>
+      ${category === "novice" ? "" : `<div><h3>Short program</h3><p class="mono">${esc(s.programs.short.join("  "))}</p></div>`}
       <div><h3>Free skating</h3><p class="mono">${esc(s.programs.free.join("  "))}</p></div>
     </div>` : "";
   return `
@@ -120,7 +121,7 @@ function skaterCard(s, withPrograms = true) {
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
       <p class="muted small">${esc(s.club)} · ${esc(s.blurb)}</p>
       <div class="stack">${stats}</div>
-      <p class="small muted">Current / potential · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)}</p>
+      <p class="small muted">Current / potential · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)} · Competitive Judgment ${s.competitive_judgment} <span class="muted">(simulation only)</span></p>
       ${tags ? `<div class="tags">${tags}</div>` : ""}
       ${programs}
     </div>`;
@@ -170,25 +171,43 @@ function recruitScreen(mode, age = null) {
 
 function showRecruit(mode, age) {
   const s = api("roll_recruit", age);
+  let selectedCategory = s.category_options.recommended;
+  const choices = s.category_options.eligible;
+  // The card previews the programs she would skate in the chosen category.
+  const card = () => skaterCard({ ...s, programs: s.programs_by_category[selectedCategory] }, true, selectedCategory);
   render(`
     <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
-    ${skaterCard(s)}
+    <div id="recruit-card">${card()}</div>
+    <div class="card">
+      <h3>Choose competition category · ${esc(s.category_options.season)}</h3>
+      <p class="small muted">Eligibility is based on age on July 1. Your choice is locked for the season.</p>
+      <div class="chips" id="category-choices">
+        ${choices.map(c => `<button class="chip" data-category="${c.id}" aria-pressed="${c.id === selectedCategory}">${esc(c.label)}</button>`).join("")}
+      </div>
+      <p class="small muted">Default selection: ${esc(choices.find(c => c.id === selectedCategory).label)}. You can choose any eligible category.</p>
+    </div>
     <div class="grid2">
       <button class="btn" id="again">Roll another</button>
       <button class="btn primary" id="take">Take her</button>
     </div>`);
   on("back", () => recruitScreen(mode, age));
   on("again", () => showRecruit(mode, age));
+  onAll("#category-choices .chip", el => {
+    selectedCategory = el.dataset.category;
+    main.querySelectorAll("#category-choices .chip").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+    document.getElementById("recruit-card").innerHTML = card();
+  });
   on("take", () => {
-    const r = api("take_recruit", mode);
-    if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events);
+    const r = api("take_recruit", mode, selectedCategory);
+    if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events, r.category);
   });
 }
 
-function eventScreen(events) {
+function eventScreen(events, category) {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Start</button><h3>Quick competition</h3></div>
     <h2>Which competition?</h2>
+    <p class="small muted">${esc(title(category))} category · ${category === "novice" ? "Free Skate only" : "Short Program + Free Skate"}</p>
     <div class="list">${events.map(e => `<button class="item" data-id="${e.id}"><span class="code">${esc(e.level.split(" ")[0])}</span><span>${esc(e.name)}<br><span class="why">${esc(e.level)}</span></span><span></span></button>`).join("")}</div>`);
   on("back", startScreen);
   onAll(".item", el => Competition.start(api("start_competition", el.dataset.id), "quick"));
@@ -196,7 +215,25 @@ function eventScreen(events) {
 
 // ------------------------------------------------------------------ the week (career hub)
 
+// Category is selected once per season, using age on July 1.
+function categorySelectionScreen(w) {
+  render(`
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · Season setup</h3></div>
+    <h2>Choose her competition category</h2>
+    <p class="muted">She has reached a new season. Select one age-eligible category; this choice stays locked until next season.</p>
+    <div class="stack">
+      ${w.category_options.map(c => `<button class="btn" data-category="${c.id}">${esc(c.label)}<small>${c.id === "novice" ? "Free Skate only" : "Short Program + Free Skate"}</small></button>`).join("")}
+    </div>`);
+  on("menu", startScreen);
+  onAll("[data-category]", el => {
+    const next = api("set_category", el.dataset.category);
+    writeSave();
+    weekScreen(next);
+  });
+}
+
 function weekScreen(w) {
+  if (!w.category_locked) return categorySelectionScreen(w);
   const s = w.skater;
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
   const news = [w.report, ...w.news].filter(Boolean);
@@ -209,11 +246,11 @@ function weekScreen(w) {
         <button class="btn" id="rest">Rest<small>Energy +${w.rest_gain}</small></button>
       </div>
       <div class="grid2">
-        <button class="btn" id="run-short">Run-through SP<small>Familiarity +${w.run_through_gain}</small></button>
+        ${w.category === "novice" ? "" : `<button class="btn" id="run-short">Run-through SP<small>Familiarity +${w.run_through_gain}</small></button>`}
         <button class="btn" id="run-free">Run-through FS<small>Familiarity +${w.run_through_gain}</small></button>
       </div>`;
   render(`
-    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>Season ${w.season} · week ${w.week} of ${w.weeks}</h3></div>
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · ${esc(title(w.category))} · week ${w.week} of ${w.weeks}</h3></div>
     ${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
     <div class="card">
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
@@ -234,7 +271,7 @@ function weekScreen(w) {
   on("train", () => trainScreen("jump"));
   on("fitness", () => done(api("fitness")));
   on("rest", () => done(api("rest")));
-  on("run-short", () => done(api("run_through", "short")));
+  if (w.category !== "novice") on("run-short", () => done(api("run_through", "short")));
   on("run-free", () => done(api("run_through", "free")));
   on("withdraw", () => done(api("withdraw")));
   on("compete", () => checkPrograms());
@@ -317,13 +354,31 @@ function calendarScreen() {
 // ------------------------------------------------------------------ program editor
 
 function programScreen(segment, back) {
-  const p = api("program", segment);
+  let p = api("program", segment);
+  if (!p.available_segments.includes(segment)) { segment = p.available_segments[0]; p = api("program", segment); }
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Programs</h3></div>
     <div class="chips">
-      <button class="chip" data-seg="short" aria-pressed="${segment === "short"}">Short program</button>
-      <button class="chip" data-seg="free" aria-pressed="${segment === "free"}">Free skating</button>
+      ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>
+    <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
+    ${p.rule_spec ? '<div class="card"><h3>' + esc(p.season) + ' rule baseline</h3><p>' +
+      (p.rule_spec.duration_seconds !== undefined ? 'Duration: ' + Math.floor(p.rule_spec.duration_seconds / 60) + ':' + String(p.rule_spec.duration_seconds % 60).padStart(2, '0') + ' ± ' + (p.rule_spec.duration_tolerance_seconds || 0) + 's<br>' : '') +
+      (p.rule_spec.max_jump_elements !== undefined ? 'Jump elements: max ' + p.rule_spec.max_jump_elements + '<br>' : '') +
+      (p.rule_spec.requires_axel ? 'Axel-type jump required<br>' : '') +
+      (p.rule_spec.max_jump_rotations !== undefined ? 'Maximum rotations: ' + p.rule_spec.max_jump_rotations + '<br>' : '') +
+      (p.rule_spec.max_combinations !== undefined ? 'Combinations/sequences: max ' + p.rule_spec.max_combinations + '<br>' : '') +
+      (p.rule_spec.max_jumps_per_combination !== undefined ? 'Jumps per combination: max ' + p.rule_spec.max_jumps_per_combination + '<br>' : '') +
+      (p.rule_spec.max_step_sequences !== undefined ? 'Step sequences: max ' + p.rule_spec.max_step_sequences + '<br>' : '') +
+      (p.rule_spec.max_choreographic_sequences !== undefined ? 'Choreographic sequences: max ' + p.rule_spec.max_choreographic_sequences + '<br>' : '') +
+      (p.rule_spec.solo_jump ? 'Prescribed solo jump: ' + p.rule_spec.solo_jump + '<br>' : '') +
+      (p.rule_spec.flying_spin ? 'Prescribed flying spin: ' + p.rule_spec.flying_spin + '<br>' : '') +
+      (p.rule_spec.one_position_spin_alternatives && p.rule_spec.one_position_spin_alternatives.length ? 'One-position spin: ' + p.rule_spec.one_position_spin_alternatives.join(' or ') + '<br>' : '') +
+      (p.rule_spec.spin_count !== undefined ? 'Spins required: ' + p.rule_spec.spin_count + '<br>' : '') +
+      (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
+      (p.rule_spec.spin_types && p.rule_spec.spin_types.length ? 'Spin types: ' + p.rule_spec.spin_types.join(', ') + '<br>' : '') +
+      '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
+      (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</div>' : ""}
     <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through week brings it back.</p>
     ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
     ${p.warnings.length ? `<div class="banner">${p.warnings.map(esc).join("<br>")}</div>` : ""}
@@ -417,6 +472,7 @@ const Competition = {
     render(`
       <h3>${esc(s.event)}</h3>
       <h2>${esc(s.name)}</h2>
+      <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
         <p>Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. Steps with a + are chords: both thumbs at once. After a shaky jump in a combination you get Plan B.</p>
@@ -672,12 +728,19 @@ const Competition = {
 
   // -- after a segment
   sheet(v) {
-    const rows = v.elements.map(e => `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`).join("");
+    const rows = v.elements.map(e => {
+      const details = (e.execution || []).map(x => {
+        const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
+        return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
+      }).join(" / ");
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+    }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
     render(`
       <h3>Judges' details</h3>
       <h2>${esc(v.name)}: ${v.total.toFixed(2)}</h2>
+      ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Post-performance rule review</b><br>${v.rule_violations.map(esc).join("<br>")}<p class="small">These findings do not alter the score already earned.</p></div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
         <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table></div>
@@ -690,9 +753,10 @@ const Competition = {
 
   standings(rows, after) {
     const top = rows.filter((r, i) => i < 8 || r.you);
+    const sp = rows.some(r => r.short !== null && r.short !== undefined);  // Novice: free skate only
     return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
-      <tr><th class="l">Pl</th><th class="l">Skater</th><th>SP</th>${after === "short" ? "" : "<th>FS</th><th>Total</th>"}</tr>
-      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td><td>${(r.short || 0).toFixed(2)}</td>${after === "short" ? "" : `<td>${(r.free || 0).toFixed(2)}</td><td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+      <tr><th class="l">Pl</th><th class="l">Skater</th>${sp ? "<th>SP</th>" : ""}${after === "short" ? "" : `${sp ? "<th>FS</th>" : ""}<th>Total</th>`}</tr>
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
     </table></div>`;
   },
 

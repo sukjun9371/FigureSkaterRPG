@@ -39,8 +39,7 @@ generates her: a potential for each attribute (around 70 on average), strengths 
 weaknesses, composure, and the age she started skating (mostly around 6). Then it
 **plays out her childhood with the real training rules**, so what she can do fits her
 age and talent: at 9 she typically has her singles and is starting doubles and spins;
-by 15-16 most skaters have most triples. Finally she gets a legal short and free
-program built from what she can do. Don't like her? Roll another one.
+by 15-16 most skaters have most triples. Finally she gets starter programs built from what she can do. You then choose an age-eligible competition category, and the program layout is adapted to that category. Don't like her? Roll another one.
 
 As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the
@@ -119,15 +118,32 @@ Energy does not change training gains for now (D7). All of these numbers are pro
 
 ### Building programs
 
-Edit the short or free program from the week menu: replace, add, remove or move elements,
-and build jump combinations of 2-3 jumps. Each element shows her training % and status.
-Programs must follow the layout rules (number of jumps, spins, steps, an Axel in the short):
+Edit programs from the week menu: replace, add, remove or move elements, and build
+jump combinations. Each element shows her training % and status. The program editor
+shows the selected category's season rule baseline, validates the category-specific
+structural requirements, and flags any details that still require official-rule
+verification. Each change costs 5 familiarity; a run-through week brings it back.
 
-| | Short program | Free skate |
-|---|---|---|
-| Spins | a flying spin (FCSp or FSSp), a layback (LSp), a change-foot combination (CCoSp) | three different spins: a combination (CCoSp or FCCoSp), a flying spin or flying entry (FCSp, FSSp or FCCoSp), a single-position spin |
-| Combinations | one, of two jumps | up to three; only one may have three jumps |
-Each change costs 5 familiarity; a run-through week brings it back.
+### Competition categories and execution
+
+At recruitment, choose an age-eligible category using age on July 1: Novice, Junior, or
+Senior. The choice is locked for the season and selected again at the next season
+boundary. Novice skates Free Skate only; Junior and Senior skate Short Program + Free
+Skate. The program editor shows the current season's rule baseline and flags details
+that still require official-rule verification.
+
+Each jump now records intended, attempted, and performed difficulty separately.
+Technical calls are distinct: q (exactly one-quarter short), < (more than one-quarter
+but less than one-half short), and << (at least one-half short). A pop performs a lower
+jump without a rotation-call symbol. A fall is independent and can coexist with a
+rotation call. The probability curve and q / < / << GOE treatment are game-balance
+baselines, not official scoring formulas.
+
+Plan B offers physically possible options without filtering them for program legality.
+After the segment, the game evaluates the executed program and reports rule violations
+without changing the score already earned. AI opponents use category-specific programs
+and the same performance engine. Competitive Judgment affects AI decision quality
+only; it is not an execution stat or a separate risk preference.
 
 You can put in anything, even elements she hasn't learned. That's allowed, but costly:
 below 50% an element **rarely lands even when typed perfectly** (at 0% about 1 in 20),
@@ -185,7 +201,8 @@ next to each element and is built from:
 | Program and body | familiarity, energy, composure, stamina late in the free skate, second jump of a combo |
 
 The same number also sets the time limit, so a skater in form gets more time *and*
-slips less. Auto mode uses it as its dice roll.
+slips less. Auto mode uses effective consistency for its execution roll; Competitive
+Judgment only affects its Plan B decision quality.
 
 A **jump combination plays as one element**: one "ready", one timer bar with the time
 of all its jumps, and all jumps on one line. Time you save on the first jump carries
@@ -196,9 +213,10 @@ over to the next:
     ██████████░░  8.7s     3Lz: 9  2  0  Z  . + 3T: W  [O]  X  .
 ```
 
-Each jump is still judged on its own. A fall ends the combination: the jumps after it
-are never done and score nothing, so `3Lz+3T` with a fall on the 3Lz is called just
-`3Lz<`. The second and later jumps are also a little harder.
+Each jump is still judged on its own. A fall ends the combination: jumps after it are
+never done and score nothing. The fallen jump is recorded with its own rotation call
+(or no call); a fall does not automatically add `<`. The second and later jumps are
+also a little harder.
 
 **One landing sets up the next.** In a combination, how a jump lands changes the next
 jump's consistency (and so its time and landing chance): clean +5, shaky -15,
@@ -217,18 +235,19 @@ her better-trained double), or skip it (no risk, no points). No answer = go for 
 **Make it up later (tag-on).** If a combination ended short (skipped, or a fall), the
 missing jump is owed. When a later solo jump lands clean, you're offered to tag it on:
 `[Space] +3T  [D] +2T  [N] no` (no answer = no). The solo jump becomes the
-combination on the score sheet (`3F+3T`). It's only offered when the program stays
-legal (combination count, no jump more than twice), once per missed combination.
+combination on the score sheet (`3F+3T`). Plan B choices are not filtered by program legality. After the segment, the executed
+program is checked and any rule violations are shown without changing the score.
 
-In type-then-Enter mode the same choices come as a prompt; auto mode decides by itself
-(it plays safe when the next jump has become risky).
+In type-then-Enter mode the same choices come as a prompt; auto mode decides by itself. Its decision quality depends on Competitive Judgment,
+an AI-only attribute that grows through competition experience.
 
 | Your input | Result |
 |---|---|
 | no mistakes | clean, positive GOE (faster = higher) |
-| 1 mistake | shaky, GOE -1 to -3 |
-| 2 mistakes | under-rotated jump (`<`, 80% base value), or for a spin/step LOST LEVEL (it drops a level) |
-| 3+ mistakes, or too slow | fall: GOE -5, a fall deduction, `<` on jumps |
+| 1 mistake | shaky execution signal; may receive a q call |
+| 2 mistakes | under-rotation signal; may receive < or << |
+| 3+ mistakes, or too slow | fall event; fall GOE and deduction are separate from the rotation call |
+| Takeoff difficulty lost | pop: a lower jump is performed with no rotation-call symbol |
 
 Harder elements show more keys (2A: 4, 3Lz: 5, a level 4 spin: 6).
 A skater with higher consistency, familiarity and composure gets more time.
@@ -257,7 +276,9 @@ skaterrpg/
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
-  competition.py    the field of opponents and the standings
+  competition.py    simulated AI opponents and the standings
+  competition_categories.py  category eligibility, season rules, and post-performance validation
+  jump_execution.py per-jump rotation calls, pops, and independent falls
   scoresheet.py     turns results into the printed score sheet
   capability.py     talent, limits, training status, unlocking (ladders)
   training.py       one week: train an element, fitness, run-through, rest; energy
@@ -282,9 +303,10 @@ engine.perform_program
   -> attempt_element()         one attempt, or one per jump in a combination
        -> effective_consistency()   how likely is a clean element right now?
        -> executor.attempt(task)    LiveKeyExecutor / KeyPressExecutor (you type) or AutoExecutor (dice)
-            returns an Outcome: clean / shaky / under-rotated / fall
-  -> score_element()           outcome -> executed code, base value, GOE
-  -> scoring.*                 GOE points, TES, PCS, deductions, segment score
+  -> resolve_jump_execution()  intended / attempted / performed, q / < / <<, pop, independent fall
+  -> score_element()            per-jump execution -> base value, GOE, score sheet
+  -> validate_executed_program() category rules after the full segment; advisory only
+  -> scoring.*                  GOE points, TES, PCS, deductions, segment score
 ```
 
 An executor is anything with an `attempt(task)` method.
@@ -292,20 +314,21 @@ An executor is anything with an `attempt(task)` method.
 ## Scoring rules used (simplified)
 
 - **Base values** from `elements.csv` (close to current ISU values; tune freely).
-- **GOE** is -5 to +5, each point = 10% of base value. A clean element's GOE comes from
-  its effective consistency (training, strengths/weaknesses, condition of the week:
-  50% -> 0, 80% -> +2, 95% -> +3), how fast you typed (fast adds up to about +2, slow
-  takes up to about -2), the skater's stats and a small judge variation (mostly 0);
-  it never goes below 0. Shaky starts at -2 and under-rotated at -3, and typing speed
-  moves them one step either way. A fall is -5. In a combination GOE uses the
-  highest-value jump and follows the worst-landed jump. Under-rotated or fallen jumps
-  keep 80% of their base value; jumps never reached after a fall score nothing.
+- **GOE** is -5 to +5, each point = 10% of base value. Current GOE handling is a
+  simplified game-balance model, not an official ISU scoring implementation. A clean
+  element's GOE comes from effective consistency, typing speed, skater attributes, and
+  small judge variation. A q call, < call, << call, pop, and fall remain distinct in
+  the execution record; the exact q / < / << GOE treatment is still provisional.
+  A < call uses the configured under-rotation base-value factor; << uses the base value
+  of the jump one revolution lower; pop performs and scores the lower jump. A fall is
+  separate and does not automatically reduce base value or add a rotation-call symbol.
+  Jumps never reached after a fall score nothing.
 - **Components**: Composition (choreography quality and familiarity), Presentation
   (artistry and composure, lower after falls), Skating Skills (skating). Marks are 0.25
-  to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), the senior women's factors.
+  to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), currently using the senior women's factors for all categories pending category-specific scoring verification.
 - **Deductions**: falls cost 1, 1, 2, 2, then 3 each.
-- **Opponents** are not simulated element by element yet; their scores are drawn
-  around the event's typical winning total.
+- **Opponents** are simulated element by element through the same engine. Their
+  category-specific programs and AI Plan B decisions use each opponent's Competitive Judgment.
 
 Event names are in `events.json`. Real-sounding names are fine for private play;
 swap any trademarked names before sharing the game.
@@ -313,7 +336,8 @@ swap any trademarked names before sharing the game.
 ## Next steps
 
 The full plan, the history of decisions and the open questions are in
-[docs/DESIGN.md](docs/DESIGN.md).
+[docs/DESIGN.md](docs/DESIGN.md), [docs/COMPETITION_CATEGORIES_SPEC.md](docs/COMPETITION_CATEGORIES_SPEC.md),
+and [docs/COMPETITION_EXECUTION_SPEC.md](docs/COMPETITION_EXECUTION_SPEC.md).
 Planning happens in Markdown in `docs/` and the code is built from it: start with
 [docs/README.md](docs/README.md).
 
@@ -330,6 +354,6 @@ It records the agreed direction for athlete attributes and potential, aging, Ene
 versus Stamina, targeted jump and spin training, spin construction, skill deterioration,
 competition experience, and pressure.
 
-**Important:** this is a design specification, not an implementation. The existing
-game mechanics described above remain the current behavior until the specification
-is implemented and tested.
+These specifications guide ongoing design and implementation. Not every planned
+athlete-development or competition detail is complete; unresolved scoring and official
+rule details are marked in the relevant documents and in the game interface.
