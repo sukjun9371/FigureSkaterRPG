@@ -184,6 +184,17 @@ def adapt_programs_for_category(programs: dict, skater, catalog: dict, category:
     free = adapted["free"]
     if value == "novice":
         free = keep_segment(free, jumps=5, spins=2, steps=1, choreo=0)
+        combo_count = 0
+        for i, entry in enumerate(free.elements):
+            if kind(entry) is ElementType.JUMP:
+                parts = entry.split("+")
+                if len(parts) > 1:
+                    combo_count += 1
+                    if combo_count > 2:
+                        parts = parts[:1]
+                    else:
+                        parts = parts[:2]
+                free.elements[i] = "+".join(parts)
         jump_codes = [part for entry in free.elements if kind(entry) is ElementType.JUMP for part in entry.split("+")]
         if not any(catalog[c].family == "A" for c in jump_codes):
             axel = _best_code(catalog, skater, "A", ElementType.JUMP, max_rank=2)
@@ -192,6 +203,16 @@ def adapt_programs_for_category(programs: dict, skater, catalog: dict, category:
                 if jump_indexes:
                     free.elements[jump_indexes[-1]] = axel
         free.elements = [_reduce_jump_parts(code, catalog) for code in free.elements]
+        spin_indexes = [i for i, entry in enumerate(free.elements) if kind(entry) is ElementType.SPIN]
+        if len(spin_indexes) == 2:
+            combo = next((_best_code(catalog, skater, family, ElementType.SPIN) for family in ("CCoSp", "FCCoSp")
+                          if _best_code(catalog, skater, family, ElementType.SPIN)), None)
+            one_position = next((_best_code(catalog, skater, family, ElementType.SPIN) for family in ("LSp", "CSp", "SSp")
+                                 if _best_code(catalog, skater, family, ElementType.SPIN)), None)
+            if combo:
+                free.elements[spin_indexes[0]] = combo
+            if one_position:
+                free.elements[spin_indexes[1]] = one_position
     elif value == "junior":
         free = keep_segment(free, jumps=6, spins=3, steps=0, choreo=1)
     else:
