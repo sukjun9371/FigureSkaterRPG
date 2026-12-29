@@ -31,7 +31,7 @@ import random
 from .capability import can_train, ceiling, ladder, status, training
 from .career import Career, new_career
 from .competition import Competition
-from .competition_categories import (adapt_programs_for_category, category_view, get_segment_rules, recommended_category, segments_for_category, season_id, validate_category_choice, validate_category_program)
+from .competition_categories import (adapt_programs_for_category, category_view, get_segment_rules, recommended_category, segments_for_category, season_id, validate_category_choice, validate_category_program, validate_executed_program)
 from .condition import condition_modifier, roll_condition
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
@@ -402,7 +402,7 @@ class WebGame:
                 "elements": [{"number": e.number, "executed": e.executed, "info": e.info, "base": e.base_value,
                               "goe": e.goe, "goe_value": e.goe_value, "score": e.score, "execution": e.execution} for e in result.elements],
                 "components": result.components, "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
-                "deductions": result.deductions, "total": result.total, "standings": self._standings(result.segment),
+                "deductions": result.deductions, "rule_violations": validate_executed_program(result.elements, self.catalog, self.current_category, season_id(self.career.season_start_year) if self.quick is None else "2026-27", result.segment), "total": result.total, "standings": self._standings(result.segment),
                 "last": self.last}
 
     def _standings(self, after: str) -> list[dict]:
