@@ -31,7 +31,7 @@ import random
 from .capability import can_train, ceiling, ladder, status, training
 from .career import Career, new_career
 from .competition import Competition
-from .competition_categories import category_view, segments_for_category, season_id
+from .competition_categories import category_view, recommended_category, segments_for_category, season_id
 from .condition import condition_modifier, roll_condition
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
