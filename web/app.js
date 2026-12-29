@@ -718,7 +718,13 @@ const Competition = {
 
   // -- after a segment
   sheet(v) {
-    const rows = v.elements.map(e => `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`).join("");
+    const rows = v.elements.map(e => {
+      const details = (e.execution || []).map(x => {
+        const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
+        return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
+      }).join(" / ");
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+    }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
     render(`
