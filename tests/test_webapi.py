@@ -64,7 +64,7 @@ def test_a_training_week_moves_time_on():
 
 
 def test_views_for_capabilities_calendar_and_programs():
-    game, _ = career_game()
+    game, week = career_game()
     caps = j(game.capabilities())
     assert len(caps["jumps"]) == 6 and all(len(r["cells"]) == 4 for r in caps["jumps"])
     assert len(j(game.calendar_view())) == 5
