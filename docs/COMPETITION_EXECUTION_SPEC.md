@@ -4,7 +4,7 @@
 *Last updated: 2026-12-29.*
 *Scope: Women's singles competition, jump execution outcomes, Plan B decisions, and AI Competitive Judgment.*
 
-This document formalizes the agreed design for jump execution and AI tactical decision-making. It defines behavior and system boundaries, but deliberately leaves probability formulas and balance values open until implementation and simulation.
+This document formalizes the agreed design for jump execution and AI tactical decision-making. It defines behavior and system boundaries, but deliberately leaves probability formulas and balance values open until implementation and simulation. Competition category eligibility, season selection, and category-specific program requirements are defined separately in [COMPETITION_CATEGORIES_SPEC.md](COMPETITION_CATEGORIES_SPEC.md); this document's rule-evaluation architecture must consume those category/season rules.
 
 ## 1. Goals and principles
 
