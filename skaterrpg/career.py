@@ -47,6 +47,9 @@ class Career:
     category: str = "senior"
     season_start_year: int = DEFAULT_SEASON_START_YEAR
     category_locked: bool = True
+    category: str = "senior"
+    season_start_year: int = DEFAULT_SEASON_START_YEAR
+    category_locked: bool = True
 
     # -- calendar
 
@@ -69,7 +72,12 @@ class Career:
         return self.week <= calendar["off_season_until"]
 
     def can_train(self, calendar: dict) -> bool:
-        return self.competition_this_week(calendar) is None
+        return self.competition_this_week(calendar) is None and self.category_locked
+
+    def choose_category(self, category: str) -> None:
+        """Choose an age-eligible category for this season; locked until rollover."""
+        self.category = validate_category_choice(category, self.skater.age)
+        self.category_locked = True
 
     # -- progress
 
@@ -115,7 +123,9 @@ class Career:
     @classmethod
     def from_dict(cls, data: dict) -> "Career":
         data = migrate_save(data)
-        return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],\n                   history=data["history"], category=data["category"],\n                   season_start_year=data["season_start_year"], category_locked=data["category_locked"])
+        return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
+                   history=data["history"], category=data["category"],
+                   season_start_year=data["season_start_year"], category_locked=data["category_locked"])
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -149,8 +159,19 @@ def _v1_to_v2(data: dict) -> None:
         skater["potential"] = {k: max(v, start.get(k, v)) for k, v in skater["stats"].items()}
 
 
-def new_career(skater: Skater, rules: Rules, rng: random.Random) -> Career:
-    career = Career(skater)
+def _v2_to_v3(data: dict) -> None:
+    """Add season/category state without changing an existing skater."""
+    age = int(data["skater"]["age"])
+    data.setdefault("season_start_year", DEFAULT_SEASON_START_YEAR + int(data.get("season", 1)) - 1)
+    data.setdefault("category", recommended_category(age))
+    data.setdefault("category_locked", True)
+    if data["category"] not in eligible_categories(age):
+        data["category"] = recommended_category(age)
+
+
+def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:
+    chosen = validate_category_choice(category or recommended_category(skater.age), skater.age)
+    career = Career(skater, category=chosen)
     roll_condition(skater, rules, rng)
     return career
 
