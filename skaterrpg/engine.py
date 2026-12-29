@@ -397,21 +397,13 @@ def makeup_options(
     catalog: dict[str, ElementDef],
     rules: Rules,
 ) -> list[ElementDef]:
-    """Which tag-ons onto this solo jump keep the program legal: the owed jump
-    and/or the same jump one rotation less. Legal = the program as it would
-    then be skated has no rule problems the planned version doesn't have."""
-    from .programs import validate_program  # local import: programs imports engine
+    """Return physically possible make-up jumps without legality filtering.
 
-    base = set(validate_program(Program(segment, done + [solo.code] + remaining), catalog, rules))
+    Program legality is evaluated after the executed segment. The player may
+    choose a technically feasible add-on even if it creates a rule violation.
+    """
     lower = next((e for e in catalog.values() if e.is_jump and e.family == owed.family and e.rank == owed.rank - 1), None)
-    options = []
-    for jump in (owed, lower):
-        if jump is None:
-            continue
-        trial = Program(segment, done + [f"{solo.code}+{jump.code}"] + remaining)
-        if set(validate_program(trial, catalog, rules)) <= base:
-            options.append(jump)
-    return options
+    return [jump for jump in (owed, lower) if jump is not None]
 
 
 def score_element(
