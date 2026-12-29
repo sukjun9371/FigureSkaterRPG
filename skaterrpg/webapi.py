@@ -60,7 +60,6 @@ class WebGame:
         self.recruit: Skater | None = None
         self.quick: Skater | None = None  # skater of a quick competition (not saved)
         self.quick_category: str | None = None
-        self.quick_category: str | None = None
         self.comp: Competition | None = None
         self.event_id: str | None = None
         self.segment: str | None = None
