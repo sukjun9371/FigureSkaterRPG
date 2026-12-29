@@ -98,6 +98,27 @@ SEASON_RULES: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "2029-30": {
+        "junior": {"short": {"duration_seconds": 160, "duration_tolerance_seconds": 10,
+            "required_element_count": 7, "solo_jump": "Lz", "flying_spin": "FSSp",
+            "one_position_spin_alternatives": [],
+            "validation_status": "extrapolated from the documented rotation; not an official published rule",
+            "unverified": ["all_future_season_requirements"]}}
+    },
+    "2028-29": {
+        "junior": {"short": {"duration_seconds": 160, "duration_tolerance_seconds": 10,
+            "required_element_count": 7, "solo_jump": "Lo", "flying_spin": "FCSp",
+            "one_position_spin_alternatives": [],
+            "validation_status": "extrapolated from the documented rotation; not an official published rule",
+            "unverified": ["all_future_season_requirements"]}}
+    },
+    "2027-28": {
+        "junior": {"short": {"duration_seconds": 160, "duration_tolerance_seconds": 10,
+            "required_element_count": 7, "solo_jump": "F", "flying_spin": "FSSp",
+            "one_position_spin_alternatives": [],
+            "validation_status": "extrapolated from the documented rotation; not an official published rule",
+            "unverified": ["all_future_season_requirements"]}}
+    },
     "2025-26": {
         "junior": {
             "short": {
