@@ -279,7 +279,7 @@ def test_tag_on_options_are_not_filtered_by_program_legality():
     assert [e.code for e in options] == ["3T", "2T"]
 
 
-def test_auto_mode_plays_safe_when_the_next_jump_got_risky():
+def test_auto_mode_uses_judgment_to_choose_highest_expected_value():
     from skaterrpg.engine import ComboPlan
     from skaterrpg.minigame import AutoExecutor
 
