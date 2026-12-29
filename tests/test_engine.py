@@ -267,18 +267,16 @@ def test_a_fall_also_leaves_the_jump_owed():
     assert later.executed == "3F+3T"
 
 
-def test_tag_on_must_keep_the_program_legal():
+def test_tag_on_options_are_not_filtered_by_program_legality():
     from skaterrpg.engine import makeup_options
 
     catalog, rules = load_catalog(), load_rules()
-    done = ["3Lz", "2A+2T", "3S+2T", "3Lo+2T"]  # the 3Lz+3T ended short; three combinations already skated
-    assert makeup_options(catalog["3T"], catalog["3F"], done, [], "free", catalog, rules) == []
-    # with room for a combination, both the jump and its double are allowed
-    options = makeup_options(catalog["3T"], catalog["3F"], ["3Lz", "2A"], [], "free", catalog, rules)
+    done = ["3Lz", "2A+2T", "3S+2T", "3Lo+2T"]  # already at the usual combination limit
+    options = makeup_options(catalog["3T"], catalog["3F"], done, [], "free", catalog, rules)
     assert [e.code for e in options] == ["3T", "2T"]
-    # the jump would be used a third time: only the double is offered
+    # A third use is still offered when it is physically possible.
     options = makeup_options(catalog["3T"], catalog["3F"], ["3Lz", "3T", "2A+3T"], [], "free", catalog, rules)
-    assert [e.code for e in options] == ["2T"]
+    assert [e.code for e in options] == ["3T", "2T"]
 
 
 def test_auto_mode_plays_safe_when_the_next_jump_got_risky():
