@@ -30,6 +30,7 @@ def test_old_save_migration_adds_age_eligible_category():
     assert migrated["category"] in eligible_categories(14)
     assert migrated["category_locked"] is True
     assert migrated["version"] == SAVE_VERSION
+    assert migrated["skater"]["competitive_judgment"] == 50
 
 
 def test_category_reselection_is_required_after_season_rollover():
