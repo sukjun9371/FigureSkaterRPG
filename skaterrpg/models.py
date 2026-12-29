@@ -93,6 +93,7 @@ class Skater:
     stats: dict[str, int]  # CURRENT attributes: skating, jumping, spinning, footwork, artistry, stamina
     potential: dict[str, int] = field(default_factory=dict)  # per-attribute development ceiling
     composure: int = 50  # "Nerves" in the design doc: higher = calmer
+    competitive_judgment: int = 50  # AI decision quality; never changes execution or interactive choices
     energy: int = 100  # 0-100 readiness to train/compete; training uses it, rest restores it
     traits: list[str] = field(default_factory=list)
     strengths: list[str] = field(default_factory=list)  # element families, e.g. "Lz", "LSp"
