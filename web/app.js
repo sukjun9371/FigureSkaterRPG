@@ -364,8 +364,13 @@ function programScreen(segment, back) {
       (p.rule_spec.max_jump_elements !== undefined ? 'Jump elements: max ' + p.rule_spec.max_jump_elements + '<br>' : '') +
       (p.rule_spec.requires_axel ? 'Axel-type jump required<br>' : '') +
       (p.rule_spec.max_jump_rotations !== undefined ? 'Maximum rotations: ' + p.rule_spec.max_jump_rotations + '<br>' : '') +
+      (p.rule_spec.max_combinations !== undefined ? 'Combinations/sequences: max ' + p.rule_spec.max_combinations + '<br>' : '') +
+      (p.rule_spec.max_jumps_per_combination !== undefined ? 'Jumps per combination: max ' + p.rule_spec.max_jumps_per_combination + '<br>' : '') +
+      (p.rule_spec.max_step_sequences !== undefined ? 'Step sequences: max ' + p.rule_spec.max_step_sequences + '<br>' : '') +
+      (p.rule_spec.max_choreographic_sequences !== undefined ? 'Choreographic sequences: max ' + p.rule_spec.max_choreographic_sequences + '<br>' : '') +
       (p.rule_spec.solo_jump ? 'Prescribed solo jump: ' + p.rule_spec.solo_jump + '<br>' : '') +
       (p.rule_spec.flying_spin ? 'Prescribed flying spin: ' + p.rule_spec.flying_spin + '<br>' : '') +
+      (p.rule_spec.one_position_spin_alternatives && p.rule_spec.one_position_spin_alternatives.length ? 'One-position spin: ' + p.rule_spec.one_position_spin_alternatives.join(' or ') + '<br>' : '') +
       (p.rule_spec.spin_count !== undefined ? 'Spins required: ' + p.rule_spec.spin_count + '<br>' : '') +
       (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
