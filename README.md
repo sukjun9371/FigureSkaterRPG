@@ -202,7 +202,8 @@ next to each element and is built from:
 | Program and body | familiarity, energy, composure, stamina late in the free skate, second jump of a combo |
 
 The same number also sets the time limit, so a skater in form gets more time *and*
-slips less. Auto mode uses it as its dice roll.
+slips less. Auto mode uses effective consistency for its execution roll; Competitive
+Judgment only affects its Plan B decision quality.
 
 A **jump combination plays as one element**: one "ready", one timer bar with the time
 of all its jumps, and all jumps on one line. Time you save on the first jump carries
@@ -213,9 +214,10 @@ over to the next:
     ██████████░░  8.7s     3Lz: 9  2  0  Z  . + 3T: W  [O]  X  .
 ```
 
-Each jump is still judged on its own. A fall ends the combination: the jumps after it
-are never done and score nothing, so `3Lz+3T` with a fall on the 3Lz is called just
-`3Lz<`. The second and later jumps are also a little harder.
+Each jump is still judged on its own. A fall ends the combination: jumps after it are
+never done and score nothing. The fallen jump is recorded with its own rotation call
+(or no call); a fall does not automatically add `<`. The second and later jumps are
+also a little harder.
 
 **One landing sets up the next.** In a combination, how a jump lands changes the next
 jump's consistency (and so its time and landing chance): clean +5, shaky -15,
