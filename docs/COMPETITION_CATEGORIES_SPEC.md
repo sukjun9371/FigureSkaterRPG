@@ -109,7 +109,7 @@ The 2024–25 through 2026–27 entries reflect the season requirements identifi
 
 #### Junior Free Skate
 
-Current 2026–27-inspired draft baseline:
+Current 2026–27 baseline:
 
 - Duration: **3:30 ± 10 seconds**.
 - Maximum **6 jump elements** (a solo jump, combination, or sequence each occupies one jump-element slot), including at least one Axel-type jump.
@@ -119,7 +119,7 @@ Current 2026–27-inspired draft baseline:
 - Maximum **1 choreographic sequence**.
 - No step sequence in the 2026–27 Junior Free Skate.
 
-The exact jump-combination/sequence limits, repeated jump rules, spin requirements, and future-season changes require official rule validation. Do not copy Senior Free Skate requirements into Junior automatically.
+The 2026–27 jump-combination/sequence limits above are part of the active Junior baseline. Repetition details, spin requirements, and future-season changes still require official rule validation. Do not copy other Senior requirements into Junior automatically.
 
 ### 4.3 Senior — Short Program and Free Skate
 
