@@ -21,12 +21,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .condition import roll_condition
+from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
 from .data_loader import skater_from_dict, skater_to_dict
 from .models import Rules, Skater
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 2
+SAVE_VERSION = 3
 
 # Potentials of the three preset skaters that version-1 saves could hold. The
 # presets are gone from the game, but their saves still upgrade with them.
@@ -43,6 +44,9 @@ class Career:
     season: int = 1
     week: int = 1
     history: list[dict] = field(default_factory=list)  # one entry per competition skated
+    category: str = "senior"
+    season_start_year: int = DEFAULT_SEASON_START_YEAR
+    category_locked: bool = True
 
     # -- calendar
 
@@ -88,6 +92,8 @@ class Career:
             self.season += 1
             self.week = 1
             self.skater.age += 1
+            self.season_start_year += 1
+            self.category_locked = False  # player chooses again at the new season boundary
             news.append(f"Season {self.season - 1} is over. {self.skater.name} is now {self.skater.age}.")
         roll_condition(self.skater, rules, rng)
         return news
@@ -100,13 +106,16 @@ class Career:
             "season": self.season,
             "week": self.week,
             "history": self.history,
+            "category": self.category,
+            "season_start_year": self.season_start_year,
+            "category_locked": self.category_locked,
             "skater": skater_to_dict(self.skater),
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> "Career":
         data = migrate_save(data)
-        return cls(skater_from_dict(data["skater"]), data["season"], data["week"], data["history"])
+        return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],\n                   history=data["history"], category=data["category"],\n                   season_start_year=data["season_start_year"], category_locked=data["category_locked"])
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -120,6 +129,9 @@ def migrate_save(data: dict) -> dict:
         raise ValueError(f"This save is from a newer version of the game (format {version}).")
     if version < 2:
         _v1_to_v2(data)
+        version = 2
+    if version < 3:
+        _v2_to_v3(data)
     data["version"] = SAVE_VERSION
     return data
 
