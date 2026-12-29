@@ -63,8 +63,8 @@ Editing programs, viewing capabilities and the calendar don't use up the week.
 
 **Energy and stamina.** Energy (0-100) is how ready she is to train or compete right
 now: training and competing use it, rest restores it, and 6 comes back every week on
-its own. Low energy means smaller training gains, lower consistency in competition and
-a bad week (condition of the week) becomes more likely. Stamina is different: it is a
+its own. Low energy does not reduce training gains for now; it does lower consistency
+in competition and makes a bad week (condition of the week) more likely. Stamina is different: it is a
 long-term attribute that only matters while she skates a program (late elements of the
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
@@ -115,7 +115,7 @@ easier rotations and levels learn much faster.
 
 The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
 
-Energy doesn't change training gains for now. All of these numbers are provisional.
+Energy does not change training gains for now (D7). All of these numbers are provisional.
 
 ### Building programs
 
