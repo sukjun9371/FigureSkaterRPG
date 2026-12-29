@@ -188,7 +188,8 @@ class WebGame:
             parts = parse_element(code, self.catalog)
             rows.append({"code": code, "training": [training(s, x) for x in parts],
                          "status": [status(s, x, self.catalog, self.rules) for x in parts]})
-        return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows,
+        return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows, "category": self.current_category,
+                "available_segments": list(segments_for_category(self.current_category)),
                 "familiarity": p.familiarity, "choreo": p.choreo_quality,
                 "problems": validate_program(p, self.catalog, self.rules),
                 "warnings": program_warnings(p, s, self.catalog, self.rules)}
