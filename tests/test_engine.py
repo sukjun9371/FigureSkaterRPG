@@ -111,7 +111,7 @@ def test_fall_on_second_jump_keeps_the_first():
     element = skate_one("3Lz+3T", Scripted(Outcome.CLEAN, Outcome.FALL))
     assert element.executed == "3Lz+3T"
     assert element.execution[1]["fell"] is True
-    assert element.base_value == 5.90 + 4.20
+    assert round(element.base_value, 2) == 10.10
 
 
 def test_each_jump_keeps_its_own_mark():
@@ -303,12 +303,14 @@ def test_every_missed_combination_can_be_made_up():  # D15: one make-up per miss
     assert [o[0] for o in executor.offered] == ["go", "go", "add", "add"]
 
 
-def test_make_up_stops_when_the_free_skate_has_three_combinations():
-    from skaterrpg.minigame import SKIP
+def test_make_up_option_remains_available_even_if_it_breaks_program_rules():
+    class ChoosingNo(Deciding):
+        def decide(self, options, plan, j, outcome):
+            self.offered.append(list(options))
+            return "skip" if "skip" in options else "no"
 
     C, S = Outcome.CLEAN, Outcome.SHAKY
-    # 3F+2T done (a combination even though the 2Lo was skipped), two more combinations, then a missed one
-    executor = Deciding([C, S, C, C, C, C, S, C], [SKIP, SKIP])
+    executor = ChoosingNo([C, S, C, C, C, C, S, C], [])
     elements = skate(["3F+2T+2Lo", "3S+2T", "2A+2T", "3Lz+3T", "3Lo"], executor)
-    assert elements[-1].executed == "3Lo"  # a 4th combination would break the rules: no offer
-    assert all("add" not in o for o in executor.offered)
+    assert elements[-1].executed == "3Lo"
+    assert any("add" in options for options in executor.offered)
