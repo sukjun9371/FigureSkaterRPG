@@ -365,3 +365,94 @@ def validate_category_program(program, catalog: dict, category: str, season: str
         if counts[ElementType.STEP] > 1 or counts[ElementType.CHOREO] > 1:
             issues.append("Senior Free Skate allows at most one step and one choreographic sequence.")
     return issues
+
+
+
+def validate_executed_program(executed_elements: list, catalog: dict, category: str, season: str) -> list[str]:
+    """Evaluate the elements actually performed after a segment is complete.
+
+    This is deliberately post-performance and advisory: it never rewrites the
+    score or prevents a player from choosing a physically possible Plan B.
+    """
+    from .models import ElementType
+
+    value = validate_category_name(category)
+    if not executed_elements:
+        return []
+    counts = {kind: 0 for kind in ElementType}
+    jump_entries: list[list[str]] = []
+    solo_jump_families: list[str] = []
+    spin_families: list[str] = []
+    combos = 0
+
+    def strip_call(code: str) -> str:
+        return code.replace("<<", "").replace("<", "").replace("q", "")
+
+    for element in executed_elements:
+        parts = [strip_call(part) for part in element.executed.split("+")]
+        parts = [part for part in parts if part in catalog]
+        if not parts:
+            continue
+        first = catalog[parts[0]]
+        counts[first.type] += 1
+        if first.type is ElementType.JUMP:
+            jump_entries.append(parts)
+            if len(parts) > 1:
+                combos += 1
+            else:
+                solo_jump_families.append(first.family)
+        elif first.type is ElementType.SPIN:
+            spin_families.append(first.family)
+
+    segment_name = getattr(executed_elements[0], "segment", None) or "free"
+    if segment_name not in segments_for_category(value):
+        return [f"{CATEGORY_LABELS[value]} does not contest the {segment_name} segment."]
+
+    issues = []
+    if value == "novice" and segment_name == "free":
+        if counts[ElementType.JUMP] > 5:
+            issues.append("Executed Novice Free Skate exceeds 5 jump elements.")
+        if not any(catalog[p].family == "A" for entry in jump_entries for p in entry):
+            issues.append("Executed Novice Free Skate is missing an Axel-type jump.")
+        if any(catalog[p].rank > 2 for entry in jump_entries for p in entry):
+            issues.append("Executed Novice Free Skate contains a triple or quadruple jump.")
+        if combos > 2:
+            issues.append("Executed Novice Free Skate exceeds 2 jump combinations/sequences.")
+        if any(len(entry) > 2 for entry in jump_entries):
+            issues.append("An executed Novice combination contains more than two jumps.")
+        if counts[ElementType.SPIN] != 2:
+            issues.append("Executed Novice Free Skate must contain 2 spins.")
+        if counts[ElementType.STEP] > 1:
+            issues.append("Executed Novice Free Skate exceeds 1 step sequence.")
+    elif value == "junior" and segment_name == "short":
+        if len(executed_elements) != 7:
+            issues.append("Executed Junior Short Program does not contain 7 elements.")
+        rules = get_segment_rules(value, season, "short") or {}
+        required_jump = rules.get("solo_jump")
+        if required_jump and required_jump not in solo_jump_families:
+            issues.append(f"Executed Junior Short Program is missing its solo {required_jump}.")
+        flying = rules.get("flying_spin")
+        if flying and flying not in spin_families:
+            issues.append(f"Executed Junior Short Program is missing its {flying} flying spin.")
+        alternatives = rules.get("one_position_spin_alternatives", [])
+        if alternatives and not any(f in alternatives for f in spin_families):
+            issues.append("Executed Junior Short Program is missing its one-position spin.")
+        if not any(f in ("CCoSp", "FCCoSp") for f in spin_families):
+            issues.append("Executed Junior Short Program is missing its change-foot combination spin.")
+    elif value == "junior" and segment_name == "free":
+        if counts[ElementType.JUMP] > 6:
+            issues.append("Executed Junior Free Skate exceeds 6 jump elements.")
+        if counts[ElementType.SPIN] > 3:
+            issues.append("Executed Junior Free Skate exceeds 3 spins.")
+        if counts[ElementType.STEP] > 0:
+            issues.append("Executed Junior Free Skate contains a step sequence.")
+        if counts[ElementType.CHOREO] > 1:
+            issues.append("Executed Junior Free Skate exceeds 1 choreographic sequence.")
+    elif value == "senior" and segment_name == "free":
+        if counts[ElementType.JUMP] > 6:
+            issues.append("Executed Senior Free Skate exceeds 6 jump elements.")
+        if counts[ElementType.SPIN] > 3:
+            issues.append("Executed Senior Free Skate exceeds 3 spins.")
+        if counts[ElementType.STEP] > 1 or counts[ElementType.CHOREO] > 1:
+            issues.append("Executed Senior Free Skate exceeds its step/choreographic sequence limits.")
+    return issues
