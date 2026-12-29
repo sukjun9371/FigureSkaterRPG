@@ -103,11 +103,13 @@ class WebGame:
         """mode 'career': start a career with her; 'quick': one competition."""
         if mode == "career":
             self.career = new_career(self.recruit, self.rules, self.rng, category)
+            self.career.skater.programs = adapt_programs_for_category(self.career.skater.programs, self.career.skater, self.catalog, self.career.category, season_id(self.career.season_start_year))
             self.quick = None
             self.quick_category = None
             return self.week()
         self.quick = self.recruit
         self.quick_category = validate_category_choice(category or recommended_category(self.quick.age), self.quick.age)
+        self.quick.programs = adapt_programs_for_category(self.quick.programs, self.quick, self.catalog, self.quick_category, "2026-27")
         return {"events": [{"id": e.id, "name": e.name, "level": e.level} for e in self.events.values()]}
 
     # ------------------------------------------------------------ views
@@ -156,6 +158,7 @@ class WebGame:
         if self.quick is not None or self.career is None:
             raise ValueError("Category selection is only available in career mode.")
         self.career.choose_category(category)
+        self.career.skater.programs = adapt_programs_for_category(self.career.skater.programs, self.career.skater, self.catalog, self.career.category, season_id(self.career.season_start_year))
         return self.week()
 
     def elements(self, kind: str) -> list[dict]:
@@ -210,7 +213,7 @@ class WebGame:
         return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows, "category": self.current_category,
                 "available_segments": list(segments_for_category(self.current_category)),
                 "familiarity": p.familiarity, "choreo": p.choreo_quality,
-                "problems": validate_program(p, self.catalog, self.rules),
+                "problems": (validate_program(p, self.catalog, self.rules) if self.current_category == "senior" and segment == "short" else []) + validate_category_program(p, self.catalog, self.current_category, season_id(self.career.season_start_year) if self.quick is None else "2026-27"),
                 "warnings": program_warnings(p, s, self.catalog, self.rules)}
 
     def program_edit(self, segment: str, op: str, index: int | None = None, code: str | None = None,
@@ -239,7 +242,9 @@ class WebGame:
         for segment, p in self.skater.programs.items():
             if segment not in active_segments:
                 continue
-            issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in validate_program(p, self.catalog, self.rules)]
+            base_issues = validate_program(p, self.catalog, self.rules) if self.current_category == "senior" and segment == "short" else []
+            category_issues = validate_category_program(p, self.catalog, self.current_category, season_id(self.career.season_start_year) if self.quick is None else "2026-27")
+            issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in base_issues + category_issues]
             issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in program_warnings(p, self.skater, self.catalog, self.rules)]
         return issues
 
