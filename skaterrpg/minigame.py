@@ -649,7 +649,7 @@ class AutoExecutor:
         """Expected scoring value, not a risk-preference setting."""
         probability = max(0.0, min(1.0, consistency / 100.0))
         base = element.base_value
-        return probability * base + (1.0 - probability) * (base * 0.5 - 1.5)
+        return probability * base + (1.0 - probability) * (base * 0.35 - 2.0)
 
     def decide(self, options: list[str], plan, j: int, outcome: Outcome) -> str:
         """Choose the highest expected-value action; Judgment controls accuracy.
