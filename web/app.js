@@ -358,8 +358,17 @@ function programScreen(segment, back) {
       ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>
     <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
-    ${p.rule_spec ? `<div class="card"><h3>${esc(p.season)} rule baseline</h3>
-      <p>${p.rule_spec.duration_seconds !== undefined ? `Duration: ${Math.floor(p.rule_spec.duration_seconds / 60)}:${String(p.rule_spec.duration_seconds % 60).padStart(2, "0")} ± ${p.rule_spec.duration_tolerance_seconds || 0}s<br>` : ""}
+    ${p.rule_spec ? '<div class="card"><h3>' + esc(p.season) + ' rule baseline</h3><p>' +
+      (p.rule_spec.duration_seconds !== undefined ? 'Duration: ' + Math.floor(p.rule_spec.duration_seconds / 60) + ':' + String(p.rule_spec.duration_seconds % 60).padStart(2, '0') + ' ± ' + (p.rule_spec.duration_tolerance_seconds || 0) + 's<br>' : '') +
+      (p.rule_spec.max_jump_elements !== undefined ? 'Jump elements: max ' + p.rule_spec.max_jump_elements + '<br>' : '') +
+      (p.rule_spec.requires_axel ? 'Axel-type jump required<br>' : '') +
+      (p.rule_spec.max_jump_rotations !== undefined ? 'Maximum rotations: ' + p.rule_spec.max_jump_rotations + '<br>' : '') +
+      (p.rule_spec.solo_jump ? 'Prescribed solo jump: ' + p.rule_spec.solo_jump + '<br>' : '') +
+      (p.rule_spec.flying_spin ? 'Prescribed flying spin: ' + p.rule_spec.flying_spin + '<br>' : '') +
+      (p.rule_spec.spin_count !== undefined ? 'Spins required: ' + p.rule_spec.spin_count + '<br>' : '') +
+      (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
+      '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
+      (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</div>' : ""}
       ${p.rule_spec.max_jump_elements !== undefined ? `Jump elements: max ${p.rule_spec.max_jump_elements}<br>` : ""}
       ${p.rule_spec.requires_axel ? "Axel-type jump required<br>" : ""}
       ${p.rule_spec.max_jump_rotations !== undefined ? `Maximum rotations: ${p.rule_spec.max_jump_rotations}<br>` : ""}
