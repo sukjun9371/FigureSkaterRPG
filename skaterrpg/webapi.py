@@ -212,6 +212,8 @@ class WebGame:
                          "status": [status(s, x, self.catalog, self.rules) for x in parts]})
         return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows, "category": self.current_category,
                 "available_segments": list(segments_for_category(self.current_category)),
+                "season": season_id(self.career.season_start_year) if self.quick is None else "2026-27",
+                "rule_spec": get_segment_rules(self.current_category, season_id(self.career.season_start_year) if self.quick is None else "2026-27", segment),
                 "familiarity": p.familiarity, "choreo": p.choreo_quality,
                 "problems": (validate_program(p, self.catalog, self.rules) if self.current_category == "senior" and segment == "short" else []) + validate_category_program(p, self.catalog, self.current_category, season_id(self.career.season_start_year) if self.quick is None else "2026-27"),
                 "warnings": program_warnings(p, s, self.catalog, self.rules)}
