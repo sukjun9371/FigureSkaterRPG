@@ -1,10 +1,10 @@
 # Competition Categories and Program Rules Specification
 
-*Status: Category structure and season-selection design agreed; detailed ISU-derived requirements require final rule-source validation before implementation.*
+*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, are now explicit design baselines for the next scoring/rule implementation pass.*
 *Last updated: 2026-12-29.*
 *Scope: Women's singles; Novice, Junior, and Senior categories.*
 
-This document formalizes the agreed competition categories, age eligibility, seasonal category selection, competition formats, and the current draft of program requirements. It intentionally distinguishes agreed game design from detailed rule values that still need verification against the applicable ISU season rules.
+This document formalizes the agreed competition categories, age eligibility, seasonal category selection, competition formats, and the game's season-specific program requirements. The core category framework is implemented, but rule data, generation, validation, and scoring must remain aligned with the selected season's official ISU rules. The 2026–27 Junior/Senior Free Skate limits below are the active baseline; later seasons must be checked against their own publications.
 
 ## 1. Design goals
 
@@ -112,10 +112,12 @@ The 2024–25 through 2026–27 entries reflect the season requirements identifi
 Current 2026–27-inspired draft baseline:
 
 - Duration: **3:30 ± 10 seconds**.
-- Maximum **6 jump elements**, including one Axel-type jump.
+- Maximum **6 jump elements** (a solo jump, combination, or sequence each occupies one jump-element slot), including at least one Axel-type jump.
+- Up to **2 jump combinations**, or **1 jump combination without an Euler plus 1 jump sequence**. Only one jump sequence is permitted.
+- Of the two combination/sequence groups, one may contain up to **3 listed jumps** and the other up to **2 listed jumps**. An Euler may be used only once between two listed jumps in the Free Skate.
 - Maximum **3 spins**: one spin combination, one flying spin, and one choreographic spin.
 - Maximum **1 choreographic sequence**.
-- No step sequence in the 2026–27 Junior Free Skate draft.
+- No step sequence in the 2026–27 Junior Free Skate.
 
 The exact jump-combination/sequence limits, repeated jump rules, spin requirements, and future-season changes require official rule validation. Do not copy Senior Free Skate requirements into Junior automatically.
 
@@ -135,12 +137,30 @@ The exact seven-element list should be stored as structured rule data and checke
 Current design baseline:
 
 - Duration: **4:00 ± 10 seconds**.
-- Maximum **6 jump elements**, including one Axel-type jump.
-- Maximum **3 spins**.
+- Maximum **6 jump elements** (a solo jump, combination, or sequence each occupies one jump-element slot), including at least one Axel-type jump.
+- Up to **2 jump combinations**, or **1 jump combination without an Euler plus 1 jump sequence**. Only one jump sequence is permitted.
+- Of the two combination/sequence groups, one may contain up to **3 listed jumps** and the other up to **2 listed jumps**. An Euler may be used only once between two listed jumps in the Free Skate.
+- Maximum **3 spins**: one spin combination, one flying spin, and one choreographic spin.
 - Maximum **1 step sequence**.
 - Maximum **1 choreographic sequence**.
 
-The exact spin composition, jump combination/sequence limits, repetition rules, and scoring details must be represented in the season's rule data and validated against the applicable official requirements.
+The 2026–27 jump-element and combination/sequence limits above follow the ISU 2026–27 Singles rules. The detailed repetition constraints and any later-season changes must also be stored in season rule data and revalidated when the official rules change.
+
+### 4.4 Second-half jump bonus — Junior and Senior
+
+For the 2026–27 Junior and Senior singles baseline, apply the ISU second-half factor to jump elements as follows:
+
+- Multiply the **Base Value only** by **1.1**; do not multiply GOE.
+- The second half begins at the midpoint of the prescribed program duration. Ignore the allowed ±10-second duration tolerance when calculating this midpoint.
+- Short Program: only the **last 1 jump element** started in the second half receives the factor.
+- Free Skate: only the **last 3 jump elements** started in the second half receive the factor.
+- A solo jump, jump combination, or jump sequence each counts as one jump element for this limit. For a combination/sequence, apply the factor to the jump element's combined Base Value, not separately as multiple eligible jump elements.
+- For the current program durations, the cutoffs are **1:20** for the 2:40 Short Program, **1:45** for the 3:30 Junior Free Skate, and **2:00** for the 4:00 Senior Free Skate.
+- Determine eligibility from when the jump element starts, not when it lands or finishes. Apply the factor to the element actually scored after execution and rule evaluation, not merely to the planned program entry.
+
+The Novice category uses a separate rule baseline and must not inherit the Junior/Senior 1.1 rule automatically. Its applicable bonus treatment must be verified and represented separately before implementation.
+
+Rule source: [ISU 2026 Sports Rules — Single & Pair Skating and Ice Dance, Rule 353](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-FS---Pair-Sports-Rules-FINAL-20260513-1778685370-9916.pdf); [ISU Technical Panel Handbook, Single Skating 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf).
 
 ## 5. Rule data and validation architecture
 
@@ -155,7 +175,8 @@ The data model should be able to represent:
 - Required element slots and allowed element families/codes.
 - Maximum counts by element type.
 - Jump-element count, Axel requirement, and jump difficulty restrictions.
-- Combination and sequence limits, including jumps per combination/sequence.
+- Combination and sequence limits, including the maximum number of groups, permitted combination/sequence mix, jumps per group, and Euler restrictions.
+- Second-half bonus factor, prescribed-time midpoint, eligible jump-element count, and whether the rule applies to the category/segment.
 - Jump repetition rules.
 - Spin count, spin-type requirements, and level limits.
 - Step-sequence and choreographic-sequence limits.
@@ -194,18 +215,23 @@ The program validator must return structured rule violations or warnings rather 
 12. Program validation and automatic generation use the selected category and season.
 13. Competition flow does not start a Short Program for Novice.
 14. Detailed rule values are traceable to the official season source used to validate them.
+15. Junior and Senior Free Skate generation and validation enforce six jump-element slots and the 2026–27 limit of up to two combinations, or one combination without an Euler plus one sequence.
+16. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
+17. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
 
 ## 7. Open questions and validation required
 
 Do not silently treat these as settled:
 
 - Final source-verified Novice jump-combination, repetition, spin-revolution, and flying-entry rules.
-- Final source-verified Junior Free Skate combination/sequence and repetition rules.
+- Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 4.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
 - Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 4.2 is an extrapolation only.
 - Complete Senior Short Program required-element list and any season-specific changes.
 - Complete Senior/Junior/Novice spin requirements and technical-level constraints.
 - Exact scoring treatment for invalid elements and rule violations.
+- Novice second-half bonus applicability and any separate novice bonus-point system.
+- Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
 - How the category recommendation algorithm measures readiness.
 - Whether later game versions should add other disciplines or categories. Initial scope remains women's singles only.
 
