@@ -60,6 +60,7 @@ class WebGame:
         self.recruit: Skater | None = None
         self.quick: Skater | None = None  # skater of a quick competition (not saved)
         self.quick_category: str | None = None
+        self.quick_category: str | None = None
         self.comp: Competition | None = None
         self.event_id: str | None = None
         self.segment: str | None = None
@@ -95,15 +96,19 @@ class WebGame:
         age = self.rng.randint(low, high) if age is None else max(low, min(high, int(age)))
         self.recruit = generate_skater(age, self.rng, catalog=self.catalog, rules=self.rules,
                                        calendar=self.calendar, names=self.names)
-        return self.skater_view(self.recruit)
+        view = self.skater_view(self.recruit)
+        view["category_options"] = category_view(self.recruit.age)
+        return view
 
-    def take_recruit(self, mode: str = "career") -> dict:
+    def take_recruit(self, mode: str = "career", category: str | None = None) -> dict:
         """mode 'career': start a career with her; 'quick': one competition."""
         if mode == "career":
-            self.career = new_career(self.recruit, self.rules, self.rng)
+            self.career = new_career(self.recruit, self.rules, self.rng, category)
             self.quick = None
+            self.quick_category = None
             return self.week()
         self.quick = self.recruit
+        self.quick_category = validate_category_choice(category or recommended_category(self.quick.age), self.quick.age)
         return {"events": [{"id": e.id, "name": e.name, "level": e.level} for e in self.events.values()]}
 
     # ------------------------------------------------------------ views
@@ -111,6 +116,10 @@ class WebGame:
     @property
     def skater(self) -> Skater:
         return self.quick if self.quick is not None else self.career.skater
+
+    @property
+    def current_category(self) -> str:
+        return self.quick_category if self.quick is not None else self.career.category
 
     def skater_view(self, s: Skater | None = None) -> dict:
         s = s or self.skater
@@ -121,6 +130,7 @@ class WebGame:
             "condition_mod": condition_modifier(s.condition, self.rules),
             "strengths": s.strengths, "weaknesses": s.weaknesses, "traits": s.traits,
             "programs": {seg: p.elements for seg, p in s.programs.items()},
+            "category": self.current_category if (s is self.quick or (self.career and s is self.career.skater)) else None,
         }
 
     def week(self, news: list[str] | None = None, report: str = "") -> dict:
@@ -129,7 +139,10 @@ class WebGame:
         nxt = c.next_competition(self.calendar)
         t = self.rules.training
         return {
-            "season": c.season, "week": c.week, "weeks": self.calendar["season_weeks"],
+            "season": c.season, "season_label": season_id(c.season_start_year), "week": c.week, "weeks": self.calendar["season_weeks"],
+            "category": c.category, "category_locked": c.category_locked,
+            "category_options": category_view(c.skater.age, c.season_start_year)["eligible"],
+            "segments": list(segments_for_category(c.category)),
             "off_season": c.is_off_season(self.calendar),
             "skater": self.skater_view(c.skater),
             "competition": self.events[event_id].name if event_id else None,
@@ -138,6 +151,13 @@ class WebGame:
             "rest_gain": t["energy"]["rest"], "run_through_gain": t["run_through_familiarity"],
             "news": news or [], "report": report,
         }
+
+    def set_category(self, category: str) -> dict:
+        """Choose an eligible category at the start of a season."""
+        if self.quick is not None or self.career is None:
+            raise ValueError("Category selection is only available in career mode.")
+        self.career.choose_category(category)
+        return self.week()
 
     def elements(self, kind: str) -> list[dict]:
         """Every element of a kind with her training, status and limit (for pickers)."""
@@ -216,7 +236,10 @@ class WebGame:
     def program_check(self) -> list[str]:
         """Rule problems and unlearned elements in both programs (before skating)."""
         issues = []
+        active_segments = segments_for_category(self.current_category)
         for segment, p in self.skater.programs.items():
+            if segment not in active_segments:
+                continue
             issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in validate_program(p, self.catalog, self.rules)]
             issues += [f"{SEGMENT_NAMES[segment]}: {x}" for x in program_warnings(p, self.skater, self.catalog, self.rules)]
         return issues
@@ -256,6 +279,12 @@ class WebGame:
         self.event_id = event_id
         event = self.events[event_id]
         self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng)
+        if self.current_category == "novice":
+            for entry in self.comp.entries:
+                if not entry.is_player:
+                    entry.free = round((entry.short or 0) + (entry.free or 0), 2)
+                    entry.short = None
+            return self._start_segment("free")
         return self._start_segment("short")
 
     def _start_segment(self, segment: str) -> dict:
@@ -263,7 +292,7 @@ class WebGame:
         self.steps = self.comp.skate_steps(segment)
         self.last = None
         view = self._advance(lambda: next(self.steps))
-        view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name,
+        view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name, "category": self.current_category,
                                  "condition": self.skater.condition,
                                  "condition_mod": condition_modifier(self.skater.condition, self.rules)}
         return view
@@ -287,7 +316,7 @@ class WebGame:
         return self._advance(lambda: self.steps.send(response))
 
     def next_segment(self) -> dict:
-        if self.segment == "short":
+        if self.segment == "short" and self.current_category != "novice":
             return self._start_segment("free")
         return self._finish_competition()
 
@@ -363,7 +392,7 @@ class WebGame:
         return Attempt(outcome, typed.speed_ratio, f"{typed.note}; {slip}" if slip else typed.note)
 
     def _segment_done(self, result) -> dict:
-        return {"type": "segment_done", "segment": result.segment, "name": SEGMENT_NAMES[result.segment],
+        return {"type": "segment_done", "segment": result.segment, "name": SEGMENT_NAMES[result.segment], "category": self.current_category,
                 "elements": [{"number": e.number, "executed": e.executed, "info": e.info, "base": e.base_value,
                               "goe": e.goe, "goe_value": e.goe_value, "score": e.score} for e in result.elements],
                 "components": result.components, "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
