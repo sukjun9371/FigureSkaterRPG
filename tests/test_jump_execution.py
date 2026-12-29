@@ -20,7 +20,7 @@ def test_pop_is_a_lower_jump_without_a_rotation_call():
     catalog = load_catalog()
     skater = load_skater()
     skater.consistency["3Lz"] = 0
-    result = resolve_jump_execution("3Lz", "3Lz", Outcome.CLEAN, skater, catalog, random.Random(1))
+    result = resolve_jump_execution("3Lz", "3Lz", Outcome.CLEAN, skater, catalog, random.Random(31))
     assert result.popped
     assert result.performed == "2Lz"
     assert result.rotation_call is None
