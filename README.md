@@ -119,15 +119,11 @@ Energy doesn't change training gains for now. All of these numbers are provision
 
 ### Building programs
 
-Edit the short or free program from the week menu: replace, add, remove or move elements,
-and build jump combinations of 2-3 jumps. Each element shows her training % and status.
-Programs must follow the layout rules (number of jumps, spins, steps, an Axel in the short):
-
-| | Short program | Free skate |
-|---|---|---|
-| Spins | a flying spin (FCSp or FSSp), a layback (LSp), a change-foot combination (CCoSp) | three different spins: a combination (CCoSp or FCCoSp), a flying spin or flying entry (FCSp, FSSp or FCCoSp), a single-position spin |
-| Combinations | one, of two jumps | up to three; only one may have three jumps |
-Each change costs 5 familiarity; a run-through week brings it back.
+Edit programs from the week menu: replace, add, remove or move elements, and build
+jump combinations. Each element shows her training % and status. The program editor
+shows the selected category's season rule baseline, validates the category-specific
+structural requirements, and flags any details that still require official-rule
+verification. Each change costs 5 familiarity; a run-through week brings it back.
 
 ### Competition categories and execution
 
