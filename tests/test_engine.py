@@ -255,7 +255,7 @@ def test_tag_on_only_after_a_clean_solo_jump():
 
     executor = Deciding([Outcome.SHAKY, Outcome.SHAKY], [SKIP])
     first, later = skate(["3Lz+3T", "3F"], executor)
-    assert later.executed == "3F" and len(executor.offered) == 1
+    assert later.executed == "3Fq" and len(executor.offered) == 1
 
 
 def test_a_fall_also_leaves_the_jump_owed():
