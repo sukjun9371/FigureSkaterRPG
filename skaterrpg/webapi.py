@@ -400,7 +400,7 @@ class WebGame:
     def _segment_done(self, result) -> dict:
         return {"type": "segment_done", "segment": result.segment, "name": SEGMENT_NAMES[result.segment], "category": self.current_category,
                 "elements": [{"number": e.number, "executed": e.executed, "info": e.info, "base": e.base_value,
-                              "goe": e.goe, "goe_value": e.goe_value, "score": e.score} for e in result.elements],
+                              "goe": e.goe, "goe_value": e.goe_value, "score": e.score, "execution": e.execution} for e in result.elements],
                 "components": result.components, "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
                 "deductions": result.deductions, "total": result.total, "standings": self._standings(result.segment),
                 "last": self.last}
