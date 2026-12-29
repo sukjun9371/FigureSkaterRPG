@@ -27,7 +27,7 @@ from .models import Rules, Skater
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 3
+SAVE_VERSION = 4
 
 # Potentials of the three preset skaters that version-1 saves could hold. The
 # presets are gone from the game, but their saves still upgrade with them.
@@ -142,6 +142,9 @@ def migrate_save(data: dict) -> dict:
         version = 2
     if version < 3:
         _v2_to_v3(data)
+        version = 3
+    if version < 4:
+        _v3_to_v4(data)
     data["version"] = SAVE_VERSION
     return data
 
@@ -168,6 +171,11 @@ def _v2_to_v3(data: dict) -> None:
     if data["category"] not in eligible_categories(age):
         data["category"] = recommended_category(age)
 
+
+
+def _v3_to_v4(data: dict) -> None:
+    """Add the AI-only decision-quality attribute to older skater saves."""
+    data["skater"].setdefault("competitive_judgment", 50)
 
 def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:
     chosen = validate_category_choice(category or recommended_category(skater.age), skater.age)
