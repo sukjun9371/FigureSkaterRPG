@@ -79,6 +79,9 @@ class Career:
     # -- progress
 
     def record(self, event_id: str, place: int, field_size: int, total: float) -> None:
+        # Competition experience improves decision quality with diminishing returns.
+        if self.skater.competitive_judgment < 90:
+            self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
         self.history.append(
             {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total}
         )
