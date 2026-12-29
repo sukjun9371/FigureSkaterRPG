@@ -83,7 +83,7 @@ def resolve_jump_execution(
     effective = effective_jump_mastery(skater, attempted_code, condition_modifier, pressure)
     lower = lower_rotation(attempted_code, catalog)
 
-    pop_chance = 0.002 + 0.16 * (1.0 - effective / 100.0) ** 2
+    pop_chance = 0.0002 + 0.12 * (1.0 - effective / 100.0) ** 3
     popped = bool(lower and rng.random() < pop_chance)
     rotation_call = None
 
@@ -95,7 +95,7 @@ def resolve_jump_execution(
             rotation_call = "<<" if lower and rng.random() < double_call_chance else "<"
         elif signal is Outcome.CLEAN:
             # Even a well-mastered jump is not mechanically guaranteed perfect.
-            q_chance = 0.001 + 0.012 * (1.0 - effective / 100.0)
+            q_chance = 0.00001 + 0.0005 * (1.0 - effective / 100.0)
             if rng.random() < q_chance:
                 rotation_call = "q"
         else:  # a fall is independent of the rotation call
