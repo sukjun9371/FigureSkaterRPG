@@ -281,9 +281,9 @@ The following are intentionally unresolved:
 3. Separate intentional Plan B difficulty reduction from technical downgrade calls and pop outcomes.
 4. Implement and test the rotation-call and fall scoring paths using the selected simplified rule data.
 5. Implement the Junior/Senior second-half Base Value factor from section 6.1, including timer-position tracking and category-specific midpoint tests.
-5. Refactor Plan B option generation to represent physical feasibility only; move legality evaluation to the executed-program rule evaluator.
-6. Implement the mastery-driven outcome distribution, starting with provisional configurable values and simulation tests.
-7. Add Competitive Judgment to AI decision selection only; keep execution probability calculation independent.
-8. Run automated tests and multi-season / multi-event simulations, then tune provisional values.
+6. Refactor Plan B option generation to represent physical feasibility only; move legality evaluation to the executed-program rule evaluator.
+7. Implement the mastery-driven outcome distribution, starting with provisional configurable values and simulation tests.
+8. Add Competitive Judgment to AI decision selection only; keep execution probability calculation independent.
+9. Run automated tests and multi-season / multi-event simulations, then tune provisional values.
 
 Do not combine all steps into one rewrite. Keep each stage independently testable and playable.
