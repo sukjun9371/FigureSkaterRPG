@@ -369,15 +369,6 @@ function programScreen(segment, back) {
       (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
       (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</div>' : ""}
-      ${p.rule_spec.max_jump_elements !== undefined ? `Jump elements: max ${p.rule_spec.max_jump_elements}<br>` : ""}
-      ${p.rule_spec.requires_axel ? "Axel-type jump required<br>" : ""}
-      ${p.rule_spec.max_jump_rotations !== undefined ? `Maximum rotations: ${p.rule_spec.max_jump_rotations}<br>` : ""}
-      ${p.rule_spec.solo_jump ? `Prescribed solo jump: ${p.rule_spec.solo_jump}<br>` : ""}
-      ${p.rule_spec.flying_spin ? `Prescribed flying spin: ${p.rule_spec.flying_spin}<br>` : ""}
-      ${p.rule_spec.spin_count !== undefined ? `Spins required: ${p.rule_spec.spin_count}<br>` : ""}
-      ${p.rule_spec.max_spins !== undefined ? `Maximum spins: ${p.rule_spec.max_spins}<br>` : ""}
-      </p><p class="small muted">${esc(p.rule_spec.validation_status || "")}</p>
-      ${p.rule_spec.unverified && p.rule_spec.unverified.length ? `<p class="small muted">Still to verify: ${esc(p.rule_spec.unverified.join(", ").replaceAll("_", " "))}</p>` : ""}</div>` : ""}
     <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through week brings it back.</p>
     ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
     ${p.warnings.length ? `<div class="banner">${p.warnings.map(esc).join("<br>")}</div>` : ""}
