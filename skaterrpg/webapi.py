@@ -40,7 +40,7 @@ from .minigame import (
     outcome_label,
 )
 from .models import ElementType, Outcome, Skater
-from .programs import program_warnings, validate_program
+from .programs import build_programs, program_warnings, validate_program
 from .recruitment import generate_skater
 from .scoresheet import SEGMENT_NAMES
 from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
@@ -97,19 +97,37 @@ class WebGame:
                                        calendar=self.calendar, names=self.names)
         view = self.skater_view(self.recruit)
         view["category_options"] = category_view(self.recruit.age)
+        view["programs_by_category"] = {
+            c["id"]: {seg: p.elements for seg, p in self._programs_for(self.recruit, c["id"], view["category_options"]["season"]).items()}
+            for c in view["category_options"]["eligible"]}
         return view
+
+    def _programs_for(self, skater: Skater, category: str, season: str) -> dict:
+        """Fresh programs for a category, built from what she can do now.
+
+        Rebuilt rather than trimmed from last season's, so moving up from
+        Novice brings back triples, the step sequence and the choreo sequence.
+        Familiarity and choreography carry over from her current programs.
+        """
+        fresh = adapt_programs_for_category(build_programs(skater, self.catalog, self.rules), skater,
+                                            self.catalog, category, season)
+        for seg, program in fresh.items():
+            old = skater.programs.get(seg)
+            if old is not None:
+                program.familiarity, program.choreo_quality = old.familiarity, old.choreo_quality
+        return fresh
 
     def take_recruit(self, mode: str = "career", category: str | None = None) -> dict:
         """mode 'career': start a career with her; 'quick': one competition."""
         if mode == "career":
             self.career = new_career(self.recruit, self.rules, self.rng, category)
-            self.career.skater.programs = adapt_programs_for_category(self.career.skater.programs, self.career.skater, self.catalog, self.career.category, season_id(self.career.season_start_year))
+            self.career.skater.programs = self._programs_for(self.career.skater, self.career.category, season_id(self.career.season_start_year))
             self.quick = None
             self.quick_category = None
             return self.week()
         self.quick = self.recruit
         self.quick_category = validate_category_choice(category or recommended_category(self.quick.age), self.quick.age)
-        self.quick.programs = adapt_programs_for_category(self.quick.programs, self.quick, self.catalog, self.quick_category, "2026-27")
+        self.quick.programs = self._programs_for(self.quick, self.quick_category, "2026-27")
         return {"category": self.quick_category, "events": [{"id": e.id, "name": e.name, "level": e.level} for e in self.events.values()]}
 
     # ------------------------------------------------------------ views
@@ -130,6 +148,7 @@ class WebGame:
             "composure": s.composure, "energy": s.energy, "condition": s.condition,
             "condition_mod": condition_modifier(s.condition, self.rules),
             "strengths": s.strengths, "weaknesses": s.weaknesses, "traits": s.traits,
+            "competitive_judgment": s.competitive_judgment,
             "programs": {seg: p.elements for seg, p in s.programs.items()},
             "category": self.current_category if (s is self.quick or (self.career and s is self.career.skater)) else None,
         }
@@ -158,7 +177,7 @@ class WebGame:
         if self.quick is not None or self.career is None:
             raise ValueError("Category selection is only available in career mode.")
         self.career.choose_category(category)
-        self.career.skater.programs = adapt_programs_for_category(self.career.skater.programs, self.career.skater, self.catalog, self.career.category, season_id(self.career.season_start_year))
+        self.career.skater.programs = self._programs_for(self.career.skater, self.career.category, season_id(self.career.season_start_year))
         return self.week()
 
     def elements(self, kind: str) -> list[dict]:

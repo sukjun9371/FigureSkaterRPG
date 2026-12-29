@@ -173,9 +173,11 @@ function showRecruit(mode, age) {
   const s = api("roll_recruit", age);
   let selectedCategory = s.category_options.recommended;
   const choices = s.category_options.eligible;
+  // The card previews the programs she would skate in the chosen category.
+  const card = () => skaterCard({ ...s, programs: s.programs_by_category[selectedCategory] }, true, selectedCategory);
   render(`
     <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
-    ${skaterCard(s, true, selectedCategory)}
+    <div id="recruit-card">${card()}</div>
     <div class="card">
       <h3>Choose competition category · ${esc(s.category_options.season)}</h3>
       <p class="small muted">Eligibility is based on age on July 1. Your choice is locked for the season.</p>
@@ -193,6 +195,7 @@ function showRecruit(mode, age) {
   onAll("#category-choices .chip", el => {
     selectedCategory = el.dataset.category;
     main.querySelectorAll("#category-choices .chip").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
+    document.getElementById("recruit-card").innerHTML = card();
   });
   on("take", () => {
     const r = api("take_recruit", mode, selectedCategory);
@@ -750,9 +753,10 @@ const Competition = {
 
   standings(rows, after) {
     const top = rows.filter((r, i) => i < 8 || r.you);
+    const sp = rows.some(r => r.short !== null && r.short !== undefined);  // Novice: free skate only
     return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
-      <tr><th class="l">Pl</th><th class="l">Skater</th><th>SP</th>${after === "short" ? "" : "<th>FS</th><th>Total</th>"}</tr>
-      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td><td>${(r.short || 0).toFixed(2)}</td>${after === "short" ? "" : `<td>${(r.free || 0).toFixed(2)}</td><td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+      <tr><th class="l">Pl</th><th class="l">Skater</th>${sp ? "<th>SP</th>" : ""}${after === "short" ? "" : `${sp ? "<th>FS</th>" : ""}<th>Total</th>`}</tr>
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
     </table></div>`;
   },
 

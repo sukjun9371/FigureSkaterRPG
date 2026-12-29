@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
+# Same as rules.json capability.learned: below this an element is not in her repertoire yet.
+LEARNED = 50
+
 CATEGORIES = ("novice", "junior", "senior")
 CATEGORY_LABELS = {"novice": "Novice", "junior": "Junior", "senior": "Senior"}
 DEFAULT_SEASON_START_YEAR = 2026
@@ -226,10 +229,8 @@ def adapt_programs_for_category(programs: dict, skater, catalog: dict, category:
         free.elements = [_reduce_jump_parts(code, catalog) for code in free.elements]
         spin_indexes = [i for i, entry in enumerate(free.elements) if kind(entry) is ElementType.SPIN]
         if len(spin_indexes) == 2:
-            combo = next((_best_code(catalog, skater, family, ElementType.SPIN) for family in ("CCoSp", "FCCoSp")
-                          if _best_code(catalog, skater, family, ElementType.SPIN)), None)
-            one_position = next((_best_code(catalog, skater, family, ElementType.SPIN) for family in ("LSp", "CSp", "SSp")
-                                 if _best_code(catalog, skater, family, ElementType.SPIN)), None)
+            combo = _first_best(catalog, skater, COMBINATION_SPIN_FAMILIES)
+            one_position = _first_best(catalog, skater, ONE_POSITION_SPIN_FAMILIES)
             if combo:
                 free.elements[spin_indexes[0]] = combo
             if one_position:
@@ -242,6 +243,7 @@ def adapt_programs_for_category(programs: dict, skater, catalog: dict, category:
 
     if value == "junior":
         short = adapted["short"]
+        short = type(short)(short.segment, list(short.elements), short.choreo_quality, short.familiarity)
         rules = get_segment_rules(value, season, "short") or {}
         prescribed = rules.get("solo_jump")
         if prescribed:
@@ -253,30 +255,59 @@ def adapt_programs_for_category(programs: dict, skater, catalog: dict, category:
             replacement = _best_code(catalog, skater, prescribed, ElementType.JUMP)
             if solo_indexes and replacement:
                 short.elements[solo_indexes[-1]] = replacement
-        flying = rules.get("flying_spin")
-        if flying:
-            spin_indexes = [i for i, entry in enumerate(short.elements) if kind(entry) is ElementType.SPIN]
-            replacement = _best_code(catalog, skater, flying, ElementType.SPIN)
-            if spin_indexes and replacement:
-                short.elements[spin_indexes[0]] = replacement
-        alternatives = rules.get("one_position_spin_alternatives", [])
-        if alternatives:
-            spin_indexes = [i for i, entry in enumerate(short.elements) if kind(entry) is ElementType.SPIN]
-            if len(spin_indexes) >= 2:
-                replacement = next((_best_code(catalog, skater, family, ElementType.SPIN) for family in alternatives
-                                    if _best_code(catalog, skater, family, ElementType.SPIN)), None)
-                if replacement:
-                    short.elements[spin_indexes[1]] = replacement
+        # The three spins are filled by role: the prescribed flying spin, the
+        # one-position spin, and the change-foot combination spin.
+        spin_indexes = [i for i, entry in enumerate(short.elements) if kind(entry) is ElementType.SPIN]
+        current = [short.elements[i] for i in spin_indexes]
+        family_of = lambda code: catalog[code].family  # noqa: E731
+        combo = next((c for c in current if family_of(c) in COMBINATION_SPIN_FAMILIES), None) \
+            or _first_best(catalog, skater, COMBINATION_SPIN_FAMILIES)
+        flying = _best_code(catalog, skater, rules["flying_spin"], ElementType.SPIN) if rules.get("flying_spin") \
+            else next((c for c in current if family_of(c) in ("FCSp", "FSSp")), None)
+        alternatives = rules.get("one_position_spin_alternatives") or ONE_POSITION_SPIN_FAMILIES
+        one_position = _first_best(catalog, skater, alternatives)
+        wanted = [c for c in (flying, one_position, combo) if c]
+        for i, code in zip(spin_indexes, wanted):
+            short.elements[i] = code
         adapted["short"] = short
     return adapted
 
 
-def _best_code(catalog: dict, skater, family: str, element_type, max_rank: int | None = None) -> str | None:
+COMBINATION_SPIN_FAMILIES = ("CCoSp", "FCCoSp")
+ONE_POSITION_SPIN_FAMILIES = ("LSp", "CSp", "SSp")
+
+
+def _best_code(catalog: dict, skater, family: str, element_type, max_rank: int | None = None,
+               learned: int = LEARNED) -> str | None:
+    """Her best version of a family, the way the program builder chooses.
+
+    Only versions she has learned (or, if none, her best-trained ones) count.
+    Jumps: the most valuable for her (base value x consistency squared), so a
+    79% 3Lz beats a 100% 2Lz. Spins/steps: the highest level she has learned.
+    """
+    from .programs import _level_key, _usable, _value
+
     candidates = [e for e in catalog.values() if e.type is element_type and e.family == family
                   and (max_rank is None or e.rank <= max_rank)]
     if not candidates:
         return None
-    return max(candidates, key=lambda e: (skater.consistency.get(e.code, 0), e.rank)).code
+    usable = _usable(candidates, skater, learned)
+    if not any(skater.consistency.get(e.code, 0) >= learned for e in usable):
+        # Nothing learned yet: the easiest version is the one to start on.
+        return min(usable, key=lambda e: e.rank).code
+    key = (lambda e: _value(e, skater)) if candidates[0].is_jump else (lambda e: _level_key(e, skater))
+    return max(usable, key=key).code
+
+
+def _first_best(catalog: dict, skater, families, learned: int = LEARNED) -> str | None:
+    """Her best spin among several families: a learned one at the highest level."""
+    from .models import ElementType
+    from .programs import _level_key
+
+    codes = [c for c in (_best_code(catalog, skater, f, ElementType.SPIN, learned=learned) for f in families) if c]
+    if not codes:
+        return None
+    return max(codes, key=lambda c: (skater.consistency.get(c, 0) >= learned, _level_key(catalog[c], skater)))
 
 
 def _reduce_jump_parts(code: str, catalog: dict) -> str:
