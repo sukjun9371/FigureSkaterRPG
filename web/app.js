@@ -373,6 +373,7 @@ function programScreen(segment, back) {
       (p.rule_spec.one_position_spin_alternatives && p.rule_spec.one_position_spin_alternatives.length ? 'One-position spin: ' + p.rule_spec.one_position_spin_alternatives.join(' or ') + '<br>' : '') +
       (p.rule_spec.spin_count !== undefined ? 'Spins required: ' + p.rule_spec.spin_count + '<br>' : '') +
       (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
+      (p.rule_spec.spin_types && p.rule_spec.spin_types.length ? 'Spin types: ' + p.rule_spec.spin_types.join(', ') + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
       (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</div>' : ""}
     <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through week brings it back.</p>
