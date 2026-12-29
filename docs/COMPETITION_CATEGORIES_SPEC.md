@@ -196,6 +196,9 @@ The program validator must return structured rule violations or warnings rather 
 
 - Automatic program generation must use the skater's selected category and season.
 - It must not build Senior-style programs for every age group.
+- For the Junior Short Program, the generated program must contain the exact season-prescribed solo-jump family as a **solo jump** (not merely somewhere inside a combination), the exact season-prescribed flying-spin family, one permitted one-position spin, and a change-foot combination spin. The seven required element slots must be retained.
+- If the skater has not learned the prescribed family, generation may choose the best available code within that required family, but it must not substitute a different family to make the program appear valid. If no catalog element can satisfy the requirement, expose a clear unmet requirement.
+- Revalidate the active program against category and season after loading a save or changing season. Do not silently treat a stale prior-season Junior Short Program as compliant; preserve valid player edits and report any remaining mismatch.
 - It should build a valid layout when possible, based on the category's requirements and the skater's current capability.
 - Technical readiness does not alter the rulebook. If the skater cannot meet a requirement, the generator/editor should expose the unmet requirement rather than silently changing the category rules.
 
@@ -213,11 +216,14 @@ The program validator must return structured rule violations or warnings rather 
 10. The six Junior prescribed jump/flying-spin pairings can be represented without code changes.
 11. The one-position spin's season-specific alternatives are represented separately.
 12. Program validation and automatic generation use the selected category and season.
-13. Competition flow does not start a Short Program for Novice.
-14. Detailed rule values are traceable to the official season source used to validate them.
-15. Junior and Senior Free Skate generation and validation enforce six jump-element slots and the 2026–27 limit of up to two combinations, or one combination without an Euler plus one sequence.
-16. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
-17. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
+13. Junior Short Program generation uses the exact season-specific solo jump and flying spin families, plus a permitted one-position spin and a change-foot combination spin.
+14. The prescribed solo jump is a solo element, not only a jump included in a combination.
+15. Existing saves are revalidated against the active category/season and stale Junior requirements are surfaced rather than silently accepted.
+16. Competition flow does not start a Short Program for Novice.
+17. Detailed rule values are traceable to the official season source used to validate them.
+18. Junior and Senior Free Skate generation and validation enforce six jump-element slots and the 2026–27 limit of up to two combinations, or one combination without an Euler plus one sequence.
+19. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
+20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
 
 ## 7. Open questions and validation required
 
