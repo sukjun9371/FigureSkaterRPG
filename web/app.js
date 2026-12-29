@@ -195,14 +195,15 @@ function showRecruit(mode, age) {
   });
   on("take", () => {
     const r = api("take_recruit", mode, selectedCategory);
-    if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events);
+    if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events, r.category);
   });
 }
 
-function eventScreen(events) {
+function eventScreen(events, category) {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Start</button><h3>Quick competition</h3></div>
     <h2>Which competition?</h2>
+    <p class="small muted">${esc(title(category))} category · ${category === "novice" ? "Free Skate only" : "Short Program + Free Skate"}</p>
     <div class="list">${events.map(e => `<button class="item" data-id="${e.id}"><span class="code">${esc(e.level.split(" ")[0])}</span><span>${esc(e.name)}<br><span class="why">${esc(e.level)}</span></span><span></span></button>`).join("")}</div>`);
   on("back", startScreen);
   onAll(".item", el => Competition.start(api("start_competition", el.dataset.id), "quick"));
@@ -450,6 +451,7 @@ const Competition = {
     render(`
       <h3>${esc(s.event)}</h3>
       <h2>${esc(s.name)}</h2>
+      <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
         <p>Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. Steps with a + are chords: both thumbs at once. After a shaky jump in a combination you get Plan B.</p>
