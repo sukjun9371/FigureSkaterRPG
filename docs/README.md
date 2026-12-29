@@ -12,6 +12,7 @@ the two: whatever is merged into `main` is the current truth.
 |---|---|---|
 | [`DESIGN.md`](DESIGN.md) | The whole game: vision, every system as built (with its numbers), history of decisions, known issues, open questions | Both: planning adds ideas and questions, coding updates "as built" |
 | [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md) | The athlete-development design spec. Section 15 = implementation status, section 16 = decisions log (D1-D17) | Planning writes the spec; coding records decisions and status |
+| [`COMPETITION_CATEGORIES_SPEC.md`](COMPETITION_CATEGORIES_SPEC.md) | Novice/Junior/Senior eligibility, season selection, program formats, and category-specific program requirements | Planning writes the spec; coding validates rules and implements them |
 | [`COMPETITION_EXECUTION_SPEC.md`](COMPETITION_EXECUTION_SPEC.md) | Jump execution outcomes, Plan B behavior, scoring/rule-evaluation boundaries, and AI Competitive Judgment | Planning writes the spec; coding audits and implements it |
 | [`../README.md`](../README.md) | How to play and how the code is organised | Coding |
 
@@ -26,7 +27,7 @@ The game itself: **https://sukjun9371.github.io/FigureSkaterRPG/** (phone or com
    new file for a new area.
 3. **Make it buildable.** For each feature, say:
    - what the player does and sees (screens, choices, what happens next),
-   - the rules, with rough numbers if you have them (they become provisional values in
+   - the rules, with rough numbers if you have them (they become provisional in
      the data files, easy to tune later),
    - what is decided and what is still open (keep an "Open questions" list; Claude
      won't treat open questions as decided),
