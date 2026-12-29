@@ -74,7 +74,7 @@ class CareerScreens:
             print(f"  Next competition: {self.events[event_id].name} {when}")
         print("=" * 68)
         if s.energy <= 30:
-            print("  ! She is low on energy: training gains are lower and a bad week is likely. Consider resting.")
+            print("  ! She is low on energy: competition consistency is lower and a bad week is more likely. Consider resting.")
 
     # ------------------------------------------------------------ weeks
 

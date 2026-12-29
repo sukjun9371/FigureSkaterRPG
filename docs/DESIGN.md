@@ -1,6 +1,6 @@
 # Figure Skater RPG: Design and History
 
-*A living design document. Last updated 2026-12-28 (after PR #8, the web version).*
+*A living design document. Last updated 2026-12-29 (after PR #9, documentation refresh).*
 *Repo: github.com/sukjun9371/FigureSkaterRPG*
 
 This document collects the vision, every system built so far (with its numbers), the
@@ -57,7 +57,7 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 
 **Tests:** 139 automated tests (`python -m pytest`), as of PR #8.
 
-**Current design work:** The athlete development plan and every decision since (D1-D17, with an implementation status table) are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). That specification describes planned behavior, not implemented features, and takes precedence over older open-question notes where they conflict.
+**Current design work:** The athlete development plan and every decision since (D1-D17, with an implementation status table) are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). It distinguishes implemented behavior from planned behavior; where decisions supersede older descriptions, the decision log takes precedence.
 
 ---
 
@@ -319,7 +319,7 @@ typed or dice elements, ISU-style score sheet. Typing was line-based (type, then
 
 ## 5. Known issues and things to fix
 
-Open, as of PR #8:
+Open, as of PR #9:
 
 - [ ] **Not built yet from the spec:** D1 (unlock at 100%, cap by the lower jump; the code
       still opens the next rung at 50% and fills lower rungs), D5 (strengths/weaknesses
@@ -409,7 +409,7 @@ The code is organised so most balance changes are data edits:
 
 ## 8. New design decisions: athlete development and competition
 
-The design discussion on 2026-12-28 established a new direction for athlete development, training, spin construction, competition experience, and pressure. These are design decisions only; they have not yet been implemented.
+The design discussion on 2026-12-28 established a new direction for athlete development, training, spin construction, competition experience, and pressure. Implementation is partial: current attributes vs potential, Energy, save migration, recruitment, combination flow, layout rules, and the browser version are in place; the remaining development systems are tracked in the specification's implementation table.
 
 See **[Athlete Development v1 Specification](ATHLETE_DEVELOPMENT_SPEC.md)** for the full specification, explicit boundaries, implementation guidance, and unresolved questions.
 

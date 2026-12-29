@@ -1,7 +1,7 @@
 # Athlete Development v1 — Design Specification
 
-*Status: Design agreed in principle; implementation not started.*
-*Last updated: 2026-12-28.*
+*Status: Partially implemented. Step 2 and the listed career/gameplay additions are in the code; steps 3-8 remain planned or in progress as recorded below.*
+*Last updated: 2026-12-29.*
 *Scope: Women's singles skater career, initially one player-controlled skater.*
 
 This document records the decisions made during the athlete-development design discussion. It is intended as an implementation brief. It deliberately separates agreed behavior from numerical values and details that remain open.
@@ -119,7 +119,7 @@ Training a specific element has two distinct outcomes.
 4. Other position/variation proficiencies do not automatically improve.
 5. General Spinning ability can still influence execution of other spins.
 
-Both primary and secondary gains are subject to diminishing returns, potential, age, and available Energy. Low Energy reduces training effectiveness. Exact gains and Energy costs are not yet specified.
+Both primary and secondary gains are intended to be subject to diminishing returns, potential, age, and training eligibility. **Energy does not modify training gains for now** (D7); low Energy instead affects competition consistency and the chance of a bad weekly condition. Exact gains and Energy costs remain provisional.
 
 Fitness training develops Stamina. Run-throughs improve familiarity with one selected program. Rest restores Energy.
 
@@ -382,7 +382,7 @@ Today's spin model (fixed codes with levels such as `FCSp4`, `CCoSp4`) keeps wor
 
 Refines section 2.4.
 
-1. **Energy replaces fatigue everywhere it is used today, in the same direction:** low Energy reduces training gains, lowers effective consistency in competition, and makes a bad condition of the week more likely (time limits follow effective consistency).
+1. **Energy replaces fatigue everywhere it is used today:** low Energy lowers effective consistency in competition and makes a bad condition of the week more likely (time limits follow effective consistency). The initial design also proposed lower training gains, but this was explicitly deferred by D7; Energy does not change training gains for now.
 2. **Stamina affects programs only:** it sustains execution quality and consistency as a program goes on (especially the second half of the free skate). It no longer changes how much Energy training or competing costs. Energy costs and recovery are the same for every skater (values provisional).
 3. **Old saves:** Energy = 100 - fatigue.
 4. **Later, not v1:** a stronger in-program Stamina effect can make fitness weeks more valuable, without linking Stamina to Energy.
