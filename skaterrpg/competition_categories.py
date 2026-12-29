@@ -404,7 +404,7 @@ def validate_executed_program(executed_elements: list, catalog: dict, category: 
         elif first.type is ElementType.SPIN:
             spin_families.append(first.family)
 
-    segment_name = getattr(executed_elements[0], "segment", None) or "free"
+    segment_name = segment
     if segment_name not in segments_for_category(value):
         return [f"{CATEGORY_LABELS[value]} does not contest the {segment_name} segment."]
 
