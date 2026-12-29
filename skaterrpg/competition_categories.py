@@ -368,7 +368,7 @@ def validate_category_program(program, catalog: dict, category: str, season: str
 
 
 
-def validate_executed_program(executed_elements: list, catalog: dict, category: str, season: str) -> list[str]:
+def validate_executed_program(executed_elements: list, catalog: dict, category: str, season: str, segment: str) -> list[str]:
     """Evaluate the elements actually performed after a segment is complete.
 
     This is deliberately post-performance and advisory: it never rewrites the
