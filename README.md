@@ -39,8 +39,7 @@ generates her: a potential for each attribute (around 70 on average), strengths 
 weaknesses, composure, and the age she started skating (mostly around 6). Then it
 **plays out her childhood with the real training rules**, so what she can do fits her
 age and talent: at 9 she typically has her singles and is starting doubles and spins;
-by 15-16 most skaters have most triples. Finally she gets a legal short and free
-program built from what she can do. Don't like her? Roll another one.
+by 15-16 most skaters have most triples. Finally she gets starter programs built from what she can do. You then choose an age-eligible competition category, and the program layout is adapted to that category. Don't like her? Roll another one.
 
 As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the
