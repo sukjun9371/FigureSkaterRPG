@@ -25,7 +25,7 @@ The initial athlete model covers female skaters only. Do not add men's or pairs-
 
 ### 2.1 Core attributes
 
-Use these eight core attributes: 
+Use these eight core attributes:
 
 | Attribute | Meaning |
 |---|---|
@@ -36,6 +36,7 @@ Use these eight core attributes:
 | Musicality | Rhythm, timing, phrasing, interpretation of the music, and connection between movement and music |
 | Artistry | Expression, presentation, performance quality, and the overall artistic impression |
 | Stamina | Ability to sustain physical and technical performance through a program |
+| Mentality | Focus, confidence, discipline, adaptability, resilience after mistakes, and sustained concentration |
 
 Each skater has an independent current value and an independent potential value for every core attribute. Do not force the eight potential values to add up to a fixed total. Distinct profiles, including skaters with several exceptionally high potentials, are valid.
 
@@ -354,7 +355,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Step (section 14) | Status |
 |---|---|
 | 1. Inspect code, report discrepancies | Done 2026-12-28; resolved as decisions D1-D6 below |
-| 2. Current attributes vs potential, Energy, save migration | Done 2026-12-28. Each attribute has current + potential; fitness grows stamina toward potential with diminishing returns; Energy replaces fatigue everywhere (D4); saves carry a version and v1 saves upgrade (energy = 100 - fatigue, potential from the starting skater, never below current). All new numbers are labelled PROVISIONAL in the data files |
+| 2. Current attributes vs potential, Energy, save migration | Existing implementation done 2026-12-28 for the attributes/resources then in scope. The expanded eight-attribute model in D18 is a design decision, not yet implemented: add Mentality and Musicality and migrate/rename Skating as Skating Skills with explicit defaults for existing saves. Energy replaces fatigue everywhere (D4); v1 saves upgrade (energy = 100 - fatigue, potential from the starting skater, never below current). |
 | 3. Targeted jump training (with D1, D5) | Next. Training speeds tuned (D7, D8) against the pacing target (D9); still to build: D1 unlock/cap rules, secondary attribute gains, D5 affinities |
 | Random skaters (D10-D12) | Done 2026-12-28: generator, childhood simulation, automatic programs; preset skaters removed |
 | Combination flow, Plan B, tag-on, wording (D13-D16) | Done 2026-12-28 |
@@ -492,6 +493,17 @@ After a shaky or under-rotated jump with more jumps to come (including before th
 On screen, the two-mistake outcome is called UNDER-ROTATED only for jumps; for spins and steps it is LOST LEVEL (the element really drops a level).
 
 
+### D17. Layout rules for spins and combinations (2026-12-28)
+
+Found in playtesting: generated programs had an FCCoSp in the short program and two three-jump combinations in the free skate. The rule checker didn't check either. Added (simplified senior women, in `rules.json` "program_rules"):
+
+- **Short program spins:** exactly one flying spin (FCSp or FSSp), one layback spin (LSp) and one change-foot combination spin (CCoSp).
+- **Free skate spins:** three different spins, filling: a combination spin (CCoSp or FCCoSp), a flying spin or spin with a flying entry (FCSp, FSSp or FCCoSp), and a single-position spin.
+- **Combinations:** at most two jumps in the short program; in the free skate at most three, and only one three-jump combination.
+
+The program builder for generated skaters follows these rules (checked over 210 generated skaters, ages 6-19) and also avoids the same jumps twice in reordered combinations. Not yet checked (possible later rules): an Axel in the free skate, and the short program's solo-jump requirements.
+
+
 ### D18. Explicit skating, musicality, and mentality attributes (2026-12-29)
 
 The core athlete model expands from six to **eight attributes**. The existing broad Skating attribute is renamed/redefined as Skating Skills; Musicality and Mentality are added as independent core attributes. Do not retain a separate broad Skating attribute alongside Skating Skills.
@@ -506,14 +518,3 @@ The core athlete model expands from six to **eight attributes**. The existing br
 8. Attribute current values and potentials apply independently to all eight core attributes. Save migration must preserve the existing Skating value as the initial Skating Skills value and initialize new Musicality and Mentality values/potentials through explicit backward-compatible defaults; do not silently randomize or discard existing skater ability.
 
 Exact formulas, starting distributions, training gains, and secondary interactions remain provisional and require simulation.
-
-### D17. Layout rules for spins and combinations (2026-12-28)
-
-Found in playtesting: generated programs had an FCCoSp in the short program and two three-jump combinations in the free skate. The rule checker didn't check either. Added (simplified senior women, in `rules.json` "program_rules"):
-
-- **Short program spins:** exactly one flying spin (FCSp or FSSp), one layback spin (LSp) and one change-foot combination spin (CCoSp).
-- **Free skate spins:** three different spins, filling: a combination spin (CCoSp or FCCoSp), a flying spin or spin with a flying entry (FCSp, FSSp or FCCoSp), and a single-position spin.
-- **Combinations:** at most two jumps in the short program; in the free skate at most three, and only one three-jump combination.
-
-The program builder for generated skaters follows these rules (checked over 210 generated skaters, ages 6-19) and also avoids the same jumps twice in reordered combinations. Not yet checked (possible later rules): an Axel in the free skate, and the short program's solo-jump requirements.
-
