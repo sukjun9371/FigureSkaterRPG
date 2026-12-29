@@ -109,7 +109,7 @@ def test_fall_on_first_jump_ends_the_combination():
 
 def test_fall_on_second_jump_keeps_the_first():
     element = skate_one("3Lz+3T", Scripted(Outcome.CLEAN, Outcome.FALL))
-    assert element.executed == "3Lzq+3T"
+    assert element.executed == "3Lz+3T"
     assert element.execution[1]["fell"] is True
     assert element.base_value == 5.90 + 3.36
 
@@ -244,7 +244,7 @@ def test_plan_b_skip_then_tag_on_later():
 def test_no_choice_after_a_clean_landing_and_go_is_the_default():
     executor = Scripted(Outcome.SHAKY, Outcome.CLEAN)  # no decide(): default = go for it
     element = skate(["3Lz+3T"], executor)[0]
-    assert element.executed == "3Lz+3T"
+    assert element.executed == "3Lzq+3T"
     clean_first = Deciding([Outcome.CLEAN, Outcome.CLEAN])
     skate(["3Lz+3T"], clean_first)
     assert clean_first.offered == []
