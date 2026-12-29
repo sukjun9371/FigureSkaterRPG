@@ -132,11 +132,11 @@ Keep these values distinct in the data model:
 
 Do not use raw TES/PCS totals as a substitute for series placement points or national selection decisions.
 
-## 4. Program requirements — design baseline
+## 5. Program requirements — design baseline
 
 The game should use a simplified ISU-inspired rule model. The following values are the current design baseline from the planning discussion, not a claim that every detail has been fully source-verified for every season. Before implementation, validate the complete rule tables against the official ISU communications/rules applicable to the selected season and encode season-dependent requirements as data.
 
-### 4.1 Novice — Free Skate only
+### 5.1 Novice — Free Skate only
 
 Current draft baseline for the game's Novice category (based on ISU Intermediate Novice women's singles):
 
@@ -153,7 +153,7 @@ Current draft baseline for the game's Novice category (based on ISU Intermediate
 
 The exact spin revolution requirements, flying-entry constraints, sequence definition, jump-family repetition details, and any season-specific exceptions remain to be verified before implementation.
 
-### 4.2 Junior — Short Program and Free Skate
+### 5.2 Junior — Short Program and Free Skate
 
 #### Junior Short Program
 
@@ -192,7 +192,7 @@ Current 2026–27 baseline:
 
 The 2026–27 jump-combination/sequence limits above are part of the active Junior baseline. Repetition details, spin requirements, and future-season changes still require official rule validation. Do not copy other Senior requirements into Junior automatically.
 
-### 4.3 Senior — Short Program and Free Skate
+### 5.3 Senior — Short Program and Free Skate
 
 #### Senior Short Program
 
@@ -217,7 +217,7 @@ Current design baseline:
 
 The 2026–27 jump-element and combination/sequence limits above follow the ISU 2026–27 Singles rules. The detailed repetition constraints and any later-season changes must also be stored in season rule data and revalidated when the official rules change.
 
-### 4.4 Second-half jump bonus — Junior and Senior
+### 5.4 Second-half jump bonus — Junior and Senior
 
 For the 2026–27 Junior and Senior singles baseline, apply the ISU second-half factor to jump elements as follows:
 
@@ -233,7 +233,7 @@ The Novice category uses a separate rule baseline and must not inherit the Junio
 
 Rule source: [ISU 2026 Sports Rules — Single & Pair Skating and Ice Dance, Rule 353](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-FS---Pair-Sports-Rules-FINAL-20260513-1778685370-9916.pdf); [ISU Technical Panel Handbook, Single Skating 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf).
 
-## 5. Rule data and validation architecture
+## 6. Rule data and validation architecture
 
 Requirements must be data-driven and keyed by at least:
 
@@ -255,7 +255,7 @@ The data model should be able to represent:
 
 The program validator must return structured rule violations or warnings rather than relying only on free-form text. Program editor validation and post-performance rule evaluation should use the same underlying rule definitions, while evaluating the appropriate record (planned program versus executed program).
 
-### 5.1 Competition flow
+### 6.1 Competition flow
 
 - The event controller reads the skater's selected category for the current season.
 - Novice starts with Free Skate and ends after it.
@@ -263,7 +263,7 @@ The program validator must return structured rule violations or warnings rather 
 - Score sheets and standings must identify the category and segment.
 - Do not create a Short Program result or request for Novice.
 
-### 5.2 Program generation
+### 6.2 Program generation
 
 - Automatic program generation must use the skater's selected category and season.
 - It must not build Senior-style programs for every age group.
@@ -273,7 +273,7 @@ The program validator must return structured rule violations or warnings rather 
 - It should build a valid layout when possible, based on the category's requirements and the skater's current capability.
 - Technical readiness does not alter the rulebook. If the skater cannot meet a requirement, the generator/editor should expose the unmet requirement rather than silently changing the category rules.
 
-## 6. Acceptance criteria
+## 7. Acceptance criteria
 
 1. The game exposes exactly three initial competition categories: Novice, Junior, Senior.
 2. Eligibility uses age on July 1 preceding the season.
@@ -304,14 +304,14 @@ The program validator must return structured rule violations or warnings rather 
 26. World Championships and World Junior Championships require national federation selection and respect country/season entry quotas.
 27. Competition scores, Grand Prix invitation qualification points, Grand Prix series points, and national selection status are stored and evaluated separately.
 
-## 7. Open questions and validation required
+## 8. Open questions and validation required
 
 Do not silently treat these as settled:
 
 - Final source-verified Novice jump-combination, repetition, spin-revolution, and flying-entry rules.
 - Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 4.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
-- Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 4.2 is an extrapolation only.
+- Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 5.2 is an extrapolation only.
 - Complete Senior Short Program required-element list and any season-specific changes.
 - Complete Senior/Junior/Novice spin requirements and technical-level constraints.
 - Exact scoring treatment for invalid elements and rule violations.
@@ -324,7 +324,7 @@ Do not silently treat these as settled:
 - How the category recommendation algorithm measures readiness.
 - Whether later game versions should add other disciplines or categories. Initial scope remains women's singles only.
 
-## 8. Recommended implementation sequence
+## 9. Recommended implementation sequence
 
 1. Define the season competition calendar and data-driven event eligibility/entry pathways.
 2. Implement Grand Prix invitation qualification points, hybrid threshold-plus-ranking allocation, and the two-assignment cap.
