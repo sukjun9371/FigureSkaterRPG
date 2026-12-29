@@ -11,17 +11,19 @@ the two: whatever is merged into `main` is the current truth.
 | File | What it is | Who updates it |
 |---|---|---|
 | [`DESIGN.md`](DESIGN.md) | The whole game: vision, every system as built (with its numbers), history of decisions, known issues, open questions | Both: planning adds ideas and questions, coding updates "as built" |
-| [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md) | The current design spec. Section 15 = implementation status, section 16 = decisions log (D1-D17) | Planning writes the spec; coding records decisions and status |
+| [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md) | The athlete-development design spec. Section 15 = implementation status, section 16 = decisions log (D1-D17) | Planning writes the spec; coding records decisions and status |
+| [`COMPETITION_EXECUTION_SPEC.md`](COMPETITION_EXECUTION_SPEC.md) | Jump execution outcomes, Plan B behavior, scoring/rule-evaluation boundaries, and AI Competitive Judgment | Planning writes the spec; coding audits and implements it |
 | [`../README.md`](../README.md) | How to play and how the code is organised | Coding |
 
 The game itself: **https://sukjun9371.github.io/FigureSkaterRPG/** (phone or computer).
 
 ## How a planning session hands over to coding
 
-1. **Read first:** `DESIGN.md` sections 2 (where we are), 5 (known issues) and 6 (open
-   questions), and the spec's sections 15-16 (status and decisions).
-2. **Write the plan as Markdown in `docs/`:** either extend the spec, or add a new file
-   for a new area (for example `CLUB_SPEC.md`, `COMPETITION_SPEC.md`).
+1. **Read first:** `DESIGN.md` sections 2 (where we are), 5 (known
+   issues) and 6 (open questions), and the relevant spec's implementation status,
+   decisions, and open questions.
+2. **Write the plan as Markdown in `docs/`:** either extend an existing spec, or add a
+   new file for a new area.
 3. **Make it buildable.** For each feature, say:
    - what the player does and sees (screens, choices, what happens next),
    - the rules, with rough numbers if you have them (they become provisional values in
@@ -34,7 +36,7 @@ The game itself: **https://sukjun9371.github.io/FigureSkaterRPG/** (phone or com
 
 ## What Claude does with a plan
 
-- Checks it against the code first and reports conflicts or gaps, then goes through
+- Checks it against the code first and reports discrepancies or gaps, then goes through
   them with you one by one. Each answer is recorded as a new D-number in the decisions log.
 - Builds it in small steps on a branch, with tests, marking new numbers PROVISIONAL.
 - Plays it (terminal and browser) before handing over, updates `DESIGN.md` and the
