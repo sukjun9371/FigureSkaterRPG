@@ -132,6 +132,7 @@ class ExecutedElement:
     goe: int
     goe_value: float
     score: float
+    execution: list[dict] = field(default_factory=list)  # per-jump execution detail for jump elements
 
 
 @dataclass
