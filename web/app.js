@@ -348,13 +348,14 @@ function calendarScreen() {
 // ------------------------------------------------------------------ program editor
 
 function programScreen(segment, back) {
-  const p = api("program", segment);
+  let p = api("program", segment);
+  if (!p.available_segments.includes(segment)) { segment = p.available_segments[0]; p = api("program", segment); }
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Programs</h3></div>
     <div class="chips">
-      <button class="chip" data-seg="short" aria-pressed="${segment === "short"}">Short program</button>
-      <button class="chip" data-seg="free" aria-pressed="${segment === "free"}">Free skating</button>
+      ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>
+    <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
     <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through week brings it back.</p>
     ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
     ${p.warnings.length ? `<div class="banner">${p.warnings.map(esc).join("<br>")}</div>` : ""}
