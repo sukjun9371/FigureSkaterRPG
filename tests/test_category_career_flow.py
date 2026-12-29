@@ -65,3 +65,42 @@ def test_junior_competition_starts_with_short_program():
     view = game.start_competition(event)
     assert view["segment_start"]["segment"] == "short"
     assert view["segment_start"]["category"] == "junior"
+
+
+
+def test_novice_program_is_rebuilt_to_novice_limits():
+    game = WebGame(seed=12)
+    game.roll_recruit(14)
+    game.take_recruit("career", "novice")
+    program = game.career.skater.programs["free"]
+    from skaterrpg.engine import parse_element
+    from skaterrpg.models import ElementType
+    jumps = [code for code in program.elements if parse_element(code, game.catalog)[0].type is ElementType.JUMP]
+    spins = [code for code in program.elements if parse_element(code, game.catalog)[0].type is ElementType.SPIN]
+    assert len(jumps) <= 5
+    assert len(spins) == 2
+    assert all(len(code.split("+")) <= 2 for code in jumps)
+    assert sum("+" in code for code in jumps) <= 2
+    assert all(part[0] in "12" for code in jumps for part in code.split("+"))
+    assert any(game.catalog[part].family == "A" for code in jumps for part in code.split("+"))
+
+
+def test_junior_program_uses_season_specific_short_program_elements():
+    game = WebGame(seed=13)
+    game.roll_recruit(14)
+    game.take_recruit("career", "junior")
+    short = game.career.skater.programs["short"]
+    from skaterrpg.engine import parse_element
+    from skaterrpg.models import ElementType
+    jump_families = [
+        game.catalog[part].family
+        for code in short.elements
+        if parse_element(code, game.catalog)[0].type is ElementType.JUMP
+        for part in code.split("+")
+    ]
+    spin_families = [
+        game.catalog[code].family for code in short.elements
+        if parse_element(code, game.catalog)[0].type is ElementType.SPIN
+    ]
+    assert "Lz" in jump_families
+    assert "FCSp" in spin_families
