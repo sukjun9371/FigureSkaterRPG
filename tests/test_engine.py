@@ -61,8 +61,10 @@ def test_all_falls_short_program():
     assert result.deductions == {"Falls (7)": 15.0}  # 1+1+2+2+3+3+3
     assert all(e.goe == -5 for e in result.elements)
     combo = result.elements[2]
-    assert combo.executed == "3Lz<"  # fell on the 3Lz, so the 3T never happened
-    assert combo.base_value == 4.72
+    assert combo.executed == "3Lz"  # fall is recorded separately from the rotation call
+    assert combo.execution[0]["fell"] is True
+    assert combo.execution[0]["rotation_call"] is None
+    assert combo.base_value == 5.90
     spin = result.elements[3]
     assert spin.executed == "FCSp3"  # a fall on a spin costs a level
     assert result.total == round(result.tes + result.pcs - 15.0, 2)
@@ -98,22 +100,24 @@ def test_fall_on_first_jump_ends_the_combination():
     executor = Scripted(Outcome.FALL)
     element = skate_one("3Lz+3T", executor)
     assert len(executor.tasks) == 1  # the 3T is never attempted
-    assert element.executed == "3Lz<"
-    assert element.info == "< F"
-    assert element.base_value == 4.72
+    assert element.executed == "3Lz"
+    assert element.info == "F"
+    assert element.execution[0]["fell"] is True
+    assert element.base_value == 5.90
     assert element.goe == -5
 
 
 def test_fall_on_second_jump_keeps_the_first():
     element = skate_one("3Lz+3T", Scripted(Outcome.CLEAN, Outcome.FALL))
-    assert element.executed == "3Lz+3T<"
+    assert element.executed == "3Lzq+3T"
+    assert element.execution[1]["fell"] is True
     assert element.base_value == 5.90 + 3.36
 
 
 def test_each_jump_keeps_its_own_mark():
     element = skate_one("3Lz+3T", Scripted(Outcome.UNDER_ROTATED, Outcome.CLEAN))
-    assert element.executed == "3Lz<+3T"
-    assert element.info == "<"
+    assert element.execution[0]["rotation_call"] in ("<", "<<")
+    assert element.execution[1]["rotation_call"] is None
     assert element.outcome is Outcome.UNDER_ROTATED  # GOE follows the worst jump
     assert -4 <= element.goe <= -2
 
@@ -222,7 +226,7 @@ def test_plan_b_double_it():
     executor = Deciding([Outcome.SHAKY, Outcome.CLEAN], [DOUBLE])
     element = skate(["3Lz+3T"], executor)[0]
     assert executor.offered == [["go", "double", "skip"]]
-    assert element.executed == "3Lz+2T"
+    assert element.executed == "3Lzq+2T"
     assert element.base_value == 5.90 + 1.30
     assert executor.tasks[1].code == "2T"
 
@@ -232,7 +236,7 @@ def test_plan_b_skip_then_tag_on_later():
 
     executor = Deciding([Outcome.SHAKY, Outcome.CLEAN, Outcome.CLEAN], [SKIP, ADD])
     first, later = skate(["3Lz+3T", "3F"], executor)
-    assert first.executed == "3Lz"
+    assert first.executed == "3Lzq"
     assert later.planned == "3F" and later.executed == "3F+3T"  # made up
     assert executor.offered[1][0] == "add"
 
@@ -259,7 +263,8 @@ def test_a_fall_also_leaves_the_jump_owed():
 
     executor = Deciding([Outcome.FALL, Outcome.CLEAN, Outcome.CLEAN], [ADD])
     first, later = skate(["3Lz+3T", "3F"], executor)
-    assert first.executed == "3Lz<" and later.executed == "3F+3T"
+    assert first.executed == "3Lz" and first.execution[0]["fell"] is True
+    assert later.executed == "3F+3T"
 
 
 def test_tag_on_must_keep_the_program_legal():
@@ -293,7 +298,7 @@ def test_every_missed_combination_can_be_made_up():  # D15: one make-up per miss
     C, S = Outcome.CLEAN, Outcome.SHAKY
     executor = Deciding([S, S, C, C, C, C, C], [SKIP, SKIP, ADD, ADD])
     first, second, solo1, solo2, solo3 = skate(["3F+2Lo", "3Lz+3T", "3S", "2A", "3Lo"], executor)
-    assert (first.executed, second.executed) == ("3F", "3Lz")
+    assert (first.executed, second.executed) == ("3Fq", "3Lzq")
     assert solo1.executed == "3S+3T"  # the most valuable missed jump first
     assert solo2.executed == "2A+2Lo"  # then the other one
     assert solo3.executed == "3Lo"  # nothing left to make up
