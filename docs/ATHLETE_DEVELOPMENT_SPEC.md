@@ -1,7 +1,7 @@
 # Athlete Development v1 — Design Specification
 
 *Status: Partially implemented. Step 2 and the listed career/gameplay additions are in the code; steps 3-8 remain planned or in progress as recorded below.*
-*Last updated: 2026-12-28.*
+*Last updated: 2026-12-29.*
 *Scope: Women's singles skater career, initially one player-controlled skater.*
 
 This document records the decisions made during the athlete-development design discussion. It is intended as an implementation brief. It deliberately separates agreed behavior from numerical values and details that remain open.
