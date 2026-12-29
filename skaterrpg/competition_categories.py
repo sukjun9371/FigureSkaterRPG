@@ -261,6 +261,7 @@ def validate_category_program(program, catalog: dict, category: str, season: str
     jump_parts = []
     combinations = 0
     spin_families = []
+    solo_jump_families = []
     for entry in program.elements:
         parts = entry.split("+")
         first = catalog[parts[0]]
@@ -269,6 +270,8 @@ def validate_category_program(program, catalog: dict, category: str, season: str
             if len(parts) > 1:
                 combinations += 1
             jump_parts.extend(parts)
+            if len(parts) == 1:
+                solo_jump_families.append(first.family)
             if value == "novice" and len(parts) > 2:
                 return [f"{entry}: Novice combinations may contain at most two jumps."]
         elif first.type is ElementType.SPIN:
@@ -293,11 +296,13 @@ def validate_category_program(program, catalog: dict, category: str, season: str
             issues.append("Junior Short Program requires 7 elements.")
         rules = get_segment_rules(value, season, "short") or {}
         required_jump = rules.get("solo_jump")
-        if required_jump and not any(catalog[c].family == required_jump for c in jump_parts if "+" not in c):
+        if required_jump and required_jump not in solo_jump_families:
             issues.append(f"Junior Short Program requires a solo {required_jump} jump.")
         flying = rules.get("flying_spin")
         if flying and flying not in spin_families:
             issues.append(f"Junior Short Program requires a {flying} flying spin.")
+        if not any(f in ("CCoSp", "FCCoSp") for f in spin_families):
+            issues.append("Junior Short Program requires a change-foot combination spin.")
         alternatives = rules.get("one_position_spin_alternatives", [])
         if alternatives and not any(f in alternatives for f in spin_families):
             issues.append("Junior Short Program is missing its required one-position spin.")
