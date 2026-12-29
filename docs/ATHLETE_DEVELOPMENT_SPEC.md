@@ -518,3 +518,27 @@ The core athlete model expands from six to **eight attributes**. The existing br
 8. Attribute current values and potentials apply independently to all eight core attributes. Save migration must preserve the existing Skating value as the initial Skating Skills value and initialize new Musicality and Mentality values/potentials through explicit backward-compatible defaults; do not silently randomize or discard existing skater ability.
 
 Exact formulas, starting distributions, training gains, and secondary interactions remain provisional and require simulation.
+
+### D19. Future: program-specific quality and PCS model (2026-12-29)
+
+**Status: Future TODO only. Design direction agreed; not implemented and not numerically specified.**
+
+PCS should reflect both the skater's underlying capabilities and how effectively those capabilities are expressed through a particular program. Do not calculate PCS as a direct conversion of athlete attributes into points.
+
+Keep three concepts distinct:
+1. **Athlete capability:** the skater's eight core attributes, Composure, and relevant learned skills/proficiencies.
+2. **Program quality and fit:** the quality of the program's choreography, music selection, transitions, structure, and how well these choices suit the skater.
+3. **Program execution:** how well the skater actually delivers the program, including familiarity, consistency, condition, stamina over time, and competitive delivery.
+
+The five PCS performance dimensions should be evaluated separately, using relevant athlete capabilities together with program design and execution:
+- Skating Skills
+- Transitions
+- Performance
+- Composition
+- Interpretation of Music
+
+Program quality should eventually be a separate development system from permanent athlete attributes and element proficiencies. Programs may be developed, improved, replaced, and reused. Program run-throughs/practice should improve program familiarity and performance consistency, without necessarily increasing the skater's underlying attributes.
+
+This creates a future gameplay distinction between **training the athlete** and **preparing a competition program**. A skater's attributes alone should not guarantee a high PCS result: choreography and music must provide opportunities to demonstrate those capabilities, and execution must realize the program's potential.
+
+Do not implement a dedicated program-building phase, seasonal workflow, program-quality attributes, scoring weights, or numerical formulas yet. Those details remain future design work.
