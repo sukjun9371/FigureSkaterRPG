@@ -37,13 +37,15 @@ def goe_value(goe: int, reference_base_value: float, goe_step: float = 0.10) -> 
     return round2(reference_base_value * goe * goe_step)
 
 
-def element_score(base_values: list[float], goe: int, goe_step: float = 0.10) -> tuple[float, float, float]:
+def element_score(base_values: list[float], goe: int, goe_step: float = 0.10,
+                  factor: float = 1.0) -> tuple[float, float, float]:
     """Score one element (a single element or a jump combination).
 
     Returns (total base value, GOE value, element score). In a combination the
-    GOE is taken from the highest-value jump, as in the real system.
+    GOE is taken from the highest-value jump, as in the real system. `factor`
+    (the second-half bonus) multiplies the element's base value, never its GOE.
     """
-    total_bv = round2(sum(base_values))
+    total_bv = round2(round2(sum(base_values)) * factor)
     gv = goe_value(goe, max(base_values), goe_step)
     return total_bv, gv, round2(total_bv + gv)
 

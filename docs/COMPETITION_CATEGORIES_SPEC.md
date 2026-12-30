@@ -1,6 +1,6 @@
 # Competition Categories and Program Rules Specification
 
-*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, are now explicit design baselines for the next scoring/rule implementation pass.*
+*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, and the Junior Short Program layout are implemented (2026-12-30). The competition calendar and qualification in section 4 are not built yet.*
 *Last updated: 2026-12-29.*
 *Scope: Women's singles; Novice, Junior, and Senior categories.*
 
@@ -283,6 +283,16 @@ The Novice category uses a separate rule baseline and must not inherit the Junio
 
 Rule source: [ISU 2026 Sports Rules — Single & Pair Skating and Ice Dance, Rule 353](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-FS---Pair-Sports-Rules-FINAL-20260513-1778685370-9916.pdf); [ISU Technical Panel Handbook, Single Skating 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf).
 
+### 5.5 As built (2026-12-30)
+
+- Checked against the ISU Technical Panel Handbook, Single Skating 2026–27: six jump elements, the combination and sequence limits, the Junior solo Lutz, flying camel, and layback or sit spin.
+- A group counts as a **sequence** when a later jump is an Axel (`3F+2A`). Eulers are not in the element catalog, so none can occur.
+- **Free Skate repetition** (same handbook): no jump more than twice, at most two different triples or quads repeated, and one type of jump at most three times. The 80% base value for a repeated jump outside a combination is not built.
+- **Junior Short Program:** 3 jump elements (solo Axel, solo prescribed jump, one two-jump combination without that solo jump), 3 spins, and 1 step sequence. The combination spin must be CCoSp, with no flying entry (D17).
+- **Not enforced:** the handbook also sets minimum rotations (double Axel; double or triple Lutz). A single Axel or single Lutz is accepted for now so young Juniors have a usable program.
+- **Later seasons:** any season without its own table uses the latest earlier one and is labelled as carried over.
+- The choreographic spin is not in the element catalog, so the third Free Skate spin is still a normal spin.
+
 ## 6. Rule data and validation architecture
 
 Requirements must be data-driven and keyed by at least:
@@ -372,7 +382,6 @@ Do not silently treat these as settled:
 - Complete Senior/Junior/Novice spin requirements and technical-level constraints.
 - Exact scoring treatment for invalid elements and rule violations.
 - Novice second-half bonus applicability and any separate novice bonus-point system.
-- Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
 - Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, and field size.
 - Senior Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.

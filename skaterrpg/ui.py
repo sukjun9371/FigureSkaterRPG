@@ -9,6 +9,7 @@ import random
 
 from .capability import LEARNED, LEARNING, LOCKED, MASTERED, NEW, ceiling, ladder, status, training
 from .competition import Competition
+from .competition_categories import CATEGORY_LABELS, eligible_categories
 from .condition import condition_modifier
 from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
@@ -45,6 +46,16 @@ def confirm(prompt: str) -> bool:
 
 def pause() -> None:
     input("\nPress Enter to continue...")
+
+
+def choose_category(skater: Skater) -> str:
+    """One of the categories she is old enough for; no question if there is only one."""
+    options = eligible_categories(skater.age)
+    if len(options) == 1:
+        print(f"\nAt {skater.age} she competes in {CATEGORY_LABELS[options[0]]}.")
+        return options[0]
+    print(f"\nAt {skater.age} she can choose her category for the season:")
+    return options[choose("Category", [CATEGORY_LABELS[c] for c in options])]
 
 
 # ---------------------------------------------------------------- skater
@@ -177,12 +188,14 @@ def run_competition(
     executor,
     names: dict[str, list[str]],
     rng: random.Random,
+    category: str = "senior",
+    season: str = "2026-27",
 ) -> tuple[int, int, float]:
-    """Skate both programs. Returns (place, field size, total)."""
-    print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level})\n{'=' * 68}")
+    """Skate the category's programs. Returns (place, field size, total)."""
+    print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
-    competition = Competition(event, skater, catalog, rules, executor, names, rng)
-    for segment in ("short", "free"):
+    competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season)
+    for segment in competition.segments:
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
         result = competition.skate(segment)
         print("\n" + format_segment(result, event.name))

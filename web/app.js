@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "program_clock.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -259,6 +259,7 @@ function weekScreen(w) {
       <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No more competitions this season."}</p>
     </div>
     ${w.low_energy ? `<div class="banner warn">She is low on energy: a bad week is likely and she'll skate worse. Consider resting.</div>` : ""}
+    ${w.rule_problems.length ? `<div class="banner warn">Her programs don't match this season's rules yet. See Programs.</div>` : ""}
     <div class="stack">${actions}</div>
     <div class="grid2">
       <button class="btn" id="programs">Programs</button>
@@ -353,6 +354,8 @@ function calendarScreen() {
 
 // ------------------------------------------------------------------ program editor
 
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
 function programScreen(segment, back) {
   let p = api("program", segment);
   if (!p.available_segments.includes(segment)) { segment = p.available_segments[0]; p = api("program", segment); }
@@ -370,6 +373,8 @@ function programScreen(segment, back) {
       (p.rule_spec.max_combinations !== undefined ? 'Combinations/sequences: max ' + p.rule_spec.max_combinations + '<br>' : '') +
       (p.rule_spec.max_jumps_per_combination !== undefined ? 'Jumps per combination: max ' + p.rule_spec.max_jumps_per_combination + '<br>' : '') +
       (p.rule_spec.max_step_sequences !== undefined ? 'Step sequences: max ' + p.rule_spec.max_step_sequences + '<br>' : '') +
+      (p.rule_spec.max_three_jump_combinations !== undefined ? 'With three jumps: max ' + p.rule_spec.max_three_jump_combinations + '<br>' : '') +
+      (p.rule_spec.second_half_bonus ? 'Second half (from ' + clock(p.rule_spec.duration_seconds / 2) + '): base value ×' + p.rule_spec.second_half_bonus.factor + ' for the last ' + (p.rule_spec.second_half_bonus.jump_elements === 1 ? 'jump element' : p.rule_spec.second_half_bonus.jump_elements + ' jump elements') + '<br>' : '') +
       (p.rule_spec.max_choreographic_sequences !== undefined ? 'Choreographic sequences: max ' + p.rule_spec.max_choreographic_sequences + '<br>' : '') +
       (p.rule_spec.solo_jump ? 'Prescribed solo jump: ' + p.rule_spec.solo_jump + '<br>' : '') +
       (p.rule_spec.flying_spin ? 'Prescribed flying spin: ' + p.rule_spec.flying_spin + '<br>' : '') +
@@ -385,7 +390,7 @@ function programScreen(segment, back) {
     <div class="list">${p.elements.map((e, i) => `
       <div class="item" style="cursor:default">
         <span class="code">${i + 1}. </span>
-        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span></span>
+        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.start === null ? "" : clock(e.start) + " · "}${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}</span>
         <span class="row">
           <button class="link" data-act="up" data-i="${i}" aria-label="Move up">↑</button>
           <button class="link" data-act="down" data-i="${i}" aria-label="Move down">↓</button>
@@ -514,7 +519,7 @@ const Competition = {
           <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
         <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
         <div class="parts" id="parts"></div>
-        <div class="feedback" id="feedback">${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
+        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second half: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
         <div class="overlay" id="overlay" hidden></div>
       </section>
       <div class="thumbs"><span>Left thumb</span><span>Right thumb</span></div>
@@ -729,11 +734,11 @@ const Competition = {
   // -- after a segment
   sheet(v) {
     const rows = v.elements.map(e => {
-      const details = (e.execution || []).map(x => {
+      const details = (e.execution || []).filter(x => x.rotation_call || x.popped || x.fell || x.intended !== x.performed).map(x => {
         const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
         return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
       }).join(" / ");
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
@@ -743,7 +748,7 @@ const Competition = {
       ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Post-performance rule review</b><br>${v.rule_violations.map(esc).join("<br>")}<p class="small">These findings do not alter the score already earned.</p></div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
-        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table></div>
+        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus: base value ×1.1, GOE unchanged</p>` : ""}</div>
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
         <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${deds}</table></div>
       ${this.standings(v.standings, v.segment)}

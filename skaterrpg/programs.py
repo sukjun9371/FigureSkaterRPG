@@ -10,6 +10,22 @@ from .engine import parse_element
 from .models import ElementDef, ElementType, Program, Rules, Skater
 
 
+def jump_repetition_problems(jump_elements: list[list[str]], catalog: dict[str, ElementDef]) -> list[str]:
+    """Free skating repetition rules (ISU Technical Panel Handbook, Single Skating 2026-27).
+
+    No jump more than twice, only two different triples/quads may be repeated,
+    and one type of jump (any number of rotations) at most three times.
+    """
+    codes = Counter(code for element in jump_elements for code in element)
+    types = Counter(catalog[code].family for element in jump_elements for code in element)
+    problems = [f"{code} is used {n} times (max 2)" for code, n in codes.items() if n > 2]
+    repeated = [code for code, n in codes.items() if n > 1 and catalog[code].rank >= 3]
+    if len(repeated) > 2:
+        problems.append(f"only two different triple or quadruple jumps may be repeated, has {', '.join(repeated)}")
+    problems += [f"{family} jumps are used {n} times (max 3, any rotations)" for family, n in types.items() if n > 3]
+    return problems
+
+
 def validate_program(program: Program, catalog: dict[str, ElementDef], rules: Rules) -> list[str]:
     """Return a list of problems; an empty list means the program is legal."""
     spec = rules.program_rules[program.segment]
@@ -174,7 +190,7 @@ def build_programs(skater: Skater, catalog: dict[str, ElementDef], rules: Rules)
     spec = rules.program_rules
     short = [axel.code, "+".join(sp_combo), solo.code] + pick_spins("short") + [step.code]
 
-    # Free: 7 jump elements, at most 3 combinations, each jump at most twice, an Axel included.
+    # Free: jump elements and combinations up to the season limits, an Axel included.
     max_uses, n_jumps, max_combos = spec["free"].get("max_repeats", 2), spec["free"]["jumps"], spec["free"]["max_combos"]
     candidates = [[j.code] for j in jumps] + combos
     candidates.sort(key=value, reverse=True)
@@ -193,7 +209,9 @@ def build_programs(skater: Skater, catalog: dict[str, ElementDef], rules: Rules)
         counts = {c: uses.get(c, 0) for c in codes}
         for c in codes:
             counts[c] += 1
-        return all(n <= max_uses for n in counts.values())
+        if any(n > max_uses for n in counts.values()):
+            return False
+        return not jump_repetition_problems([c for c in chosen] + [codes], catalog)
 
     while len(chosen) < n_jumps:
         pick = next((c for c in candidates if fits(c)), None)

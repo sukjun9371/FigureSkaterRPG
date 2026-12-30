@@ -1,7 +1,6 @@
 """A competition: the player's skater against a generated field.
 
-Opponents are not simulated element by element; each gets a short and a free
-score drawn around the event's typical winning total (see data/events.json).
+Opponents skate the category's programs through the same engine as the player.
 """
 
 from __future__ import annotations
@@ -11,11 +10,10 @@ import random
 from dataclasses import dataclass
 
 from .capability import fill_ladders
-from .competition_categories import adapt_programs_for_category
+from .competition_categories import get_segment_rules, programs_for_category, segments_for_category
 from .engine import Executor, drive, perform_program, skate_program
 from .minigame import AutoExecutor
 from .models import ElementDef, Event, Rules, SegmentResult, Skater
-from .programs import build_programs
 
 SHORT_SHARE = 0.35  # roughly how much of a total comes from the short program
 
@@ -90,12 +88,14 @@ def generate_field(
             for code, value in player.consistency.items()
         }
         fill_ladders(ai, catalog)
-        ai.programs = adapt_programs_for_category(build_programs(ai, catalog, rules), ai, catalog, category, season)
+        ai.programs = programs_for_category(ai, catalog, rules, category, season)
         executor = AutoExecutor(rng)
         short_score = None
         if category != "novice":
-            short_score = perform_program(ai, ai.programs["short"], catalog, rules, executor, rng).total
-        free_score = perform_program(ai, ai.programs["free"], catalog, rules, executor, rng).total
+            short_score = perform_program(ai, ai.programs["short"], catalog, rules, executor, rng,
+                                          segment_rules=get_segment_rules(category, season, "short")).total
+        free_score = perform_program(ai, ai.programs["free"], catalog, rules, executor, rng,
+                                     segment_rules=get_segment_rules(category, season, "free")).total
         entries.append(Entry(name, club, short_score, free_score))
     return entries
 
@@ -114,6 +114,8 @@ class Competition:
         season: str = "2026-27",
     ):
         self.event = event
+        self.category, self.season = category, season
+        self.segments = segments_for_category(category)
         self.skater = skater
         self.catalog = catalog
         self.rules = rules
@@ -130,7 +132,8 @@ class Competition:
     def skate_steps(self, segment: str):
         """Skate a segment step by step (a generator, see engine.skate_program),
         for front ends that answer the engine's requests themselves."""
-        result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng)
+        result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng,
+                                          get_segment_rules(self.category, self.season, segment))
         self.results[segment] = result
         setattr(self.player, segment, result.total)
         return result

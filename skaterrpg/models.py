@@ -75,6 +75,7 @@ class Rules:
     training: dict  # weekly training numbers, see training.py
     recruitment: dict  # random skater generation, see recruitment.py
     program_rules: dict[str, dict]
+    program_timing: dict[str, float]  # seconds per kind of element, see program_clock.py
 
 
 @dataclass
@@ -134,6 +135,8 @@ class ExecutedElement:
     goe_value: float
     score: float
     execution: list[dict] = field(default_factory=list)  # per-jump execution detail for jump elements
+    start: float | None = None  # seconds into the program
+    bonus: bool = False  # base value includes the second-half factor ("x" on the score sheet)
 
 
 @dataclass
