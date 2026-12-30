@@ -1,10 +1,10 @@
 # Club Management — Design Specification
 
-*Status: High-level design agreed; not implemented.*
+*Status: High-level design agreed. Built so far: money (step 1 of section 8), see D28. Where D27 and D28 differ from older text, they take precedence.*
 *Last updated: 2026-12-30.*
 *Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
 
-This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented.
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28) says what is.
 
 ## 1. Goals and principles
 
@@ -294,8 +294,7 @@ Split implementation into small playable PRs. Keep values in data files and mark
 ## 9. Open questions
 
 The high-level direction is agreed, but these details are not finalized:
-- Currency name and exact starting balance.
-- Exact competition entry fees and prize amounts by tier and placement.
+- Currency name. Starting funds, entry fees and prizes have provisional values (D28).
 - Exact seasonal club-reputation formula, weights, rounding, and gain/decay ordering.
 - Whether career milestones or category advancement contribute to club reputation, and by how much.
 - Final recruitment-potential formula, candidate availability thresholds, candidate age distributions, and signing-fee scale.
@@ -351,3 +350,31 @@ Do not treat an open question as a finalized rule.
 ### D26. Multiple-skater support deferred (2026-12-30)
 
 Keep the initial game centered on one player-controlled skater. Multiple-skater roster gameplay is a future TODO. Club-owned systems should be designed with future roster expansion in mind, but roster management is not part of the initial implementation.
+
+### D27. Owner's answers after the code review (2026-12-30)
+
+1. **One skater at a time.** When recruiting is built: her career ends when the player retires her, and the club keeps its money, upgrades and reputation for the next skater.
+2. **No bankruptcy.** The club can always recover. Regional and National championships are free to enter, as is the Club Cup. This replaces "Regional: low" and "Nationals: low to moderate" in section 4.4, and point 1 of the fee relationship in section 4.3 now applies to Regional-level opens.
+3. **The top six are paid everywhere**, also at the Finals, where that is everyone.
+
+### D28. Money, as built (2026-12-30)
+
+All amounts are PROVISIONAL, in `data/club.json`; the rules are in `skaterrpg/club.py`.
+
+1. **The club** is part of the career save (format 9) and separate from the skater: name, funds and a ledger. New clubs and careers from before this version start with $3,000. The dollar sign is a placeholder, one setting.
+2. **Fees:** Club Cup, Regionals, Nationals and the Junior Grand Prix National Qualifier are free. Winter Open $100, Autumn Classic $150, Junior Grand Prix $400, World Juniors $500, Senior Grand Prix $700, Worlds $800.
+3. **When it is paid:** with the result, together with the prize money. Withdrawing costs nothing. She can only start if the club can pay the fee; there is no debt.
+4. **Prizes, first to sixth:**
+
+| Table | Events | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Local | Club Cup, Winter Open | 150 | 100 | 60 | 40 | 30 | 20 |
+| Regional | Regionals, Autumn Classic, Junior Grand Prix National Qualifier | 400 | 250 | 150 | 100 | 60 | 40 |
+| National | Nationals | 1,200 | 800 | 500 | 300 | 200 | 100 |
+| Junior series | Junior Grand Prix and Final | 1,000 | 700 | 500 | 300 | 200 | 100 |
+| Senior series | Senior Grand Prix and Final | 2,000 | 1,400 | 1,000 | 600 | 400 | 200 |
+| World Juniors | World Junior Championships | 2,500 | 1,700 | 1,200 | 700 | 500 | 300 |
+| Worlds | World Championships | 5,000 | 3,500 | 2,500 | 1,500 | 1,000 | 600 |
+
+5. **Measured** over nine simulated careers of 5 seasons that entered every event: a weak player slowly used up most of the starting funds (once she had to skip an event), a middling one ended with $600 to $3,300, and a strong one earned up to $4,000 a season. The amounts need another look once training upgrades give the money a use.
+6. **Not built yet:** training upgrades, choreography, costumes, club reputation, retirement and recruiting.

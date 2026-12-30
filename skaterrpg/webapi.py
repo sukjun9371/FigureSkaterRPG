@@ -30,6 +30,7 @@ import random
 
 from .capability import can_practise, ceiling, ladder, status, training
 from .career import Career, new_career
+from .club import can_enter, club_view, entry_fee, money
 from .competition import Competition
 from .competition_categories import (
     DEFAULT_SEASON_START_YEAR,
@@ -188,6 +189,9 @@ class WebGame:
             "off_season": c.is_off_season(self.calendar),
             "skater": self.skater_view(c.skater),
             "competition": self.events[event_id].name if event_id else None,
+            "funds": money(c.club.funds),
+            "entry_fee": money(entry_fee(event_id)) if event_id and entry_fee(event_id) else "",
+            "can_enter": not event_id or can_enter(c.club, event_id),
             "next": {"name": self.events[nxt[1]].name, "week": nxt[0], "in": nxt[0] - c.week} if nxt else None,
             "low_energy": c.skater.energy <= 30,
             "rule_problems": self._rule_problems() if c.category_locked else [],
@@ -240,7 +244,19 @@ class WebGame:
         c = self.career
         return {"season": self.season, "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
                 "off_season_until": self.calendar["off_season_until"], "events": self.calendar_view(),
-                "competitions": sum(row["entered"] for row in self.calendar_view())}
+                "competitions": sum(row["entered"] for row in self.calendar_view()), **self._funds_view()}
+
+    def _funds_view(self) -> dict:
+        fees = season_plan.planned_fees(self.career, self.calendar, self.events)
+        return {"funds": money(self.career.club.funds), "planned_fees": money(fees), "fees_too_high": fees > self.career.club.funds}
+
+    def club(self) -> dict:
+        """The club's money: funds, and income and expenses by season."""
+        c = self.career
+        view = club_view(c.club)
+        for s in view["seasons"]:
+            s["label"] = season_id(c.season_start_year - c.season + s["season"])
+        return {**view, **self._funds_view()}
 
     def plan_set(self, event_id: str, wanted: bool) -> dict:
         """Enter (or aim for) an event, or take it out of the plan."""
@@ -388,6 +404,8 @@ class WebGame:
     def start_competition(self, event_id: str | None = None) -> dict:
         if self.quick is None:
             event_id = self.career.competition_this_week(self.calendar)
+            if not can_enter(self.career.club, event_id):
+                raise ValueError("The club can't pay the entry fee.")
         else:
             roll_condition(self.quick, self.rules, self.rng)
         self.event_id = event_id

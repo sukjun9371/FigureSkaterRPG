@@ -235,3 +235,5 @@ details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .medals { display: flex; gap: 20px; font-weight: 700; margin-bottom: 6px; }
 .medals > span { display: inline-flex; gap: 6px; align-items: center; }
 .item.result { grid-template-columns: 34px 1fr auto; cursor: default; }
+.item.money { grid-template-columns: 1fr auto; cursor: default; }
+.gain { color: var(--good); }

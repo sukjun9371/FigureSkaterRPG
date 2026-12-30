@@ -6,6 +6,7 @@ import csv
 import json
 from dataclasses import asdict
 from functools import lru_cache
+from functools import lru_cache
 from pathlib import Path
 
 from .models import ElementDef, ElementType, Event, Program, Rules, Skater
@@ -68,6 +69,12 @@ def load_week_events(path: Path | None = None) -> dict:
 
 def load_milestones(path: Path | None = None) -> list[dict]:
     return _read_json(path or DATA_DIR / "milestones.json")["milestones"]
+
+
+@lru_cache(maxsize=1)
+def load_club_rules() -> dict:
+    """Shared, so don't change it."""
+    return _read_json(DATA_DIR / "club.json")
 
 
 def skater_from_dict(data: dict) -> Skater:

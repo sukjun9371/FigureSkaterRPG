@@ -28,6 +28,7 @@ from __future__ import annotations
 import random
 
 from .career import ENTERED, Career
+from .club import entry_fee, money, prizes
 from .models import Event
 
 DIRECT = ("open", "regional", "jgp_qualifier")  # she can simply register
@@ -294,6 +295,16 @@ def _final_places(career: Career, series: str, final_entry: str, calendar: dict,
 # ---------------------------------------------------------------- for the screens
 
 
+def _money_text(event_id: str) -> str:
+    fee, table = entry_fee(event_id), prizes(event_id)
+    return (f"Entry {money(fee)}" if fee else "Free entry") + (f", prizes {money(table[0])} to {money(table[-1])}" if table else "")
+
+
+def planned_fees(career: Career, calendar: dict, events: dict[str, Event]) -> int:
+    """Entry fees still to come for everything she has entered or is aiming for."""
+    return sum(r["fee"] for r in season_view(career, calendar, events) if r["chosen"] and not r["past"])
+
+
 def season_view(career: Career, calendar: dict, events: dict[str, Event]) -> list[dict]:
     """One row per event of her category, for the plan and calendar screens."""
     results = {h["event"]: h for h in career.season_results()}
@@ -305,6 +316,7 @@ def season_view(career: Career, calendar: dict, events: dict[str, Event]) -> lis
             "state": state, "state_text": STATE_TEXT.get(state, ""), "entered": state in ENTERED,
             "chosen": state in ENTERED + ("planned",), "can_change": can_change(career, week, event),
             "past": week < career.week, "now": week == career.week,
+            "fee": entry_fee(event.id), "money": _money_text(event.id),
             "place": r["place"] if r else None, "of": r["of"] if r else None, "total": r["total"] if r else None,
         })
     return rows

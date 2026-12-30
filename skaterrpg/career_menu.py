@@ -11,6 +11,7 @@ import random
 from . import season_plan
 from .capability import can_practise
 from .career import Career, save_career
+from .club import can_enter, club_view, entry_fee, money
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
                                      season_id, segments_for_category)
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
@@ -99,7 +100,7 @@ class CareerScreens:
         phase = "Off-season" if c.is_off_season(self.calendar) else "Season"
         print("\n" + "=" * 68)
         print(f"  SEASON {c.season}  -  WEEK {c.week} of {self.calendar['season_weeks']}   {phase}   {CATEGORY_LABELS[c.category]}")
-        print(f"  {s.name}   Energy {s.energy}   Stamina {s.stat('stamina')}   Condition {s.condition}")
+        print(f"  {s.name}   Energy {s.energy}   Stamina {s.stat('stamina')}   Condition {s.condition}   Club {money(c.club.funds)}")
         nxt = c.next_competition(self.calendar)
         if nxt:
             week, event_id = nxt
@@ -124,6 +125,7 @@ class CareerScreens:
             "Season plan and results",
             "Rivals",
             "Career record",
+            "Club money",
             "Save and quit",
         ]
         done, total = len(self.career.sessions), t["sessions_per_week"]
@@ -149,6 +151,8 @@ class CareerScreens:
             self.show_rivals()
         elif pick == 8:
             self.show_record()
+        elif pick == 9:
+            self.show_club()
         else:
             return None
         return False
@@ -156,8 +160,9 @@ class CareerScreens:
     def competition_week(self, event_id: str) -> bool | None:
         event = self.events[event_id]
         print(f"COMPETITION WEEK: {event.name}. No training this week.")
+        fee = entry_fee(event_id)
         pick = choose("Choice", [
-            f"Compete at the {event.name}",
+            f"Compete at the {event.name} ({'entry fee ' + money(fee) if fee else 'free entry'})",
             "Withdraw (she rests instead)",
             "Edit programs",
             "View capabilities",
@@ -166,6 +171,10 @@ class CareerScreens:
             "Save and quit",
         ])
         if pick == 0:
+            if not can_enter(self.career.club, event_id):
+                print(f"\nThe club has {money(self.career.club.funds)} and can't pay the entry fee of {money(fee)}.")
+                pause()
+                return False
             if not self.programs_ready():
                 return False
             executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
@@ -253,7 +262,8 @@ class CareerScreens:
                     line += r["state_text"] or "-"
                 print(line + ("   <- this week" if r["now"] else ""))
                 if not r["past"] and not r["place"]:
-                    print(f"           {r['how']}")
+                    print(f"           {r['how']}. {r['money']}")
+            print(f"  Club funds {money(c.club.funds)}, entry fees of this plan {money(season_plan.planned_fees(c, self.calendar, self.events))}")
             options, actions = [], []
             for r in rows:
                 if r["state"] == "invited" and not r["now"]:
@@ -303,6 +313,19 @@ class CareerScreens:
             print(f"\n  {s['label']}  {s['category']}")
             for x in s["results"]:
                 print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}")
+        pause()
+
+    # ------------------------------------------------------------ club
+
+    def show_club(self) -> None:
+        v = club_view(self.career.club)
+        print(f"\n{v['name'].upper()}   funds {v['funds']}")
+        if not v["seasons"]:
+            print("  No income or expenses yet.")
+        for s in v["seasons"]:
+            print(f"\n  Season {s['season']}: income {s['income']}, expenses {s['expenses']}, balance {s['balance']}")
+            for r in s["rows"]:
+                print(f"    week {r['week']:>2}  {r['amount']:>8}  {r['text']}")
         pause()
 
     # ------------------------------------------------------------ program editor

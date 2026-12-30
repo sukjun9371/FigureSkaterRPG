@@ -1,0 +1,30 @@
+{
+  "_comment": "Club money (club.py). PROVISIONAL: the currency and every amount. A competition costs its fee when she skates it (nothing if she withdraws) and pays the top six of its prize table: only the event and her place count. Decided by the owner (2026-12-30): the Club Cup and everything at Regional and National championships are free to enter, and Finals pay all six places too.",
+  "currency": "$",
+  "starting_funds": 3000,
+  "prizes": {
+    "local": [150, 100, 60, 40, 30, 20],
+    "regional": [400, 250, 150, 100, 60, 40],
+    "national": [1200, 800, 500, 300, 200, 100],
+    "junior_series": [1000, 700, 500, 300, 200, 100],
+    "senior_series": [2000, 1400, 1000, 600, 400, 200],
+    "junior_world": [2500, 1700, 1200, 700, 500, 300],
+    "senior_world": [5000, 3500, 2500, 1500, 1000, 600]
+  },
+  "events": {
+    "club_cup": {"fee": 0, "prize": "local"},
+    "winter_open": {"fee": 100, "prize": "local"},
+    "autumn_classic": {"fee": 150, "prize": "regional"},
+    "regional": {"fee": 0, "prize": "regional"},
+    "nationals": {"fee": 0, "prize": "national"},
+    "jgp_qualifier": {"fee": 0, "prize": "regional"},
+    "jgp_1": {"fee": 400, "prize": "junior_series"},
+    "jgp_2": {"fee": 400, "prize": "junior_series"},
+    "jgp_final": {"fee": 400, "prize": "junior_series"},
+    "grand_prix": {"fee": 700, "prize": "senior_series"},
+    "grand_prix_2": {"fee": 700, "prize": "senior_series"},
+    "gp_final": {"fee": 700, "prize": "senior_series"},
+    "world_juniors": {"fee": 500, "prize": "junior_world"},
+    "worlds": {"fee": 800, "prize": "senior_world"}
+  }
+}

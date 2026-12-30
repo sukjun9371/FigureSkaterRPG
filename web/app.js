@@ -7,9 +7,9 @@
 
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
-  "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
+  "__init__.py", "capability.py", "career.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
   "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "week_events.py", "webapi.py",
-  "data/calendar.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
+  "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 const SAVE_KEY = "figure-skater-rpg.career";
@@ -239,7 +239,8 @@ function weekScreen(w) {
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
   const news = [...w.reports, ...w.sessions.reports, ...w.news];
   const actions = w.competition ? `
-      <button class="btn primary" id="compete">Compete<small>${esc(w.competition)}</small></button>
+      <button class="btn primary" id="compete" ${w.can_enter ? "" : "disabled"}>Compete<small>${esc(w.competition)} · ${w.entry_fee ? `entry fee ${esc(w.entry_fee)}` : "free entry"}</small></button>
+      ${w.can_enter ? "" : `<p class="small">The club has ${esc(w.funds)} and can't pay the entry fee.</p>`}
       <button class="btn" id="withdraw">Withdraw<small>She rests instead</small></button>` : `
       <h3>Training session ${w.sessions.done + 1} of ${w.sessions.total} this week</h3>
       <button class="btn primary" id="train">Train an element<small>Jumps, spins, steps</small></button>
@@ -257,7 +258,7 @@ function weekScreen(w) {
     <div class="card">
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
       <div class="stat"><span>Energy</span><span class="meter"><span class="cur" style="width:${s.energy}%;background:${energyColor}"></span></span><span class="mono small">${s.energy}</span></div>
-      <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"}</p>
+      <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"} · Club funds <b>${esc(w.funds)}</b></p>
       <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No competitions entered. See Season plan."}</p>
     </div>
     ${w.low_energy ? `<div class="banner warn">She is low on energy: a bad week is likely and she'll skate worse. Consider resting.</div>` : ""}
@@ -273,7 +274,9 @@ function weekScreen(w) {
     <div class="grid2">
       <button class="btn" id="record">Career record</button>
       <button class="btn" id="rivals">Rivals</button>
-    </div>`);
+    </div>
+    <button class="btn" id="club">Club<small>Funds ${esc(w.funds)}</small></button>`);
+  on("club", clubScreen);
   on("record", recordScreen);
   on("rivals", rivalsScreen);
   const done = r => { writeSave(); weekScreen(r); };
@@ -372,10 +375,12 @@ function calendarScreen(v = api("plan_view")) {
     <div class="topbar">${v.ready ? `<button class="link" id="back">‹ Week</button>` : `<button class="link" id="menu">‹ Menu</button>`}<h3>${esc(v.season)} · ${esc(title(v.category))}</h3></div>
     <h2>Season plan</h2>
     <p class="muted small">${v.ready ? "" : "Choose her competitions. You can change this later, until the week before each event. "}A week with a competition has no training. Goals have to be earned.</p>
+    <div class="card"><p class="small">Club funds <b>${esc(v.funds)}</b> · entry fees of this plan <b>${esc(v.planned_fees)}</b></p>
+      ${v.fees_too_high ? `<p class="small loss">She needs prize money along the way to pay for all of this.</p>` : ""}</div>
     ${v.message ? `<div class="banner warn">${esc(v.message)}</div>` : ""}
     <div class="list">${v.events.map(r => `
       <div class="item plan${r.past && !r.place ? " off" : ""}" style="cursor:default"><span class="code">Wk ${r.week}</span>
-        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}`}</span></span>
+        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}<br>${esc(r.money)}`}</span></span>
         <span class="row">${button(r)}</span></div>`).join("")}</div>
     ${v.ready ? "" : `<button class="btn primary" id="confirm">Start the season<small>${v.competitions} competition${v.competitions === 1 ? "" : "s"} entered</small></button>`}`);
   const show = r => { writeSave(); const y = window.scrollY; calendarScreen(r); window.scrollTo(0, y); };
@@ -397,6 +402,23 @@ function rivalsScreen() {
       <div class="item${r.retired ? " off" : ""}" style="cursor:default"><span class="code">${r.ahead}–${r.behind}</span>
         <span><b>${esc(r.name)}</b><br><span class="why">${r.retired ? "Retired" : `${r.age} · ${esc(title(r.category))}`} · met ${r.met}×<br>Best: ${r.best.place}. at ${esc(r.best.event)}<br>Last: ${r.last.place}. at ${esc(r.last.event)}</span></span><span></span></div>`).join("")}</div>
       <p class="small muted">The first number is how often she finished ahead of them.</p>` : `<div class="card"><p>Nobody yet. Rivals show up here once she meets them a second time.</p></div>`}`);
+  on("back", backToWeek);
+}
+
+// ------------------------------------------------------------------ club
+
+function clubScreen() {
+  const c = api("club");
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Club</h3></div>
+    <div class="card"><h2>${esc(c.name)}</h2>
+      <p>Funds <b class="mono">${esc(c.funds)}</b></p>
+      <p class="small muted">Entry fees of the season plan still to pay: ${esc(c.planned_fees)}. A fee is paid when she skates; the top six win prize money.</p></div>
+    ${c.seasons.length ? c.seasons.map(s => `<h3>${esc(s.label)}</h3>
+      <div class="card"><p class="small">Income <b>${esc(s.income)}</b> · expenses <b>${esc(s.expenses)}</b> · balance <b class="${s.gain ? "" : "loss"}">${esc(s.balance)}</b></p></div>
+      <div class="list">${s.rows.map(r => `<div class="item money"><span>${esc(r.text)}<br><span class="why">Week ${r.week}</span></span>
+        <span class="mono ${r.gain ? "gain" : ""}">${esc(r.amount)}</span></div>`).join("")}</div>`).join("")
+    : `<div class="card"><p>No income or expenses yet.</p></div>`}`);
   on("back", backToWeek);
 }
 

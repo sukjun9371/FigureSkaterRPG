@@ -87,6 +87,9 @@ build, and in season you juggle training, rest and events.
 **No two sessions are alike.** Every session, rest included, can be a breakthrough or a
 day when nothing works, and about one week in five brings a small surprise.
 
+**Club money** pays the entry fees, and the top six of each competition win prize money. The
+Club Cup, Regionals and Nationals are free to enter, so she can always compete.
+
 **Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
 to each component mark. **Career record** shows her medals, best scores, achievements and
 the results of every season.
@@ -294,6 +297,7 @@ skaterrpg/
     events.json     competitions: who may enter, how, level and strength of the field
     rivals.json     how rivals are generated, return, develop and retire
     calendar.json   the season: length, off-season, competition weeks, qualification numbers
+    club.json       starting funds, entry fees and prize money
     names.json      made-up names for opponents
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
@@ -305,6 +309,7 @@ skaterrpg/
   competition.py    one event: the field, both segments and the standings
   judging.py        what each element counts for: +REP, no value, program limits
   layout.py         the fixed places of a program, and what each one takes
+  club.py           the club: money, entry fees, prizes
   records.py        career record: medals, best scores, achievements, seasons
   reputation.py     how reputation is earned and what it adds to the components
   week_events.py    small surprises between weeks

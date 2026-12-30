@@ -56,7 +56,7 @@ def test_a_version_7_save_is_credited_for_its_results():
 
 def test_record_reports_reputation():
     career = Career(load_skater())
-    assert career.record("nationals", 1, 16, 200.0) == [f"Reputation +12, now {career.skater.reputation}."]
+    assert career.record("nationals", 1, 16, 200.0)[:1] == [f"Reputation +12, now {career.skater.reputation}."]
     assert career.record("club_cup", 8, 8, 100.0) == []
 
 

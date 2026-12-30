@@ -17,6 +17,7 @@ lowering anything the skater already has.
     version 6  rivals: the opponents she has met
     version 7  eight attributes, two training sessions a week
     version 8  reputation, and limits that training can raise
+    version 9  the club and its money
 """
 
 from __future__ import annotations
@@ -24,9 +25,10 @@ from __future__ import annotations
 import copy
 import json
 import random
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .club import Club, new_club, settle
 from .condition import roll_condition
 from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
 from .data_loader import load_events, load_rules, skater_from_dict, skater_to_dict
@@ -37,7 +39,7 @@ from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 8
+SAVE_VERSION = 9
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -65,7 +67,12 @@ class Career:
     sessions: list[str] = field(default_factory=list)  # report lines of this week's training sessions so far
     rivals: list[Rival] = field(default_factory=list)  # active opponents she has met
     retired_rivals: list[Rival] = field(default_factory=list)
+    club: Club = None  # money and what else outlasts a skater; a new one if not given
     plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
+
+    def __post_init__(self) -> None:
+        if self.club is None:
+            self.club = new_club(self.skater.club)
 
     # -- calendar
 
@@ -110,7 +117,8 @@ class Career:
         event = {e.id: e for e in load_events()}.get(event_id)
         gain = reputation_gain(self.skater.reputation, event, self.category, place, field_size, load_rules()) if event else 0
         self.skater.reputation += gain
-        return [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
+        news = [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
+        return news + (settle(self.club, event_id, event.name, place, self.season, self.week) if event else [])
 
     def season_results(self, season: int | None = None) -> list[dict]:
         season = self.season if season is None else season
@@ -162,6 +170,7 @@ class Career:
             "sessions": self.sessions,
             "rivals": [rival_to_dict(r) for r in self.rivals],
             "retired_rivals": [rival_to_dict(r) for r in self.retired_rivals],
+            "club": asdict(self.club),
             "skater": skater_to_dict(self.skater),
         }
 
@@ -172,7 +181,7 @@ class Career:
                    history=data["history"], category=data["category"],
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
                    plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"],
-                   sessions=data["sessions"],
+                   sessions=data["sessions"], club=Club(**data["club"]),
                    rivals=[Rival(**r) for r in data["rivals"]],
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
 
@@ -207,6 +216,9 @@ def migrate_save(data: dict) -> dict:
         version = 7
     if version < 8:  # her results so far count
         data["skater"]["reputation"] = from_history(data["history"], data["season"], {e.id: e for e in load_events()}, load_rules())
+        version = 8
+    if version < 9:  # an earlier career starts with a new club's funds
+        data["club"] = asdict(new_club(data["skater"].get("club", "")))
     data["version"] = SAVE_VERSION
     return data
 

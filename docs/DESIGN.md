@@ -53,6 +53,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
 | PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, skater reputation, variable sessions and week events (D21), career record with achievements | Merged |
 | PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Documentation only |
+| PR #18 | 2026-12-30 | Club money: starting funds, entry fees, prizes for the top six, club screen (D27, D28) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -333,7 +334,7 @@ Open, as of PR #9:
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Club management** is not implemented. The recruitment generator accepts a reputation input and applies a configurable potential bonus, but there is no club-owned reputation state, seasonal reputation calculation, club economy, training-upgrade system, seasonal program commissioning, or three-candidate recruitment flow.
+- [ ] **Club management** has only its money so far (D28). The recruitment generator accepts a reputation input and applies a configurable potential bonus, but there is no club-owned reputation state, seasonal reputation calculation, training-upgrade system, seasonal program commissioning, or three-candidate recruitment flow.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome); the career is saved only in that one browser; first load
@@ -354,7 +355,6 @@ Open, as of PR #9:
 
 **Coaching layer (the "RPG" part)**
 - The club: several skaters at once? Then one training choice per skater per week?
-- Money: fees, prize money, paying for a choreographer?
 - Choreographers who raise choreography quality; music choice?
 - Coaches or assistants with specialities (jump coach, spin coach)?
 - Personality and traits beyond Perfectionist (e.g. Clutch, Nervous, Hard worker)?
