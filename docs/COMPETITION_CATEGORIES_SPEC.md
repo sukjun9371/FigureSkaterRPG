@@ -79,7 +79,23 @@ The initial game model uses the following competition access rules:
 
 This is the game's initial competition-access model. Additional competitions and country-specific qualification rules can be added through event data rather than hard-coded category checks.
 
-### 4.2 Regional qualification and same-level podium exemption
+### 4.2 Season competition planning and player selection
+
+At the beginning of each competition season, after choosing the skater's category, the player reviews the season calendar and selects the competitions the skater intends to pursue. This is a season plan, not a guarantee of entry: each event's eligibility, qualification, assignment, invitation, and selection rules still apply.
+
+Classify season-plan choices by entry pathway:
+
+- **Direct registration:** The player may select eligible local, regional, and other open-entry competitions and register during the season-planning window, subject to event capacity and schedule conflicts.
+- **Qualification target:** The player may select National Championships and the applicable World or World Junior Championships as season objectives. Selecting a championship does not grant entry. The skater must complete the required regional/national pathway and, where applicable, receive federation selection and fit within the country's quota.
+- **Junior Grand Prix pathway:** A Junior skater may select the standalone Junior Grand Prix National Qualifier during season planning. The qualifier result determines entitlement to zero, one, or two Junior Grand Prix assignments. The player does not directly choose individual Junior Grand Prix events before earning that entitlement; event assignment and scheduling follow the qualifier outcome and applicable allocation rules.
+- **Senior Grand Prix pathway:** Senior Grand Prix events are invitation-only. The player cannot pre-register for or select a specific Senior Grand Prix event at season planning. If an invitation is later offered, the player may choose whether to accept it, subject to the two-assignment seasonal maximum.
+- **Grand Prix Finals:** Neither the Junior nor Senior Grand Prix Final is selectable during season planning. Entry is earned automatically by finishing in the top six of the corresponding category's Grand Prix series standings.
+
+The season plan should distinguish a selected objective, a submitted registration, an earned assignment, an invitation offered, an invitation accepted, a qualified entry, and a final confirmed entry. These are different states and must not be represented as interchangeable.
+
+The player may revise the plan only within configurable registration deadlines. After a deadline, changes require an explicit withdrawal or late-entry rule rather than silently changing the original plan. Event dates and deadlines must be checked for schedule conflicts. The season plan should not automatically enter the skater into every available event.
+
+### 4.3 Regional qualification and same-level podium exemption
 
 The player may select a championship pathway during season planning, but selection does not guarantee entry. Regional qualification is normally required before a skater can advance through the applicable national championship pathway.
 
@@ -91,9 +107,9 @@ Apply this podium exemption:
 - The exemption removes only the Regional Championships requirement. It does not automatically qualify the skater for National Championships, guarantee a national entry, or replace any applicable federation selection or quota rules.
 - The set of competitions whose podium finishes count as recognized results, and the period for which a podium result remains valid, must be configurable. Do not treat an arbitrary exhibition or unrecognized event as qualifying without an explicit event-data designation.
 
-### 4.3 Senior Grand Prix invitations and assignments
+### 4.4 Senior Grand Prix invitations and assignments
 
-Senior Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Senior Grand Prix event entry lists. Junior Grand Prix uses the separate domestic qualification pathway in section 4.4.
+Senior Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Senior Grand Prix event entry lists. Junior Grand Prix uses the separate domestic qualification pathway in section 4.5.
 
 - A skater must meet a configurable minimum Grand Prix qualification-points threshold to be considered.
 - Among eligible skaters who meet the threshold, invitations are offered in ranking order until each event's available invitation slots are filled.
@@ -104,7 +120,7 @@ Senior Grand Prix is a Senior-only international invitation series. Novice and J
 
 The exact qualification-points sources, threshold, tie-breakers, invitation timing, and event capacities remain configurable design values to be balanced. The initial model should support designated qualifying competitions and/or a season ranking as sources without requiring a rewrite.
 
-### 4.4 Junior Grand Prix National Qualifier
+### 4.5 Junior Grand Prix National Qualifier
 
 Junior Grand Prix participation is determined through a dedicated national-level qualifying competition held **before the Junior Grand Prix series begins**. This is a Junior-only pathway and is separate from the Senior Grand Prix invitation system.
 
@@ -118,7 +134,7 @@ Junior Grand Prix participation is determined through a dedicated national-level
 
 The **Junior Grand Prix National Qualifier is a standalone competition**, separate from the Junior National Championships and other domestic championship events. It must have its own event entry, schedule, results, and qualification outcome. Its sole qualification purpose is to determine each participating skater's Junior Grand Prix assignment entitlement for the season.
 
-### 4.5 Junior and Senior Grand Prix Final qualification
+### 4.6 Junior and Senior Grand Prix Final qualification
 
 The Junior and Senior Grand Prix Finals are separate culminating events for their respective Grand Prix series:
 
@@ -131,7 +147,7 @@ The Junior and Senior Grand Prix Finals are separate culminating events for thei
 
 The game should reward consistency across assignments. Junior and Senior standings must be calculated separately. Qualification should be based on cumulative series points, not a requirement to win every assignment. Exact placement-point values and tie-breakers are open configuration items. The standings calculation must also handle a skater with only one completed assignment, for example after a withdrawal or an unavailable second assignment, without treating a missing result as a zero-score performance unless that behavior is explicitly selected.
 
-### 4.6 National selection for championships
+### 4.7 National selection for championships
 
 World Championships and World Junior Championships require national federation selection in addition to category eligibility:
 
@@ -145,7 +161,7 @@ World Championships and World Junior Championships require national federation s
 
 The exact national quota rules, selection criteria, and discretionary policies are country- and season-dependent and remain configurable. Do not assume every country sends the same number of skaters.
 
-### 4.7 Competition points and standings are separate concepts
+### 4.8 Competition points and standings are separate concepts
 
 Keep these values distinct in the data model:
 
@@ -321,7 +337,8 @@ The program validator must return structured rule violations or warnings rather 
 19. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
 20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
 
-21. Competition entry is category-aware: Grand Prix is Senior-only, World Junior Championships is Junior-only, and World Championships is Senior-only.
+21. Competition entry is category-aware: Grand Prix is available to Junior and Senior through separate pathways, World Junior Championships is Junior-only, and World Championships is Senior-only.
+21a. At season start, the player selects a competition plan; direct registrations, championship targets, Junior qualifier entry, later Senior GP invitations, and automatic Grand Prix Final qualification are represented as distinct entry states.
 22. Senior Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
 22a. Junior Grand Prix assignment entitlement is determined by a national qualifying competition held before the series and awards zero, one, or two assignments based on the result.
 23. A Senior skater receives no more than two Grand Prix assignments per season.
@@ -356,7 +373,7 @@ Do not silently treat these as settled:
 
 ## 9. Recommended implementation sequence
 
-1. Define the season competition calendar and data-driven event eligibility/entry pathways.
+1. Define the season competition calendar, season-start player planning/registration flow, and data-driven event eligibility/entry pathways.
 2. Implement the Junior Grand Prix National Qualifier and its zero-to-two assignment entitlement.
 3. Implement Senior Grand Prix invitation qualification points, hybrid threshold-plus-ranking allocation, and the two-assignment cap.
 4. Implement Grand Prix event placement points, cumulative standings, and Grand Prix Final qualification.
