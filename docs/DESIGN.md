@@ -1,6 +1,6 @@
 # Figure Skater RPG: Design and History
 
-*A living design document. Last updated 2026-12-29 (after PR #9, documentation refresh).*
+*A living design document. Last updated 2026-12-30 (club-management planning).*
 *Repo: github.com/sukjun9371/FigureSkaterRPG*
 
 This document collects the vision, every system built so far (with its numbers), the
@@ -51,7 +51,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #13: docs | 2026-12-30 | Season planning, qualification, two sessions a week, eight attributes, rivals (design only); `CLAUDE.md` | Merged |
 | PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version. Season plan: events by category, qualification, Grand Prix, Worlds selection | Merged |
 | PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
-| PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, reputation, variable sessions and week events (D21), career record with achievements | In review |
+| PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, skater reputation, variable sessions and week events (D21), career record with achievements | Merged |
+| PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Documentation only |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -63,7 +64,7 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 
 **Tests:** run `python -m pytest`; GitHub runs them on every pull request.
 
-**Current design work:** The athlete development plan and every decision since (D1-D17, with an implementation status table) are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). It distinguishes implemented behavior from planned behavior; where decisions supersede older descriptions, the decision log takes precedence.
+**Current design work:** Athlete development is documented in [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). Club reputation, finances, training investments, and seasonal programs are documented in [`CLUB_MANAGEMENT_SPEC.md`](CLUB_MANAGEMENT_SPEC.md). Both specs distinguish agreed direction from implemented behavior and provisional values.
 
 ---
 
@@ -332,7 +333,7 @@ Open, as of PR #9:
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Club reputation** exists only as a recruiting knob (D12); the club itself isn't built.
+- [ ] **Club management** is not implemented. The recruitment generator accepts a reputation input and applies a configurable potential bonus, but there is no club-owned reputation state, seasonal reputation calculation, club economy, training-upgrade system, seasonal program commissioning, or three-candidate recruitment flow.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome); the career is saved only in that one browser; first load
