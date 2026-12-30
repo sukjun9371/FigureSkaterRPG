@@ -355,13 +355,14 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Step (section 14) | Status |
 |---|---|
 | 1. Inspect code, report discrepancies | Done 2026-12-28; resolved as decisions D1-D6 below |
-| 2. Current attributes vs potential, Energy, save migration | Existing implementation done 2026-12-28 for the attributes/resources then in scope. The expanded eight-attribute model in D18 is a design decision, not yet implemented: add Mentality and Musicality and migrate/rename Skating as Skating Skills with explicit defaults for existing saves. Energy replaces fatigue everywhere (D4); v1 saves upgrade (energy = 100 - fatigue, potential from the starting skater, never below current). |
+| 2. Current attributes vs potential, Energy, save migration | Existing implementation done 2026-12-28 for the attributes/resources then in scope. The eight attributes of D18 were built 2026-12-30 (D20). Energy replaces fatigue everywhere (D4); v1 saves upgrade (energy = 100 - fatigue, potential from the starting skater, never below current). |
 | 3. Targeted jump training (with D1, D5) | Next. Training speeds tuned (D7, D8) against the pacing target (D9); still to build: D1 unlock/cap rules, secondary attribute gains, D5 affinities |
 | Random skaters (D10-D12) | Done 2026-12-28: generator, childhood simulation, automatic programs; preset skaters removed |
 | Combination flow, Plan B, tag-on, wording (D13-D16) | Done 2026-12-28 |
 | Layout rules for spins and combinations (D17) | Done 2026-12-28 |
 | Web version (browser, phone first) | Done 2026-12-28: the engine runs step by step; `webapi.py` + `web/` with the 6-button pad; GitHub Pages |
-| 4-8 | Not started |
+| Two sessions a week, attribute training (steps 3 and 6, D18) | Done 2026-12-30, see D20 |
+| 5, 7-9 | Not started |
 
 ## 16. Decisions log
 
@@ -540,3 +541,14 @@ Program quality should eventually be a separate development system from permanen
 This creates a future gameplay distinction between **training the athlete** and **preparing a competition program**. A skater's attributes alone should not guarantee a high PCS result: choreography and music must provide opportunities to demonstrate those capabilities, and execution must realize the program's potential.
 
 Do not implement a dedicated program-building phase, seasonal workflow, program-quality attributes, scoring weights, or numerical formulas yet. Those details remain future design work.
+
+### D20. Two sessions and eight attributes, as built (2026-12-30)
+
+All numbers are PROVISIONAL, in `data/rules.json`.
+
+1. **Two sessions a week**, any mix. Element gains per session are about three quarters of the old weekly gain, energy costs about half. A quarter of the simulated childhood sessions go to attributes. Pacing still meets D9: at 13, a generated skater has all singles and doubles, 2 of 5 triples, and 3 of 4 standard spins at level 4.
+2. **Potential sets learning speed and limits** of elements (before: the current value). The current value counts when she skates.
+3. **Attributes grow.** A recruit starts skating at 35% of her potential and reaches about 65-70% at 13 and 80% at 17. This settles D10 point 5.
+4. **Attribute sessions:** skating skills (also some Footwork), musicality (some Artistry), performance (Artistry), mental training (a little Composure, up to 80), and fitness (Stamina). Jumping, Spinning and Footwork grow from training their elements; choreographic elements build Artistry. An element at her limit can still be practised for its attribute.
+5. **Effects of the new attributes, to be confirmed by the owner:** Presentation is 40% Artistry, 30% Musicality and 30% Composure (was 70% Artistry). Mentality softens the penalty a bad landing puts on the next jump of a combination: none at 50, 40% less at 100.
+6. **Old saves (format 7)** keep every value. Skating becomes Skating Skills. Musicality starts equal to Artistry with at least 10 points of room, Mentality at the neutral 50 with potential 70, and the choreographic spin at the level of her choreographic sequence.

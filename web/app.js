@@ -8,8 +8,8 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
-  "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "judging.py", "layout.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
+  "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rivals.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 const SAVE_KEY = "figure-skater-rpg.career";
@@ -237,13 +237,14 @@ function weekScreen(w) {
   if (!w.plan_ready) return calendarScreen();
   const s = w.skater;
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
-  const news = [w.report, ...w.news].filter(Boolean);
+  const news = [...w.reports, ...w.sessions.reports, ...w.news];
   const actions = w.competition ? `
       <button class="btn primary" id="compete">Compete<small>${esc(w.competition)}</small></button>
       <button class="btn" id="withdraw">Withdraw<small>She rests instead</small></button>` : `
+      <h3>Training session ${w.sessions.done + 1} of ${w.sessions.total} this week</h3>
       <button class="btn primary" id="train">Train an element<small>Jumps, spins, steps</small></button>
       <div class="grid2">
-        <button class="btn" id="fitness">Fitness<small>Stamina toward her potential</small></button>
+        <button class="btn" id="attributes">Train an attribute<small>Skating, music, performance, mind, fitness</small></button>
         <button class="btn" id="rest">Rest<small>Energy +${w.rest_gain}</small></button>
       </div>
       <div class="grid2">
@@ -268,11 +269,13 @@ function weekScreen(w) {
       <button class="btn" id="caps">Capabilities</button>
       <button class="btn" id="calendar">Season plan</button>
       <button class="btn" id="skater">Her profile</button>
-    </div>`);
+    </div>
+    <button class="btn" id="rivals">Rivals</button>`);
+  on("rivals", rivalsScreen);
   const done = r => { writeSave(); weekScreen(r); };
   on("menu", startScreen);
   on("train", () => trainScreen("jump"));
-  on("fitness", () => done(api("fitness")));
+  on("attributes", attributeScreen);
   on("rest", () => done(api("rest")));
   if (w.category !== "novice") on("run-short", () => done(api("run_through", "short")));
   on("run-free", () => done(api("run_through", "free")));
@@ -320,11 +323,25 @@ function trainScreen(kind) {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train one element</h3></div>
     <div class="chips">${KIND_TABS.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
-    <p class="muted small">One element this week. Greyed out: locked (learn the one below first) or at her natural limit.</p>
+    <p class="muted small">One element for this session. It also builds the attribute behind it a little. Greyed out: locked (learn the one below first) or nothing left to gain.</p>
     <div class="list">${elementRows(rows, r => r.trainable)}</div>`);
   on("back", backToWeek);
   onAll(".chip", el => trainScreen(el.dataset.kind));
   onAll(".item", el => { const r = api("train", el.dataset.code); writeSave(); weekScreen(r); });
+}
+
+function attributeScreen() {
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train an attribute</h3></div>
+    <p class="muted small">One session. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
+    <div class="list">${api("attributes").map(a => `
+      <button class="item attr" data-id="${a.id}" ${a.trainable ? "" : "disabled"}>
+        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>
+          <span class="meter"><span class="pot" style="width:${a.potential}%"></span><span class="cur" style="width:${a.current}%"></span></span></span>
+        <span class="mono small">${a.current}/${a.potential}</span>
+      </button>`).join("")}</div>`);
+  on("back", backToWeek);
+  onAll(".item", el => { const r = api("train_attribute", el.dataset.id); writeSave(); weekScreen(r); });
 }
 
 function capabilityScreen() {
@@ -365,6 +382,20 @@ function calendarScreen(v = api("plan_view")) {
   onAll("[data-answer]", el => show(api("plan_answer", el.dataset.id, el.dataset.answer === "yes")));
 }
 
+// ------------------------------------------------------------------ rivals
+
+function rivalsScreen() {
+  const rows = api("rivals");
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Rivals</h3></div>
+    <p class="small muted">Skaters she has met at least twice. You only see results from events you skated in.</p>
+    ${rows.length ? `<div class="list">${rows.slice(0, 40).map(r => `
+      <div class="item${r.retired ? " off" : ""}" style="cursor:default"><span class="code">${r.ahead}–${r.behind}</span>
+        <span><b>${esc(r.name)}</b><br><span class="why">${r.retired ? "Retired" : `${r.age} · ${esc(title(r.category))}`} · met ${r.met}×<br>Best: ${r.best.place}. at ${esc(r.best.event)}<br>Last: ${r.last.place}. at ${esc(r.last.event)}</span></span><span></span></div>`).join("")}</div>
+      <p class="small muted">The first number is how often she finished ahead of them.</p>` : `<div class="card"><p>Nobody yet. Rivals show up here once she meets them a second time.</p></div>`}`);
+  on("back", backToWeek);
+}
+
 // ------------------------------------------------------------------ program editor
 
 function programScreen(segment, back) {
@@ -376,7 +407,7 @@ function programScreen(segment, back) {
       ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>
     <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
-    ${p.rule_spec ? '<div class="card"><h3>' + esc(p.season) + ' rule baseline</h3><p>' +
+    ${p.rule_spec ? '<details class="card"><summary>' + esc(p.season) + ' rules</summary><p>' +
       (p.rule_spec.duration_seconds !== undefined ? 'Duration: ' + Math.floor(p.rule_spec.duration_seconds / 60) + ':' + String(p.rule_spec.duration_seconds % 60).padStart(2, '0') + ' ± ' + (p.rule_spec.duration_tolerance_seconds || 0) + 's<br>' : '') +
       (p.rule_spec.max_jump_elements !== undefined ? 'Jump elements: max ' + p.rule_spec.max_jump_elements + '<br>' : '') +
       (p.rule_spec.requires_axel ? 'Axel-type jump required<br>' : '') +
@@ -394,53 +425,135 @@ function programScreen(segment, back) {
       (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
       (p.rule_spec.spin_types && p.rule_spec.spin_types.length ? 'Spin types: ' + p.rule_spec.spin_types.join(', ') + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
-      (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</div>' : ""}
-    <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through week brings it back.</p>
+      (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</details>' : ""}
+    <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through brings it back.</p>
+    <p class="small"><b>To reorder:</b> drag an element by its handle, or press and hold anywhere on it. Each place only takes the kind of element it is for.</p>
     ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
     ${p.warnings.length ? `<div class="banner">${p.warnings.map(esc).join("<br>")}</div>` : ""}
-    <div class="list">${p.elements.map((e, i) => `
-      <div class="item" style="cursor:default">
-        <span class="code">${i + 1}. </span>
-        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}</span>
+    <div class="list" id="program">${p.elements.map((e, i) => `
+      <div class="item prog${e.code ? "" : " empty"}" data-i="${i}">
+        <button class="handle" aria-label="Move ${esc(e.code || e.place)}: drag, or use the arrow keys"><span class="num">${i + 1}</span><span class="grip">≡</span></button>
+        <span><span class="place">${esc(e.place || "No place for this")}</span><br>${e.code ? `<span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}${e.notes.map(n => `<br><span class="why ${e.full ? "" : "loss"}">${esc(n)}</span>`).join("")}` : `<span class="why">Empty${e.fits ? ` · ${esc(e.fits)}` : ""}</span>`}</span>
         <span class="row">
-          <button class="link" data-act="up" data-i="${i}" aria-label="Move up">↑</button>
-          <button class="link" data-act="down" data-i="${i}" aria-label="Move down">↓</button>
-          <button class="link" data-act="replace" data-i="${i}">Change</button>
-          <button class="link" data-act="remove" data-i="${i}" aria-label="Remove">✕</button>
+          ${e.place ? `<button class="link" data-act="set" data-i="${i}">${e.code ? "Change" : "Choose"}</button>` : ""}
+          ${e.code ? `<button class="link" data-act="clear" data-i="${i}" aria-label="Empty this place">✕</button>` : ""}
         </span>
-      </div>`).join("")}</div>
-    <button class="btn" id="add">Add an element</button>`);
+      </div>`).join("")}</div>`);
   on("back", backToWeek);
   onAll("[data-seg]", el => programScreen(el.dataset.seg, back));
-  on("add", () => pickElement(segment, "add", null));
   onAll("[data-act]", el => {
     const i = Number(el.dataset.i), act = el.dataset.act;
-    if (act === "remove") { api("program_edit", segment, "remove", i, null, null); writeSave(); programScreen(segment, back); }
-    else if (act === "up" && i > 0) { api("program_edit", segment, "move", i, null, i - 1); writeSave(); programScreen(segment, back); }
-    else if (act === "down" && i < p.elements.length - 1) { api("program_edit", segment, "move", i, null, i + 1); writeSave(); programScreen(segment, back); }
-    else if (act === "replace") pickElement(segment, "replace", i);
+    if (act === "set") return pickElement(segment, i);
+    const y = window.scrollY;
+    api("program_edit", segment, "clear", i);
+    writeSave();
+    programScreen(segment, back);
+    window.scrollTo(0, y);
+  });
+  dragToReorder(document.getElementById("program"), (from, to) => {
+    const y = window.scrollY;
+    api("program_edit", segment, "move", from, null, to);
+    writeSave();
+    programScreen(segment, back);
+    window.scrollTo(0, y);
   });
 }
 
-function pickElement(segment, op, index, kind = "jump", combo = []) {
-  const tabs = [...KIND_TABS.slice(0, 1), ["combo", "Combination"], ...KIND_TABS.slice(1)];
-  const listKind = kind === "combo" ? "jump" : kind;
-  const rows = api("elements", listKind);
-  const building = kind === "combo";
+// Reorder rows with a finger or the mouse: at once on the handle, after a short
+// hold anywhere else on the row (so the page can still be scrolled).
+const HOLD_MS = 300, EDGE = 90;
+function dragToReorder(list, moved) {
+  const rows = [...list.children];
+  let drag = null, hold = null;
+
+  const start = (row, y) => {
+    const tops = rows.map(r => r.offsetTop), from = rows.indexOf(row);
+    const gap = rows.length > 1 ? tops[1] - tops[0] - rows[0].offsetHeight : 0;
+    drag = { row, from, to: from, y, page: window.scrollY, last: y, tops, size: row.offsetHeight + gap };
+    row.classList.add("dragging");
+    list.classList.add("sorting");
+    if (navigator.vibrate) navigator.vibrate(15);
+    drag.timer = setInterval(() => {  // near the edge of the screen, scroll along
+      const step = drag.last < Math.min(EDGE, drag.y - 10) ? -8 : drag.last > Math.max(window.innerHeight - EDGE, drag.y + 10) ? 8 : 0;
+      if (step) { window.scrollBy(0, step); place(drag.last); }
+    }, 16);
+  };
+  const place = y => {
+    drag.last = y;
+    const shift = y - drag.y + window.scrollY - drag.page;
+    drag.row.style.transform = `translateY(${shift}px)`;
+    // A row makes room once the leading edge of the dragged one passes its middle.
+    const top = drag.tops[drag.from] + shift, bottom = top + drag.row.offsetHeight;
+    drag.to = rows.reduce((n, r, i) => {
+      const middle = drag.tops[i] + r.offsetHeight / 2;
+      return n + (i < drag.from && middle < top || i > drag.from && middle < bottom ? 1 : 0);
+    }, 0);
+    rows.forEach((r, i) => {
+      if (r === drag.row) return;
+      const by = i > drag.from && i <= drag.to ? -drag.size : i < drag.from && i >= drag.to ? drag.size : 0;
+      r.style.transform = by ? `translateY(${by}px)` : "";
+    });
+  };
+  const stop = keep => {
+    clearTimeout(hold); hold = null;
+    if (!drag) return;
+    const { from, to, timer } = drag;
+    clearInterval(timer);
+    rows.forEach(r => { r.style.transform = ""; r.classList.remove("dragging"); });
+    list.classList.remove("sorting");
+    drag = null;
+    if (keep && to !== from) moved(from, to);
+  };
+
+  rows.forEach((row, i) => {
+    const handle = row.querySelector(".handle");
+    let down = null;
+    row.addEventListener("pointerdown", e => {
+      if (e.button || drag || e.target.closest(".link")) return;
+      down = { x: e.clientX, y: e.clientY };
+      const begin = () => { row.setPointerCapture(e.pointerId); start(row, down.y); };
+      if (handle.contains(e.target)) begin(); else hold = setTimeout(begin, HOLD_MS);
+    });
+    row.addEventListener("pointermove", e => {
+      if (drag) place(e.clientY);
+      else if (hold && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { clearTimeout(hold); hold = null; }  // scrolling
+    });
+    row.addEventListener("pointerup", () => { try { stop(true); } catch (err) { showError(err); } });
+    row.addEventListener("pointercancel", () => stop(false));
+    row.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, { passive: false });
+    row.addEventListener("contextmenu", e => e.preventDefault());
+    handle.addEventListener("keydown", e => {
+      const to = i + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
+      if (to === i || to < 0 || to >= rows.length) return;
+      e.preventDefault();
+      moved(i, to);
+      document.querySelectorAll("#program .handle")[to].focus();
+    });
+  });
+}
+
+// Fill one place of the program. Only elements that belong there are offered.
+function pickElement(segment, index, combo = null, picked = []) {
+  const c = api("program_choices", segment, index, picked);
+  const building = c.min_jumps > 1 || (combo && c.max_jumps > 1);
+  const apply = code => { api("program_edit", segment, "set", index, code); writeSave(); programScreen(segment, "week"); };
+  if (building && picked.length >= c.max_jumps) return apply(picked.join("+"));
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Program</button><h3>${op === "add" ? "Add" : "Change"} element</h3></div>
-    <div class="chips">${tabs.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
-    ${building ? `<div class="card"><p>Combination: <b class="mono">${combo.length ? esc(combo.join("+")) : "pick the first jump"}</b></p>
-      ${combo.length >= 2 ? `<button class="btn primary" id="use">Use ${esc(combo.join("+"))}</button>` : ""}
-      ${combo.length ? `<button class="link" id="clear">Start again</button>` : ""}</div>` : ""}
-    <p class="small muted">You can pick anything, even elements she hasn't learned: they rarely land.</p>
-    <div class="list">${elementRows(rows, () => !(building && combo.length >= 3))}</div>`);
-  const apply = code => { api("program_edit", segment, op, index, code, null); writeSave(); programScreen(segment, "week"); };
+    <div class="topbar"><button class="link" id="back">‹ Program</button><h3>${esc(c.place)}</h3></div>
+    ${c.min_jumps === 1 && c.max_jumps > 1 ? `<div class="chips">
+      <button class="chip" data-combo="" aria-pressed="${!building}">One jump</button>
+      <button class="chip" data-combo="1" aria-pressed="${building}">Combination</button></div>` : ""}
+    ${c.max_jumps === 1 && c.place_max > 1 ? `<p class="small muted">One jump only: the program already has all its combinations.</p>` : ""}
+    ${building ? `<div class="card"><p>Combination: <b class="mono">${picked.length ? esc(picked.join("+")) : "pick the first jump"}</b></p>
+      ${picked.length >= 2 ? `<button class="btn primary" id="use">Use ${esc(picked.join("+"))}</button>` : ""}
+      ${picked.length ? `<button class="link" id="clear">Start again</button>` : ""}</div>` : ""}
+    <p class="small muted">You can pick elements she hasn't learned yet, but they rarely land.</p>
+    <div class="list">${elementRows(c.rows, () => true)}</div>`);
   on("back", () => programScreen(segment, "week"));
-  onAll(".chip", el => pickElement(segment, op, index, el.dataset.kind, []));
-  on("use", () => apply(combo.join("+")));
-  on("clear", () => pickElement(segment, op, index, "combo", []));
-  onAll(".item", el => building ? pickElement(segment, op, index, "combo", combo.concat(el.dataset.code)) : apply(el.dataset.code));
+  onAll("[data-combo]", el => pickElement(segment, index, !!el.dataset.combo));
+  on("use", () => apply(picked.join("+")));
+  on("clear", () => pickElement(segment, index, combo));
+  onAll(".item", el => building ? pickElement(segment, index, true, picked.concat(el.dataset.code)) : apply(el.dataset.code));
 }
 
 // ------------------------------------------------------------------ competition: the pad mini-game
@@ -731,7 +844,7 @@ const Competition = {
     const outcome = r.outcome === "under-rotated" && st.kind !== "jump" ? "lost level" : r.outcome;
     this.say(`
       <p class="verdict ${OUTCOME_CLASS[r.outcome]}">${esc(title(outcome))}</p>
-      <p class="mono">${esc(r.executed)} ${esc(r.info)} · BV ${r.base.toFixed(2)} · GOE ${r.goe > 0 ? "+" : ""}${r.goe} · <b>${r.score.toFixed(2)}</b></p>`);
+      <p class="mono">${esc(r.executed)} ${esc(r.info)} · BV ${r.base.toFixed(2)} · GOE ${r.goe > 0 ? "+" : ""}${r.goe} · <b>${r.score.toFixed(2)}</b></p>${r.notes.map(n => `<p class="small ${/[*]|\+REP/.test(r.executed + r.info) ? "loss" : "muted"}">${esc(n)}</p>`).join("")}`);
     const cover = document.getElementById("cover");
     cover.innerHTML = "Next element<small>Tap to continue</small>";
     cover.hidden = false;
@@ -749,19 +862,19 @@ const Competition = {
         const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
         return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
       }).join(" / ");
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
     render(`
       <h3>Judges' details</h3>
       <h2>${esc(v.name)}: ${v.total.toFixed(2)}</h2>
-      ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Post-performance rule review</b><br>${v.rule_violations.map(esc).join("<br>")}<p class="small">These findings do not alter the score already earned.</p></div>` : ""}
+      ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Missing from the program</b><br>${v.rule_violations.map(esc).join("<br>")}</div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
-        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus: base value ×1.1, GOE unchanged</p>` : ""}</div>
+        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.notes.length) ? `<p class="small muted">* = no value · +REP = 80% of the base value</p>` : ""}${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus: base value ×1.1, GOE unchanged</p>` : ""}</div>
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
-        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${deds}</table></div>
+        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table></div>
       ${this.standings(v.standings, v.segment)}
       <button class="btn primary" id="continue">${v.segment === "short" ? "On to the free skate" : "Final results"}</button>`);
     on("continue", () => this.dispatch(api("next_segment")));
@@ -772,7 +885,7 @@ const Competition = {
     const sp = rows.some(r => r.short !== null && r.short !== undefined);  // Novice: free skate only
     return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
       <tr><th class="l">Pl</th><th class="l">Skater</th>${sp ? "<th>SP</th>" : ""}${after === "short" ? "" : `${sp ? "<th>FS</th>" : ""}<th>Total</th>`}</tr>
-      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}${r.met ? `<br><span class="small muted">met ${r.met}×, you led ${r.ahead}</span>` : ""}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
     </table></div>`;
   },
 

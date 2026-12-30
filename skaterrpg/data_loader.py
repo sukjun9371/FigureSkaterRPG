@@ -94,3 +94,10 @@ def load_calendar(path: Path | None = None) -> dict:
     for key in [k for k in data if k.startswith("_")]:
         data.pop(key)
     return data
+
+
+@lru_cache(maxsize=None)
+def load_rival_rules() -> dict:
+    """rivals.json. Read once, then shared (treat as read-only)."""
+    data = _read_json(DATA_DIR / "rivals.json")
+    return {k: v for k, v in data.items() if not k.startswith("_")}

@@ -5,7 +5,7 @@ import pytest
 
 from skaterrpg.career import Career
 from skaterrpg.competition_categories import (eligible_categories, get_segment_rules, program_problems,
-                                              programs_for_category, season_id, validate_category_program)
+                                              programs_for_category, season_id)
 from skaterrpg.data_loader import load_catalog, load_rules
 from skaterrpg.models import Program
 from skaterrpg.recruitment import generate_skater
@@ -16,7 +16,7 @@ SPINS = ["FCSp4", "LSp4", "CCoSp4"]
 
 
 def problems(segment, elements, category="junior", season="2026-27"):
-    return " ".join(validate_category_program(Program(segment, elements), CATALOG, category, season))
+    return " ".join(program_problems(Program(segment, elements), CATALOG, RULES, category, season))
 
 
 def test_every_generated_program_is_legal_at_every_age_category_and_season():
@@ -38,14 +38,15 @@ def test_junior_short_program_accepts_the_prescribed_layout():
 
 
 @pytest.mark.parametrize("elements, message", [
-    (["2A", "3Lz+3T", "3F", *SPINS, "StSq4"], "solo Lz"),  # a Lutz inside the combination is not enough
+    (["2A", "3Lz+3T", "3F", *SPINS, "StSq4"], "requires a solo Lz"),  # a Lutz inside the combination is not enough
     (["2A", "3Lz+3T", "3Lz", *SPINS, "StSq4"], "may not be repeated"),
     (["3F", "3F+3T", "3Lz", *SPINS, "StSq4"], "solo Axel"),
+    (["1A", "3F+3T", "3Lz", *SPINS, "StSq4"], "Axel has to be a double"),
     (["2A", "3S", "3Lz", *SPINS, "StSq4"], "one combination"),
-    (["2A", "3F+3T", "3Lz", "FSSp4", "LSp4", "CCoSp4", "StSq4"], "FCSp flying spin"),
-    (["2A", "3F+3T", "3Lz", "FCSp4", "CSp4", "CCoSp4", "StSq4"], "one-position spin"),
-    (["2A", "3F+3T", "3Lz", "FCSp4", "LSp4", "FCCoSp4", "StSq4"], "change-foot"),
-    (["2A", "3F+3T", "3Lz", *SPINS], "7 elements"),
+    (["2A", "3F+3T", "3Lz", "FSSp4", "LSp4", "CCoSp4", "StSq4"], "flying spin (FCSp)"),
+    (["2A", "3F+3T", "3Lz", "FCSp4", "CSp4", "CCoSp4", "StSq4"], "spin in one position"),
+    (["2A", "3F+3T", "3Lz", "FCSp4", "LSp4", "FCCoSp4", "StSq4"], "combination spin (CCoSp)"),
+    (["2A", "3F+3T", "3Lz", *SPINS], "room for a step sequence"),
 ])
 def test_junior_short_program_problems(elements, message):
     assert message in problems("short", elements)
@@ -57,16 +58,17 @@ def test_junior_short_program_problems(elements, message):
     (["3Lz+3T", "3F+2T+2Lo", "3Lo", "2A", "3S", "3F"], ""),
     (["3Lz+3T", "3F+2A", "3Lo", "2A", "3S", "3F"], ""),  # one combination and one sequence
     (["2A", "3Lz", "3F", "3Lo", "3S", "3T", "2Lz"], "at most 6 jump elements"),
-    (["3Lz+3T", "3F+2T", "2A+2Lo", "3Lo", "3S"], "at most 2 jump combinations"),
-    (["3Lz+2A", "3F+2A", "3Lo"], "at most 1 jump sequence"),
-    (["3Lz+2T+2Lo", "2A+2T+2Lo", "3Lo"], "at most 1 three-jump"),
-    (["3Lz+2T+2Lo+2T", "2A"], "at most 3 jumps"),
-    (["3Lz", "3F", "3Lo"], "Axel-type"),
-    (["2A", "3Lz", "3Lz", "3F", "3F", "3Lo+3Lo"], "only two different"),
-    (["2A+2T", "3Lz+2T+2Lo", "2T"], "2T is used 3 times"),
+    (["3Lz+3T", "3F+2T", "2A+2Lo", "3Lo", "3S", "3T"], "at most 2 combinations"),
+    (["3Lz+2A", "3F+2A", "3Lo"], "one combination and one sequence"),
+    (["3Lz+2T+2Lo", "2A+2T+2Lo", "3Lo"], "at most 2 jumps in this combination"),
+    (["3Lz+2T+2Lo+2S", "2A"], "at most 3 jumps"),
+    (["3Lz", "3F", "3Lo"], "requires an Axel"),
+    (["2A", "3Lz", "3Lz", "3F", "3F", "3Lo+3Lo"], "only 2 different"),
+    (["2A+2T", "3Lz+2T+2Lo", "2T"], "2T: at most twice"),
 ])
 def test_free_skate_jump_rules(category, jumps, message):
-    found = problems("free", [*jumps, "FCSp4", "LSp4", "CCoSp4", "ChSq1"], category)
+    steps = ["StSq4"] if category == "senior" else []
+    found = problems("free", [*jumps, "FCSp4", "CCoSp4", "ChSp1", *steps, "ChSq1"], category)
     assert message in found if message else found == ""
 
 
@@ -89,6 +91,6 @@ def test_a_stale_junior_short_program_is_reported_and_kept_after_loading():
     before = list(game.skater.programs["short"].elements)
     loaded = WebGame()
     view = loaded.load(game.save())
-    assert any("solo F jump" in p for p in view["rule_problems"])
+    assert any("requires a solo F jump" in p for p in view["rule_problems"])
     assert loaded.skater.programs["short"].elements == before
     assert isinstance(loaded.career, Career)

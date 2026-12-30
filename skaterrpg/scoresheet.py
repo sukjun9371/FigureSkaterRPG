@@ -24,9 +24,10 @@ def format_segment(result: SegmentResult, event_name: str) -> str:
     ]
     for e in result.elements:
         lines.append(
-            f"{e.number:>2}  {e.executed:<16}{e.info:<6}{e.base_value:>7.2f}{'x' if e.bonus else ' '}{e.goe:>+5d}"
+            f"{e.number:>2}  {e.executed:<16}{(e.info + " " + e.marks).strip():<6}{e.base_value:>7.2f}{'x' if e.bonus else ' '}{e.goe:>+5d}"
             f"{_signed(e.goe_value):>9}{e.score:>9.2f}"
         )
+        lines += [f"      {note}" for note in e.notes]
     base_total = sum(e.base_value for e in result.elements)
     lines += [
         "-" * 68,
@@ -38,6 +39,8 @@ def format_segment(result: SegmentResult, event_name: str) -> str:
     for name, mark in result.components.items():
         lines.append(f"    {name:<20}{mark:>6.2f}")
     lines.append(f"{'PCS':<56}{result.pcs:>9.2f}")
+    for reason, amount in result.bonuses.items():
+        lines.append(f"Bonus: {reason:<49}{amount:>9.2f}")
     if result.deductions:
         lines.append("Deductions")
         for reason, amount in result.deductions.items():
@@ -58,5 +61,6 @@ def format_standings(entries: list[Entry], after: str) -> str:
             for i, e in enumerate(entries, 1)
         ]
         title = "FINAL RESULTS"
-    marked = [r + ("   <== you" if e.is_player else "") for r, e in zip(rows, entries)]
+    marked = [r + ("   <== you" if e.is_player else f"   met {e.rival.met}x" if e.rival and e.rival.met else "")
+              for r, e in zip(rows, entries)]
     return "\n".join([title, header, "-" * len(header), *marked])

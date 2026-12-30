@@ -9,8 +9,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-# Same as rules.json capability.learned: below this an element is not in her repertoire yet.
-LEARNED = 50
+from .judging import judge_program
+from .layout import program_rows
 
 CATEGORIES = ("novice", "junior", "senior")
 CATEGORY_LABELS = {"novice": "Novice", "junior": "Junior", "senior": "Senior"}
@@ -64,7 +64,17 @@ BONUS_FREE = {"factor": 1.1, "jump_elements": 3}
 # them may have three jumps, the other two. A sequence is a group in which a
 # later jump is an Axel. (Eulers are not in elements.csv, so none can occur.)
 FREE_JUMP_GROUPS = {"max_combinations": 2, "max_sequences": 1, "max_jumps_per_combination": 3,
-                    "max_three_jump_combinations": 1, "jump_repetition": True}
+                    "max_three_jump_combinations": 1,
+                    # Repeats: no double, triple or quad more than twice; only two different triples or
+                    # quads, one of them a quad; one type of jump at most three times. A second solo triple
+                    # or quad ("+REP"), or the first jump of an extra combination, counts repeat_factor.
+                    "max_twice_from_rank": 2, "max_same_type": 3, "repeat_factor": 0.8,
+                    "repeat_limits": [{"ranks": [3, 4], "max": 2}, {"ranks": [4], "max": 1}]}
+FREE_SPINS = {"combination": ["CCoSp", "FCCoSp"], "flying": ["FCSp", "FSSp"], "choreographic": ["ChSp"]}
+# Short program: jump rotations allowed as Axel, solo jump and in the combination.
+SHORT_SENIOR = {"axel_ranks": [2, 3], "solo_ranks": [3], "combination_ranks": [2, 3], "combination_min_triples": 1}
+SHORT_JUNIOR = {"axel_ranks": [2], "solo_ranks": [2, 3], "combination_ranks": [2, 3], "combination_min_triples": 0}
+JUNIOR_FALLS = [1.0]  # every fall; the Senior scale is in rules.json (ISU Sports Rules 2026, Rule 353)
 
 # The current baseline is for the 2026-27 game season. Unknown detailed
 # constraints remain None and are surfaced as validation-required metadata.
@@ -75,46 +85,51 @@ SEASON_RULES: dict[str, dict[str, Any]] = {
             "free": {
                 "duration_seconds": 150, "duration_tolerance_seconds": 10,
                 "max_jump_elements": 5, "requires_axel": True,
-                "max_jump_rotations": 2, "max_combinations": 2,
+                "max_jump_rotations": 2, "max_combinations": 2, "max_sequences": 1,
                 "max_jumps_per_combination": 2, "spin_count": 2,
-                "spin_types": ["combination", "one_position"],
-                "max_step_sequences": 1, "max_element_level": 2,
-                "validation_status": "draft; detailed ISU constraints require verification",
-                "unverified": ["jump_repetition", "spin_revolutions", "flying_entry", "sequence_definition"],
+                "max_twice_from_rank": 1, "repeat_factor": 0.8,
+                "repeat_limits": [{"ranks": [1], "max": 1}, {"ranks": [2], "max": 1}],
+                "spin_places": {"combination": ["CCoSp"], "one_position": ["LSp", "CSp", "SSp", "FCSp", "FSSp"]},
+                "max_step_sequences": 1, "max_choreographic_sequences": 0, "max_element_level": 2,
+                "pcs_factor": 1.7, "fall_deductions": [], "all_jump_types_bonus": 2.0,
+                "validation_status": "checked against ISU Communication 2770 (Intermediate Novice, girls)",
+                "unverified": [],
             },
         },
         "junior": {
             "short": {
                 "duration_seconds": 160, "duration_tolerance_seconds": 10,
-                "required_element_count": 7, "second_half_bonus": BONUS_SHORT, "solo_jump": "Lz",
+                "required_element_count": 7, "second_half_bonus": BONUS_SHORT, "solo_jump": "Lz", **SHORT_JUNIOR,
+                "max_step_sequences": 1, "max_choreographic_sequences": 0, "fall_deductions": JUNIOR_FALLS,
                 "flying_spin": "FCSp", "one_position_spin_alternatives": ["LSp", "SSp"],
-                "validation_status": "2026-27 solo jump and spins checked against the ISU handbook",
-                "unverified": ["minimum_jump_rotations"],
+                "validation_status": "checked against the ISU handbook 2026-27",
+                "unverified": [],
             },
             "free": {
                 "duration_seconds": 210, "duration_tolerance_seconds": 10,
                 "max_jump_elements": 6, "requires_axel": True, "max_spins": 3,
                 "second_half_bonus": BONUS_FREE, **FREE_JUMP_GROUPS,
-                "spin_types": ["combination", "flying", "choreographic"],
+                "spin_places": FREE_SPINS, "fall_deductions": JUNIOR_FALLS,
                 "max_choreographic_sequences": 1, "max_step_sequences": 0,
-                "validation_status": "jump limits checked against the ISU handbook; spin details still open",
-                "unverified": ["spin_requirements"],
+                "validation_status": "checked against the ISU handbook 2026-27",
+                "unverified": [],
             },
         },
         "senior": {
             "short": {
                 "duration_seconds": 160, "duration_tolerance_seconds": 10,
-                "required_element_count": 7, "second_half_bonus": BONUS_SHORT,
-                "validation_status": "requires official season rule validation",
-                "unverified": ["complete_required_element_list"],
+                "required_element_count": 7, "second_half_bonus": BONUS_SHORT, **SHORT_SENIOR,
+                "max_step_sequences": 1, "max_choreographic_sequences": 0,
+                "validation_status": "checked against the ISU handbook 2026-27",
+                "unverified": [],
             },
             "free": {
                 "duration_seconds": 240, "duration_tolerance_seconds": 10,
                 "max_jump_elements": 6, "requires_axel": True, "max_spins": 3,
-                "second_half_bonus": BONUS_FREE, **FREE_JUMP_GROUPS,
+                "second_half_bonus": BONUS_FREE, **FREE_JUMP_GROUPS, "spin_places": FREE_SPINS,
                 "max_step_sequences": 1, "max_choreographic_sequences": 1,
-                "validation_status": "jump limits checked against the ISU handbook; spin details still open",
-                "unverified": ["spin_composition"],
+                "validation_status": "checked against the ISU handbook 2026-27",
+                "unverified": [],
             },
         },
     },
@@ -192,6 +207,11 @@ def get_segment_rules(category: str, season: str, segment: str) -> dict[str, Any
     for rules_season, rules in known.items():
         if rules_season >= BASELINE_SEASON:
             merged.update(copy.deepcopy(rules))
+    if segment == "short":
+        flying = [merged["flying_spin"]] if merged.get("flying_spin") else ["FCSp", "FSSp"]
+        merged["spin_places"] = {"flying": flying, "combination": list(SHORT_COMBINATION_SPINS),
+                                 "one_position": merged.get("one_position_spin_alternatives") or list(ONE_POSITION_SPIN_FAMILIES)}
+        merged["different_positions"] = True
     latest = max(known)
     if latest != season:
         merged["validation_status"] = f"carried over from {latest}; {season} rules are not published or not checked yet"
@@ -211,218 +231,54 @@ def category_view(age: int, start_year: int = DEFAULT_SEASON_START_YEAR) -> dict
 
 
 
-def adapt_programs_for_category(programs: dict, skater, catalog: dict, category: str, season: str) -> dict:
-    """Build a category-appropriate layout from the skater's generated programs.
-
-    Only confirmed structural limits are applied. The season rule table keeps
-    unresolved official requirements visible for the editor and validator.
-    """
-    from .models import ElementType
-
-    value = validate_category_name(category)
-    adapted = dict(programs)
-
-    def kind(code: str):
-        return catalog[code.split("+", 1)[0]].type
-
-    def keep_segment(source, *, jumps=None, spins=None, steps=None, choreo=None):
-        selected = []
-        counts = {ElementType.JUMP: 0, ElementType.SPIN: 0, ElementType.STEP: 0, ElementType.CHOREO: 0}
-        limits = {ElementType.JUMP: jumps, ElementType.SPIN: spins, ElementType.STEP: steps, ElementType.CHOREO: choreo}
-        for code in source.elements:
-            element_type = kind(code)
-            limit = limits[element_type]
-            if limit is None or counts[element_type] < limit:
-                selected.append(code)
-                counts[element_type] += 1
-        return type(source)(source.segment, selected, source.choreo_quality, source.familiarity)
-
-    free = adapted["free"]
-    if value == "novice":
-        free = keep_segment(free, jumps=5, spins=2, steps=1, choreo=0)
-        combo_count = 0
-        for i, entry in enumerate(free.elements):
-            if kind(entry) is ElementType.JUMP:
-                parts = entry.split("+")
-                if len(parts) > 1:
-                    combo_count += 1
-                    if combo_count > 2:
-                        parts = parts[:1]
-                    else:
-                        parts = parts[:2]
-                free.elements[i] = "+".join(parts)
-        jump_codes = [part for entry in free.elements if kind(entry) is ElementType.JUMP for part in entry.split("+")]
-        if not any(catalog[c].family == "A" for c in jump_codes):
-            axel = _best_code(catalog, skater, "A", ElementType.JUMP, max_rank=2)
-            if axel:
-                jump_indexes = [i for i, entry in enumerate(free.elements) if kind(entry) is ElementType.JUMP]
-                if jump_indexes:
-                    free.elements[jump_indexes[-1]] = axel
-        free.elements = [_reduce_jump_parts(code, catalog) for code in free.elements]
-        spin_indexes = [i for i, entry in enumerate(free.elements) if kind(entry) is ElementType.SPIN]
-        if len(spin_indexes) == 2:
-            combo = _first_best(catalog, skater, COMBINATION_SPIN_FAMILIES)
-            one_position = _first_best(catalog, skater, ONE_POSITION_SPIN_FAMILIES)
-            if combo:
-                free.elements[spin_indexes[0]] = combo
-            if one_position:
-                free.elements[spin_indexes[1]] = one_position
-    elif value == "junior":
-        free = keep_segment(free, jumps=6, spins=3, steps=0, choreo=1)
-    else:
-        free = keep_segment(free, jumps=6, spins=3, steps=1, choreo=1)
-    adapted["free"] = free
-
-    if value == "junior":
-        short = adapted["short"]
-        short = type(short)(short.segment, list(short.elements), short.choreo_quality, short.familiarity)
-        rules = get_segment_rules(value, season, "short") or {}
-        prescribed = rules.get("solo_jump")
-        if prescribed:
-            solo_indexes = [
-                i for i, entry in enumerate(short.elements)
-                if kind(entry) is ElementType.JUMP and "+" not in entry
-                and catalog[entry].family != "A"
-            ]
-            replacement = _best_code(catalog, skater, prescribed, ElementType.JUMP)
-            if solo_indexes and replacement:
-                previous = short.elements[solo_indexes[-1]]
-                short.elements[solo_indexes[-1]] = replacement
-                _keep_solo_out_of_combination(short.elements, replacement, previous, skater, catalog)
-        # The three spins are filled by role: the prescribed flying spin, the
-        # one-position spin, and the change-foot combination spin.
-        spin_indexes = [i for i, entry in enumerate(short.elements) if kind(entry) is ElementType.SPIN]
-        current = [short.elements[i] for i in spin_indexes]
-        family_of = lambda code: catalog[code].family  # noqa: E731
-        combo = next((c for c in current if family_of(c) in SHORT_COMBINATION_SPINS), None) \
-            or _first_best(catalog, skater, SHORT_COMBINATION_SPINS)
-        flying = _best_code(catalog, skater, rules["flying_spin"], ElementType.SPIN) if rules.get("flying_spin") \
-            else next((c for c in current if family_of(c) in ("FCSp", "FSSp")), None)
-        alternatives = rules.get("one_position_spin_alternatives") or ONE_POSITION_SPIN_FAMILIES
-        one_position = _first_best(catalog, skater, alternatives)
-        wanted = [c for c in (flying, one_position, combo) if c]
-        for i, code in zip(spin_indexes, wanted):
-            short.elements[i] = code
-        adapted["short"] = short
-    return adapted
-
-
-COMBINATION_SPIN_FAMILIES = ("CCoSp", "FCCoSp")
 SHORT_COMBINATION_SPINS = ("CCoSp",)  # no flying entry in the short program (decision D17)
 ONE_POSITION_SPIN_FAMILIES = ("LSp", "CSp", "SSp")
 
 
 def programs_for_category(skater, catalog: dict, rules, category: str, season: str) -> dict:
     """Fresh short and free programs for a category and season from what she can
-    do now."""
-    from .programs import build_programs
+    do now. Novice skates no short program; it gets the generic one."""
+    from .programs import build_free, build_programs, build_short
 
-    return adapt_programs_for_category(build_programs(skater, catalog, rules), skater, catalog, category, season)
+    value = validate_category_name(category)
+    programs = build_programs(skater, catalog, rules) if value == "novice" else {}
+    if value != "novice":
+        programs["short"] = build_short(skater, catalog, rules, get_segment_rules(value, season, "short"))
+    programs["free"] = build_free(skater, catalog, rules, get_segment_rules(value, season, "free"))
+    return programs
+
+
+def program_calls(program, catalog: dict, category: str, season: str) -> list:
+    """What the panel would call for each planned element if all goes well."""
+    if program.segment not in segments_for_category(category):
+        return []
+    entries = [entry.split("+") for entry in program.elements]
+    return judge_program(entries, catalog, get_segment_rules(category, season, program.segment), program.segment)
 
 
 def program_problems(program, catalog: dict, rules, category: str, season: str) -> list[str]:
-    """Every rule problem of a planned program in her category and season."""
-    from .programs import validate_program
-
-    layout = validate_program(program, catalog, rules) if (category, program.segment) == ("senior", "short") else []
-    return layout + validate_category_program(program, catalog, category, season)
-
-
-def _keep_solo_out_of_combination(elements: list[str], solo: str, previous: str, skater, catalog: dict) -> None:
-    """The short program's solo jump may not appear in its combination too.
-    Swap in the solo jump it replaced, or her best other toe loop or loop."""
-    from .models import ElementType
-
-    for i, entry in enumerate(elements):
-        parts = entry.split("+")
-        if len(parts) < 2 or solo not in parts:
-            continue
-        at = parts.index(solo)
-        if at == 0 and previous not in parts:
-            parts[0] = previous
-        else:
-            options = [_best_code(catalog, skater, f, ElementType.JUMP) for f in ("T", "Lo", "S")]
-            parts[at] = next(c for c in options if c and c != solo and c not in parts)
-        elements[i] = "+".join(parts)
-
-
-def _best_code(catalog: dict, skater, family: str, element_type, max_rank: int | None = None,
-               learned: int = LEARNED) -> str | None:
-    """Her best version of a family, the way the program builder chooses.
-
-    Only versions she has learned (or, if none, her best-trained ones) count.
-    Jumps: the most valuable for her (base value x consistency squared), so a
-    79% 3Lz beats a 100% 2Lz. Spins/steps: the highest level she has learned.
-    """
-    from .programs import _level_key, _usable, _value
-
-    candidates = [e for e in catalog.values() if e.type is element_type and e.family == family
-                  and (max_rank is None or e.rank <= max_rank)]
-    if not candidates:
-        return None
-    usable = _usable(candidates, skater, learned)
-    if not any(skater.consistency.get(e.code, 0) >= learned for e in usable):
-        # Nothing learned yet: the easiest version is the one to start on.
-        return min(usable, key=lambda e: e.rank).code
-    key = (lambda e: _value(e, skater)) if candidates[0].is_jump else (lambda e: _level_key(e, skater))
-    return max(usable, key=key).code
-
-
-def _first_best(catalog: dict, skater, families, learned: int = LEARNED) -> str | None:
-    """Her best spin among several families: a learned one at the highest level."""
-    from .models import ElementType
-    from .programs import _level_key
-
-    codes = [c for c in (_best_code(catalog, skater, f, ElementType.SPIN, learned=learned) for f in families) if c]
-    if not codes:
-        return None
-    return max(codes, key=lambda c: (skater.consistency.get(c, 0) >= learned, _level_key(catalog[c], skater)))
-
-
-def _reduce_jump_parts(code: str, catalog: dict) -> str:
-    """Reduce any Novice jump above double to the same family's double/single."""
-    reduced = []
-    for part in code.split("+"):
-        element = catalog[part]
-        if element.is_jump and element.rank > 2:
-            choices = [e for e in catalog.values() if e.is_jump and e.family == element.family and e.rank <= 2]
-            if choices:
-                element = max(choices, key=lambda e: e.rank)
-        reduced.append(element.code)
-    return "+".join(reduced)
-
-
-def validate_category_program(program, catalog: dict, category: str, season: str) -> list[str]:
-    """Rule problems of a planned program."""
+    """Every rule problem of a planned program in her category and season:
+    what is missing, and which elements would not count in full."""
     entries = [entry.split("+") for entry in program.elements]
-    return _structure_problems(entries, catalog, category, season, program.segment)
+    found = _missing(entries, catalog, category, season, program.segment)
+    rows = program_rows(program, catalog, get_segment_rules(category, season, program.segment))
+    numbers = [n for n, row in enumerate(rows, 1) if row.code]  # as listed, empty places counted
+    for i, call in zip(numbers, program_calls(program, catalog, category, season)):
+        found += [f"{i}. {note}." for note in call.notes if not call.full]
+    return found
 
 
-def validate_executed_program(executed_elements: list, catalog: dict, category: str, season: str, segment: str) -> list[str]:
-    """Evaluate the elements actually performed after a segment is complete.
-
-    This is deliberately post-performance and advisory: it never rewrites the
-    score or prevents a player from choosing a physically possible Plan B.
-    """
+def missing_elements(executed_elements: list, catalog: dict, category: str, season: str, segment: str) -> list[str]:
+    """Required elements that the skated program did not have. What an element
+    lost under the rules is on its own line of the score sheet."""
     from .engine import skated_code
 
-    entries = []
-    for element in executed_elements:
-        codes = [skated_code(part) for part in element.executed.split("+")]
-        entries.append([code for code in codes if code in catalog])
-    entries = [entry for entry in entries if entry]
-    if not entries:
-        return []
-    if segment not in segments_for_category(category):
-        return _structure_problems(entries, catalog, category, season, segment)
-    return [f"As skated: {problem}" for problem in _structure_problems(entries, catalog, category, season, segment)]
+    entries = [[skated_code(part) for part in element.executed.split("+")] for element in executed_elements]
+    return _missing(entries, catalog, category, season, segment) if entries else []
 
 
-def _structure_problems(entries: list[list[str]], catalog: dict, category: str, season: str, segment: str) -> list[str]:
-    """The one rule check behind the program editor and the review after skating.
-    Each entry is one element: a list of codes, more than one for a combination."""
+def _missing(entries: list[list[str]], catalog: dict, category: str, season: str, segment: str) -> list[str]:
     from .models import ElementType
-    from .programs import jump_repetition_problems
 
     value = validate_category_name(category)
     if segment not in segments_for_category(value):
@@ -433,65 +289,26 @@ def _structure_problems(entries: list[list[str]], catalog: dict, category: str, 
     name = f"{CATEGORY_LABELS[value]} {'Short Program' if segment == 'short' else 'Free Skate'}"
     of_kind = lambda kind: [e for e in entries if catalog[e[0]].type is kind]  # noqa: E731
     jumps, spins = of_kind(ElementType.JUMP), [catalog[e[0]].family for e in of_kind(ElementType.SPIN)]
-    steps, choreo = len(of_kind(ElementType.STEP)), len(of_kind(ElementType.CHOREO))
-    groups = [e for e in jumps if len(e) > 1]
+    short = segment == "short"
+    wanted = 3 if short else rules["max_jump_elements"]
     issues = []
-
-    if segment == "short":
-        if value == "junior":
-            issues += _junior_short_problems(name, entries, jumps, groups, spins, steps, catalog, rules)
-        return issues
-
-    def at_most(count: int, key: str, what: str) -> None:
-        if rules.get(key) is not None and count > rules[key]:
-            issues.append(f"{name} allows at most {rules[key]} {what}, has {count}.")
-
-    at_most(len(jumps), "max_jump_elements", "jump elements")
-    if rules.get("requires_axel") and not any(catalog[c].family == "A" for e in jumps for c in e):
-        issues.append(f"{name} requires an Axel-type jump.")
-    if rules.get("max_jump_rotations") and any(catalog[c].rank > rules["max_jump_rotations"] for e in jumps for c in e):
-        issues.append(f"{name} does not allow triple or quadruple jumps.")
-    at_most(len(groups), "max_combinations", "jump combinations/sequences")
-    at_most(sum(any(catalog[c].family == "A" for c in e[1:]) for e in groups), "max_sequences",
-            "jump sequence (a later jump is an Axel)")
-    for e in groups:
-        if rules.get("max_jumps_per_combination") and len(e) > rules["max_jumps_per_combination"]:
-            issues.append(f"{'+'.join(e)}: {name} combinations may contain at most {rules['max_jumps_per_combination']} jumps.")
-    at_most(sum(len(e) > 2 for e in groups), "max_three_jump_combinations", "three-jump combination")
-    if rules.get("jump_repetition"):
-        issues += [f"{name}: {p}." for p in jump_repetition_problems(jumps, catalog)]
-    if rules.get("spin_count") and len(spins) != rules["spin_count"]:
-        issues.append(f"{name} requires {rules['spin_count']} spins, has {len(spins)}.")
-    at_most(len(spins), "max_spins", "spins")
-    if rules.get("max_step_sequences") == 0 and steps:
-        issues.append(f"{name} has no step sequence in {season}.")
-    else:
-        at_most(steps, "max_step_sequences", "step sequence")
-    at_most(choreo, "max_choreographic_sequences", "choreographic sequence")
-    return issues
-
-
-def _junior_short_problems(name, entries, jumps, groups, spins, steps, catalog, rules) -> list[str]:
-    issues = []
-    if len(entries) != rules["required_element_count"]:
-        issues.append(f"{name} requires {rules['required_element_count']} elements, has {len(entries)}.")
-    if (len(jumps), len(spins), steps) != (3, 3, 1):
-        issues.append(f"{name} is made of 3 jump elements, 3 spins and 1 step sequence.")
-    solos = [e[0] for e in jumps if len(e) == 1]
-    if not any(catalog[c].family == "A" for c in solos):
-        issues.append(f"{name} requires a solo Axel jump.")
-    if len(groups) != 1 or any(len(e) != 2 for e in groups):
+    if len(jumps) < wanted:
+        issues.append(f"{name} has room for {wanted} jump elements, has {len(jumps)}.")
+    if not any(catalog[c].family == "A" for e in jumps for c in e if not short or len(e) == 1):
+        issues.append(f"{name} requires {'a solo' if short else 'an'} Axel jump.")
+    if short and not any(len(e) > 1 for e in jumps):
         issues.append(f"{name} requires one combination of two jumps.")
-    jump = rules.get("solo_jump")
-    if jump and jump not in [catalog[c].family for c in solos]:
-        issues.append(f"{name} requires a solo {jump} jump.")
-    for code in sorted({c for c in solos for e in groups if c in e}):
-        issues.append(f"{name}: the solo {code} may not be repeated in the combination.")
-    if rules.get("flying_spin") and rules["flying_spin"] not in spins:
-        issues.append(f"{name} requires a {rules['flying_spin']} flying spin.")
-    if not any(f in SHORT_COMBINATION_SPINS for f in spins):
-        issues.append(f"{name} requires a change-foot combination spin (CCoSp).")
-    alternatives = rules.get("one_position_spin_alternatives") or ONE_POSITION_SPIN_FAMILIES
-    if not any(f in alternatives for f in spins):
-        issues.append(f"{name} requires a one-position spin ({' or '.join(alternatives)}).")
+    solo = rules.get("solo_jump")
+    if short and solo and not any(len(e) == 1 and catalog[e[0]].family == solo for e in jumps):
+        issues.append(f"{name} requires a solo {solo} jump.")
+    for place, families in rules["spin_places"].items():
+        stands_in = place == "choreographic" and len(spins) >= len(rules["spin_places"])  # the spare spin is called as it
+        if not any(f in families for f in spins) and not stands_in:
+            what = {"flying": "flying spin", "combination": "combination spin", "one_position": "spin in one position",
+                    "choreographic": "choreographic spin"}[place]
+            issues.append(f"{name} requires a {what} ({' or '.join(families)}).")
+    if rules.get("max_step_sequences") and not of_kind(ElementType.STEP):
+        issues.append(f"{name} has room for a step sequence.")
+    if rules.get("max_choreographic_sequences") and not of_kind(ElementType.CHOREO):
+        issues.append(f"{name} has room for a choreographic sequence.")
     return issues

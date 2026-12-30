@@ -57,13 +57,15 @@ class Rules:
     goe_min: int
     goe_max: int
     under_rotation_factor: float
-    fall_base_factor: float
+    choreo_goe_points: float  # points per GOE step of the choreographic sequence and spin
     fall_deductions: list[float]
     pcs_factor: dict[str, float]
     seconds_per_key: float
     reaction_seconds: float
     combo_consistency_factor: float
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
+    mentality: dict  # how mentality softens combo_flow penalties
+    presentation: dict[str, float]  # shares of the Presentation component
     plan_b: dict  # mid-combination choices and make-up, see engine.ComboPlan
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
@@ -72,9 +74,13 @@ class Rules:
     conditions: list[dict]  # condition of the week tiers, best first
     capability: dict  # learned / mastered thresholds, ceiling slope, see capability.py
     landing_floor: float  # chance a 0% element holds when typed perfectly
-    training: dict  # weekly training numbers, see training.py
+    training: dict  # training session numbers, see training.py
     recruitment: dict  # random skater generation, see recruitment.py
     program_rules: dict[str, dict]
+
+
+# The eight core attributes (D18), in the order the screens show them.
+ATTRIBUTES = ("jumping", "spinning", "skating_skills", "footwork", "musicality", "artistry", "stamina", "mentality")
 
 
 @dataclass
@@ -83,6 +89,7 @@ class Program:
     elements: list[str]  # planned element codes, combos joined by "+"
     choreo_quality: int = 50  # 0-100, who built the program
     familiarity: int = 50  # 0-100, how well the skater knows it
+    gaps: list = field(default_factory=list)  # empty places, [row, place id]; see layout.py
 
 
 @dataclass
@@ -90,7 +97,7 @@ class Skater:
     name: str
     age: int
     club: str
-    stats: dict[str, int]  # CURRENT attributes: skating, jumping, spinning, footwork, artistry, stamina
+    stats: dict[str, int]  # CURRENT value of each attribute in ATTRIBUTES
     potential: dict[str, int] = field(default_factory=dict)  # per-attribute development ceiling
     composure: int = 50  # "Nerves" in the design doc: higher = calmer
     competitive_judgment: int = 50  # AI decision quality; never changes execution or interactive choices
@@ -116,8 +123,9 @@ class Event:
     id: str
     name: str
     level: str
-    winning_total: float
     field_size: int
+    tier: int = 0  # 0 Local, 1 Regional, 2 National, 3 International
+    strength: float = 66  # average talent of new opponents, see rivals.py
     categories: tuple[str, ...] = ("novice", "junior", "senior")
     entry: str = "open"  # how she gets in, see season_plan.py
     recognized: bool = False  # a podium here replaces Regionals
@@ -137,6 +145,9 @@ class ExecutedElement:
     goe_value: float
     score: float
     execution: list[dict] = field(default_factory=list)  # per-jump execution detail for jump elements
+    marks: str = ""  # "+REP", "+COMBO" (judging.py); jumps without value show "*" in `executed`
+    notes: list[str] = field(default_factory=list)  # why it does not count in full
+    raw: dict = field(default_factory=dict, repr=False)  # what the panel needs to work out its value
     bonus: bool = False  # base value includes the second-half factor ("x" on the score sheet)
 
 
@@ -151,6 +162,7 @@ class SegmentResult:
     pcs: float
     deductions: dict[str, float]  # reason -> positive number to subtract
     total: float
+    bonuses: dict[str, float] = field(default_factory=dict)  # reason -> points added (Novice)
 
     @property
     def falls(self) -> int:

@@ -44,7 +44,7 @@ def play(game, first, errors_for=lambda req: 0, choose=lambda req: None, limit=5
 def test_recruit_and_start_a_career():
     game = WebGame(3)
     recruit = j(game.roll_recruit(12))
-    assert recruit["age"] == 12 and len(recruit["stats"]) == 6
+    assert recruit["age"] == 12 and len(recruit["stats"]) == 8
     week = j(game.take_recruit("career"))
     assert (week["season"], week["week"]) == (1, 1) and week["skater"]["name"] == recruit["name"]
     assert week["next"] is None and not week["plan_ready"]  # nothing entered until she has a season plan
@@ -59,12 +59,15 @@ def test_a_training_week_moves_time_on():
     rows = j(game.elements("jump"))
     code = next(r["code"] for r in rows if r["trainable"])
     after = j(game.train(code))
-    assert after["week"] == 2 and code in after["report"]
+    assert after["week"] == 1 and after["sessions"]["done"] == 1 and code in after["sessions"]["reports"][0]
+    after = j(game.train(code))  # the same twice is allowed
+    assert after["week"] == 2 and after["sessions"]["done"] == 0 and len(after["reports"]) == 2
     locked = next((r for r in rows if not r["trainable"]), None)
     if locked:
         assert "error" in game.train(locked["code"])
-    for action in (game.fitness, game.rest, lambda: game.run_through("free")):
-        assert "report" in j(action())
+    for action in (lambda: game.train_attribute("stamina"), lambda: game.train_attribute("musicality"), game.rest, lambda: game.run_through("free")):
+        assert "error" not in j(action())
+    assert game.career.week == 4
 
 
 def test_views_for_capabilities_calendar_and_programs():
@@ -83,10 +86,10 @@ def test_program_edits_and_familiarity():
     before = game.program("free")["familiarity"]
     view = j(game.program_edit("free", "move", index=0, to=2))
     assert view["familiarity"] == before  # moving doesn't cost familiarity
-    view = j(game.program_edit("free", "replace", index=0, code="2T+2T"))
-    assert view["elements"][0]["code"] == "2T+2T" and view["familiarity"] < before
+    view = j(game.program_edit("free", "set", index=0, code="2T"))
+    assert view["elements"][0]["code"] == "2T" and view["familiarity"] < before
     with pytest.raises(ValueError):
-        game.program_edit("free", "add", code="9Q")
+        game.program_edit("free", "set", index=0, code="9Q")
 
 
 def test_a_whole_career_competition_through_json():
@@ -143,11 +146,12 @@ def test_plan_b_and_tag_on_through_json():
 
 def test_save_and_load_round_trip():
     game, week = career_game()
-    game.rest()
+    for _ in range(3):  # a week and a half
+        game.rest()
     text = game.save()
     other = WebGame(9)
     restored = j(other.load(text))
-    assert restored["week"] == 2 and restored["skater"]["name"] == week["skater"]["name"]
+    assert restored["week"] == 2 and restored["sessions"]["done"] == 1 and restored["skater"]["name"] == week["skater"]["name"]
     assert other.summary(text)["week"] == 2 and other.summary("not json") is None
 
 

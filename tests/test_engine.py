@@ -4,7 +4,7 @@ import random
 
 from skaterrpg.data_loader import load_catalog, load_rules
 from skater_fixtures import load_skater
-from skaterrpg.engine import level_down, perform_program
+from skaterrpg.engine import ComboPlan, level_down, perform_program
 from skaterrpg.minigame import Attempt
 from skaterrpg.models import Outcome, Program
 from skaterrpg.programs import validate_program
@@ -123,7 +123,6 @@ def test_each_jump_keeps_its_own_mark():
 
 
 def test_second_jump_of_a_combination_is_harder_before_flow():
-    from skaterrpg.engine import ComboPlan
 
     catalog, rules, skater = load_catalog(), load_rules(), load_skater()
     parts = [catalog["3T"], catalog["3T"]]
@@ -280,7 +279,6 @@ def test_tag_on_options_are_not_filtered_by_program_legality():
 
 
 def test_auto_mode_uses_judgment_to_choose_highest_expected_value():
-    from skaterrpg.engine import ComboPlan
     from skaterrpg.minigame import AutoExecutor
 
     catalog, rules, skater = load_catalog(), load_rules(), load_skater()
@@ -316,3 +314,16 @@ def test_make_up_option_remains_available_even_if_it_breaks_program_rules():
     elements = skate(["3F+2T+2Lo", "3S+2T", "2A+2T", "3Lz+3T", "3Lo"], executor)
     assert elements[-1].executed == "3Lo"
     assert any("add" in options for options in executor.offered)
+
+
+def test_mentality_softens_a_mistake_in_a_combination():
+    def flow(mentality):
+        skater = load_skater()
+        skater.stats["mentality"] = mentality
+        catalog, rules = load_catalog(), load_rules()
+        program = Program("free", ["3Lz+3T"])
+        plan = ComboPlan(1, "3Lz+3T", [catalog["3Lz"], catalog["3T"]], skater, program, 0, 1, rules, catalog, [], random.Random(0))
+        return plan.flow_after(Outcome.SHAKY), plan.flow_after(Outcome.CLEAN)
+
+    assert flow(50)[0] == load_rules().combo_flow["shaky"] < flow(90)[0] < 0
+    assert flow(50)[1] == flow(90)[1]

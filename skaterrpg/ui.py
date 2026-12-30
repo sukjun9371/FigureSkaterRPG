@@ -13,7 +13,8 @@ from .competition_categories import CATEGORY_LABELS, eligible_categories
 from .condition import condition_modifier
 from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
-from .models import ElementDef, ElementType, Event, Rules, Skater
+from .models import ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
+from .rivals import record_event
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
 
@@ -21,7 +22,7 @@ MARKS = {MASTERED: "M", LEARNED: "L", LEARNING: "~", NEW: "-", LOCKED: "x"}
 LEGEND = "M mastered (85+)   L learned (50+)   ~ learning   - not started   x locked   (n) her natural limit"
 FAMILY_NAMES = {
     "T": "Toe loop", "S": "Salchow", "Lo": "Loop", "F": "Flip", "Lz": "Lutz", "A": "Axel",
-    "LSp": "Layback", "CSp": "Camel", "SSp": "Sit", "FCSp": "Flying camel", "FSSp": "Flying sit",
+    "ChSp": "Choreographic", "LSp": "Layback", "CSp": "Camel", "SSp": "Sit", "FCSp": "Flying camel", "FSSp": "Flying sit",
     "CCoSp": "Combination", "FCCoSp": "Flying combo", "StSq": "Step sequence", "ChSq": "Choreo seq.",
 }
 
@@ -65,7 +66,7 @@ def show_skater(skater: Skater, rules: Rules | None = None) -> None:
     print(f"\n{skater.name}, {skater.age}  ({skater.club})")
     if skater.blurb:
         print(f"  {skater.blurb}")
-    print("  " + "  ".join(f"{k.title()} {v}/{skater.potential_of(k)}" for k, v in skater.stats.items())
+    print("  " + "  ".join(f"{k.replace('_', ' ').capitalize()} {skater.stat(k)}/{skater.potential_of(k)}" for k in ATTRIBUTES)
           + "   (current/potential)")
     condition = skater.condition
     if rules:
@@ -126,8 +127,10 @@ CATEGORIES = [
 ]
 
 
-def pick_from(kind: ElementType, skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str) -> ElementDef:
-    elements = [e for e in catalog.values() if e.type is kind]
+def pick_from(kind: ElementType, skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str,
+              elements: list[ElementDef] | None = None) -> ElementDef:
+    """One element of a kind, or of the given `elements`."""
+    elements = elements or [e for e in catalog.values() if e.type is kind]
     print(f"\n        {'Element':<38}{'trained':>8}  {'status':<9}")
     return elements[choose(prompt, [element_line(skater, e, catalog, rules) for e in elements])]
 
@@ -190,11 +193,14 @@ def run_competition(
     rng: random.Random,
     category: str = "senior",
     season: str = "2026-27",
+    pool: list | None = None,
+    week: int = 14,
+    season_number: int = 1,
 ) -> tuple[int, int, float]:
     """Skate the category's programs. Returns (place, field size, total)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
-    competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season)
+    competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
     for segment in competition.segments:
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
         result = competition.skate(segment)
@@ -202,5 +208,7 @@ def run_competition(
         print("\n" + format_standings(competition.standings(segment), segment))
     final = competition.standings("free")
     place = [e.is_player for e in final].index(True) + 1
+    if pool is not None:
+        record_event(pool, [e.rival for e in final], event, season_number)
     print(f"\n{skater.name} finishes {place} of {len(final)} at the {event.name}.")
     return place, len(final), competition.player.total
