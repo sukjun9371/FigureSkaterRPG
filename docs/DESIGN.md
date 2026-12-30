@@ -46,6 +46,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #6: step 2 + training pace | 2026-12-28 | Current attributes vs potential, Energy replaces fatigue, save versions; training speed by rotation and level (D7-D9) | Merged |
 | PR #7: random skaters, Plan B | 2026-12-28 | Random recruits with a simulated childhood, no presets (D10-D12); combination flow, Plan B, tag-on (D13-D16); spin and combination layout rules (D17) | Merged |
 | PR #8: web version | 2026-12-28 | Play in the browser on a phone: 6-button pad, all screens; Python rules run in the browser (Pyodide); GitHub Pages | Merged |
+| PR #9-#11: docs | 2026-12-28 | Design doc refresh, Energy wording, competition category and execution specs | Merged |
+| PR #12: competition systems | 2026-12-28 | Novice/Junior/Senior categories, q / < / << calls, pops, post-performance rule review, opponents skated through the same engine | Merged |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -55,7 +57,7 @@ Start menu: New career / Continue career / Quick competition.
 Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--event <id>`
 (straight to one competition), `--seed <n>` (repeatable).
 
-**Tests:** 139 automated tests (`python -m pytest`), as of PR #8.
+**Tests:** run `python -m pytest`; GitHub runs them on every pull request.
 
 **Current design work:** The athlete development plan and every decision since (D1-D17, with an implementation status table) are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). It distinguishes implemented behavior from planned behavior; where decisions supersede older descriptions, the decision log takes precedence.
 
@@ -330,8 +332,8 @@ Open, as of PR #9:
       attributes can grow through training (D10 point 5).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Opponents** are random scores, don't develop, and don't depend on the skater's
-      level; no age categories (a 9-year-old enters senior events); no qualification.
+- [ ] **Opponents** are varied copies of the player's skater and don't come back; see
+      `RIVAL_SIMULATION_SPEC.md`. No qualification for bigger events yet.
 - [ ] **Club reputation** exists only as a recruiting knob (D12); the club itself isn't built.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Layout rules not checked yet:** an Axel in the free skate, the short program's

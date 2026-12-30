@@ -530,12 +530,10 @@ Keep three concepts distinct:
 2. **Program quality and fit:** the quality of the program's choreography, music selection, transitions, structure, and how well these choices suit the skater.
 3. **Program execution:** how well the skater actually delivers the program, including familiarity, consistency, condition, stamina over time, and competitive delivery.
 
-The five PCS performance dimensions should be evaluated separately, using relevant athlete capabilities together with program design and execution:
-- Skating Skills
-- Transitions
-- Performance
-- Composition
-- Interpretation of Music
+The three PCS components used by the ISU since 2022-23, and by the game's scoring code, should be evaluated separately, using relevant athlete capabilities together with program design and execution:
+- **Composition:** program design, including what was formerly judged as Transitions
+- **Presentation:** performance and interpretation of the music
+- **Skating Skills:** edges, speed, flow, control, and ice coverage
 
 Program quality should eventually be a separate development system from permanent athlete attributes and element proficiencies. Programs may be developed, improved, replaced, and reused. Program run-throughs/practice should improve program familiarity and performance consistency, without necessarily increasing the skater's underlying attributes.
 

@@ -365,7 +365,7 @@ The program validator must return structured rule violations or warnings rather 
 Do not silently treat these as settled:
 
 - Final source-verified Novice jump-combination, repetition, spin-revolution, and flying-entry rules.
-- Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 4.
+- Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 5.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
 - Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 5.2 is an extrapolation only.
 - Complete Senior Short Program required-element list and any season-specific changes.
