@@ -2,6 +2,7 @@
 
 import json
 import random
+from types import SimpleNamespace
 
 from skaterrpg import __main__ as start
 from skaterrpg.data_loader import load_rules
@@ -58,3 +59,13 @@ def test_an_empty_name_keeps_hers():
     game.roll_recruits()
     hers = game.show_recruit(1)["name"]
     assert game.take_recruit("career", None, "  ")["skater"]["name"] == hers
+
+
+def test_first_ages_center_on_10_to_14(monkeypatch):
+    seen = []
+    monkeypatch.setattr("skaterrpg.recruitment.generate_skater",
+                        lambda age, *a, **k: seen.append(age) or SimpleNamespace(name=str(len(seen)), age=age))
+    for seed in range(300):
+        found = [s.age for s in first_candidates(random.Random(seed))]
+        assert found == sorted(set(found)) and len(found) == 3
+    assert sum(10 <= a <= 14 for a in seen) > 0.75 * len(seen) and min(seen) >= 6 and max(seen) <= 19 and set(seen) - set(range(10, 15))

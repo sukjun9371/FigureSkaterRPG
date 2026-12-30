@@ -325,7 +325,7 @@ function elementRows(rows, clickable) {
   return rows.map(r => `
     <button class="item" data-code="${r.code}" ${clickable(r) ? "" : "disabled"}>
       <span class="code">${esc(r.code)}</span>
-      <span>${esc(r.name)}<br><span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
+      <span>${esc(r.name)}<br><span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
       <span class="pct">${pct(r.training)}</span>
     </button>`).join("");
 }
@@ -358,14 +358,14 @@ function attributeScreen() {
 
 function capabilityScreen() {
   const c = api("capabilities");
-  const cell = x => x ? `<td><span class="status-${x.status}">${x.training}</span>${x.limit < 100 ? `<span class="muted">(${x.limit})</span>` : ""}</td>` : "<td></td>";
+  const cell = x => x ? `<td><span class="status-${x.status}">${x.training}</span>${x.limit < 100 && x.limit > 0 ? `<span class="muted">(${x.limit})</span>` : ""}</td>` : "<td></td>";
   const table = (rows, heads) => `<div class="scroll"><table>
       <tr><th class="l"></th>${heads.map(h => `<th>${h}</th>`).join("")}</tr>
       ${rows.map(r => `<tr><td class="l">${esc(r.family)}</td>${r.cells.map(cell).join("")}</tr>`).join("")}
     </table></div>`;
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Capabilities</h3></div>
-    <p class="small muted">Training % per element. <span class="status-mastered">Green</span> mastered (85+), <span class="status-learned">blue</span> learned (50+), <span class="status-learning">amber</span> learning. (n) = her natural limit.</p>
+    <p class="small muted">Training % per element. <span class="status-mastered">Green</span> mastered (85+), <span class="status-learned">blue</span> learned (50+), <span class="status-learning">amber</span> learning. (n) = her natural limit. Only a few exceptional jumpers can ever learn the 3A or quads.</p>
     <div class="card"><h3>Jumps</h3>${table(c.jumps, ["1", "2", "3", "4"])}</div>
     <div class="card"><h3>Spins and steps</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
   on("back", backToWeek);

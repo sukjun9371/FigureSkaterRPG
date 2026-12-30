@@ -93,7 +93,7 @@ def element_cell(skater: Skater, element: ElementDef, catalog: dict[str, Element
     st = status(skater, element, catalog, rules)
     cell = f"{training(skater, element):>3} {MARKS[st]}"
     top = ceiling(skater, element, rules)
-    if top < 100:
+    if 0 < top < 100:
         cell += f"({top})"
     return f"{cell:<11}"
 
