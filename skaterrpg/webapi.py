@@ -37,7 +37,7 @@ from .competition import Competition
 from .competition_categories import (
     DEFAULT_SEASON_START_YEAR,
     category_view, get_segment_rules, program_problems, programs_for_category, recommended_category, season_id,
-    segments_for_category, validate_category_choice, missing_elements, program_calls,
+    segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
 from .condition import condition_modifier, roll_condition
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules, skater_from_dict
@@ -378,6 +378,7 @@ class WebGame:
                 "available_segments": list(segments_for_category(self.current_category)),
                 "season": self.season,
                 "rule_spec": spec,
+                "base": planned_base(p, self.catalog, self.current_category, self.season),
                 "familiarity": p.familiarity, "choreo": p.choreo_quality,
                 "problems": program_problems(p, self.catalog, self.rules, self.current_category, self.season),
                 "warnings": program_warnings(p, s, self.catalog, self.rules)}
@@ -513,6 +514,10 @@ class WebGame:
             response = None
         return self._advance(lambda: self.steps.send(response))
 
+    def free_plan(self) -> dict:
+        """The free skate between the segments, for the program editor (program_edit works as always)."""
+        return {**self.program("free"), "situation": self.comp.situation()}
+
     def next_segment(self) -> dict:
         if self.segment == "short" and self.current_category != "novice":
             return self._start_segment("free")
@@ -521,15 +526,17 @@ class WebGame:
     def _finish_competition(self) -> dict:
         final = self.comp.standings("free")
         place = [e.is_player for e in final].index(True) + 1
+        changed = self.comp.restore_programs()
         view = {"type": "competition_done", "event": self.comp.event.name, "place": place, "of": len(final),
-                "total": self.comp.player.total, "standings": self._standings("free")}
+                "total": self.comp.player.total, "standings": self._standings("free"),
+                "earned": ["Her free skate is back to the program she came with."] if changed else []}
         if self.quick is None:
             record_event(self.career.rivals, [e.rival for e in final], self.comp.event, self.career.season)
             mileage = self.career.program_mileage(place, self.rules, self.rng)
             news = self.career.record(self.event_id, place, len(final), self.comp.player.total)
             competition_energy(self.skater, self.rules)
             earned = news + mileage + season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
-            view["earned"] = earned
+            view["earned"] += earned
             view["week"] = self._end_week([f"{self.comp.event.name}: placed {place} of {len(final)}.", *earned])
         self.comp = self.steps = self.request = None
         return view

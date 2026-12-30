@@ -61,6 +61,13 @@ Competition orchestration must therefore be category-aware:
 - Novice: start directly with Free Skate, then finish the event.
 - Junior/Senior: Short Program first, then Free Skate, then finish the event.
 
+### Changing the free skate after the short (owner's request, built 2026-12-30)
+
+- Between the segments the player sees her place, the gaps to the leader, to third place and to the next skater, and may edit the free skate with the normal editor and rules. The editor shows the planned base value.
+- Changes count for this competition only. Afterwards the free skate and its familiarity are back to what she entered with.
+- Each changed element costs familiarity for that free skate, as in training weeks; reordering is free. PROVISIONAL.
+- Not for Novice, which has only a free skate. Opponents do not change their programs.
+
 ## 4. Competition calendar, eligibility, and qualification
 
 Competition availability is determined by the skater's selected category for the season and the event's entry pathway. Being age-eligible for a category does not automatically make a skater eligible for every competition in that category.

@@ -549,13 +549,14 @@ function recordScreen(r = api("record"), name = "Career record", back = null) {
 // ------------------------------------------------------------------ program editor
 
 function programScreen(segment, back) {
-  let p = api("program", segment);
+  const event = back === "competition";  // between the short and the free: only the free, for this event
+  let p = event ? api("free_plan") : api("program", segment);
   if (!p.available_segments.includes(segment)) { segment = p.available_segments[0]; p = api("program", segment); }
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Programs</h3></div>
-    <div class="chips">
+    <div class="topbar"><button class="link" id="back">‹ ${event ? "Results" : "Week"}</button><h3>${event ? "Free skate tonight" : "Programs"}</h3></div>
+    ${event ? `<div class="banner"><b>${esc(p.situation)}</b><br>Changes count for this competition only.</div>` : `<div class="chips">
       ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
-    </div>
+    </div>`}
     <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
     ${p.rule_spec ? '<details class="card"><summary>Program rules</summary><p>' +
       (p.rule_spec.duration_seconds !== undefined ? 'Duration: ' + Math.floor(p.rule_spec.duration_seconds / 60) + ':' + String(p.rule_spec.duration_seconds % 60).padStart(2, '0') + ' ± ' + (p.rule_spec.duration_tolerance_seconds || 0) + 's<br>' : '') +
@@ -576,7 +577,8 @@ function programScreen(segment, back) {
       (p.rule_spec.spin_types && p.rule_spec.spin_types.length ? 'Spin types: ' + p.rule_spec.spin_types.join(', ') + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
       (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</details>' : ""}
-    <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through brings it back.</p>
+    <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity${event ? ", so she is a little less safe tonight" : "; a run-through brings it back"}.</p>
+    <p class="small">Planned base value <b class="mono">${p.base.toFixed(2)}</b></p>
     ${back === "week" ? `<button class="btn" id="prepare">Choreography and costume<small>Quality ${p.choreo} · familiarity ${p.familiarity}</small></button>` : ""}
     <p class="small"><b>To reorder:</b> drag an element by its handle, or press and hold anywhere on it. Each place only takes the kind of element it is for.</p>
     ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
@@ -589,23 +591,25 @@ function programScreen(segment, back) {
           ${e.place ? `<button class="link" data-act="set" data-i="${i}">${e.code ? "Change" : "Choose"}</button>` : ""}
           ${e.code ? `<button class="link" data-act="clear" data-i="${i}" aria-label="Empty this place">✕</button>` : ""}
         </span>
-      </div>`).join("")}</div>`);
-  on("back", backToWeek);
+      </div>`).join("")}</div>
+    ${event ? `<button class="btn primary" id="skate">Skate this free program</button>` : ""}`);
+  on("back", event ? () => Competition.sheet(Competition.short) : backToWeek);
+  on("skate", () => Competition.dispatch(api("next_segment")));
   on("prepare", () => prepareScreen(segment, back));
   onAll("[data-seg]", el => programScreen(el.dataset.seg, back));
   onAll("[data-act]", el => {
     const i = Number(el.dataset.i), act = el.dataset.act;
-    if (act === "set") return pickElement(segment, i);
+    if (act === "set") return pickElement(segment, i, back);
     const y = window.scrollY;
     api("program_edit", segment, "clear", i);
-    writeSave();
+    if (!event) writeSave();
     programScreen(segment, back);
     window.scrollTo(0, y);
   });
   dragToReorder(document.getElementById("program"), (from, to) => {
     const y = window.scrollY;
     api("program_edit", segment, "move", from, null, to);
-    writeSave();
+    if (!event) writeSave();
     programScreen(segment, back);
     window.scrollTo(0, y);
   });
@@ -685,10 +689,10 @@ function dragToReorder(list, moved) {
 }
 
 // Fill one place of the program. Only elements that belong there are offered.
-function pickElement(segment, index, combo = null, picked = []) {
+function pickElement(segment, index, back, combo = null, picked = []) {
   const c = api("program_choices", segment, index, picked);
   const building = c.min_jumps > 1 || (combo && c.max_jumps > 1);
-  const apply = code => { api("program_edit", segment, "set", index, code); writeSave(); programScreen(segment, "week"); };
+  const apply = code => { api("program_edit", segment, "set", index, code); if (back !== "competition") writeSave(); programScreen(segment, back); };
   if (building && picked.length >= c.max_jumps) return apply(picked.join("+"));
   render(`
     <div class="topbar"><button class="link" id="back">‹ Program</button><h3>${esc(c.place)}</h3></div>
@@ -701,11 +705,11 @@ function pickElement(segment, index, combo = null, picked = []) {
       ${picked.length ? `<button class="link" id="clear">Start again</button>` : ""}</div>` : ""}
     <p class="small muted">You can pick elements she hasn't learned yet, but they rarely land.</p>
     <div class="list">${elementRows(c.rows, () => true)}</div>`);
-  on("back", () => programScreen(segment, "week"));
-  onAll("[data-combo]", el => pickElement(segment, index, !!el.dataset.combo));
+  on("back", () => programScreen(segment, back));
+  onAll("[data-combo]", el => pickElement(segment, index, back, !!el.dataset.combo));
   on("use", () => apply(picked.join("+")));
-  on("clear", () => pickElement(segment, index, combo));
-  onAll(".item", el => building ? pickElement(segment, index, true, picked.concat(el.dataset.code)) : apply(el.dataset.code));
+  on("clear", () => pickElement(segment, index, back, combo));
+  onAll(".item", el => building ? pickElement(segment, index, back, true, picked.concat(el.dataset.code)) : apply(el.dataset.code));
 }
 
 // ------------------------------------------------------------------ competition: the pad mini-game
@@ -1028,7 +1032,10 @@ const Competition = {
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
         <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table></div>
       ${this.standings(v.standings, v.segment)}
+      ${v.segment === "short" ? `<button class="btn" id="adjust">Change the free skate<small>For this competition only</small></button>` : ""}
       <button class="btn primary" id="continue">${v.segment === "short" ? "On to the free skate" : "Final results"}</button>`);
+    if (v.segment === "short") this.short = v;
+    on("adjust", () => { programScreen("free", "competition"); window.scrollTo(0, 0); });
     on("continue", () => this.dispatch(api("next_segment")));
   },
 

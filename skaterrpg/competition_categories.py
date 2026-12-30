@@ -11,6 +11,7 @@ from typing import Any
 
 from .judging import judge_program
 from .layout import program_rows
+from .scoring import bonus_positions
 
 CATEGORIES = ("novice", "junior", "senior")
 CATEGORY_LABELS = {"novice": "Novice", "junior": "Junior", "senior": "Senior"}
@@ -254,6 +255,16 @@ def program_calls(program, catalog: dict, category: str, season: str) -> list:
         return []
     entries = [entry.split("+") for entry in program.elements]
     return judge_program(entries, catalog, get_segment_rules(category, season, program.segment), program.segment)
+
+
+def planned_base(program, catalog, category: str, season: str) -> float:
+    """What the program is worth in base value if every element comes off as
+    planned: after the calls of judging.py, with the second-half bonus."""
+    spec = get_segment_rules(category, season, program.segment)
+    bonus = bonus_positions(program.elements, catalog, spec)
+    factor = ((spec or {}).get("second_half_bonus") or {}).get("factor", 1)
+    return round(sum(sum(catalog[code].base_value * share for code, share in zip(call.codes, call.values)) * (factor if i in bonus else 1)
+                     for i, call in enumerate(program_calls(program, catalog, category, season))), 2)
 
 
 def program_problems(program, catalog: dict, rules, category: str, season: str) -> list[str]:

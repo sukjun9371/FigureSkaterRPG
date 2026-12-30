@@ -15,7 +15,7 @@ from . import choreography, scouting
 from .choreography import carry_over
 from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
-                                     season_id, segments_for_category)
+                                     planned_base, season_id, segments_for_category)
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules, skater_from_dict
 from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
 from .models import ElementDef, Program, Rules, Skater
@@ -191,7 +191,7 @@ class CareerScreens:
             executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
             place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
                                                  self.career.category, self.season, self.career.rivals,
-                                                 self.career.week, self.career.season)
+                                                 self.career.week, self.career.season, self.adjust_free)
             mileage = self.career.program_mileage(place, self.rules, self.rng)
             news = self.career.record(event_id, place, size, total)
             competition_energy(self.skater, self.rules)
@@ -452,7 +452,16 @@ class CareerScreens:
     # ------------------------------------------------------------ program editor
 
     def edit_programs(self) -> None:
-        segment = self.pick_segment("Edit which program?")
+        self.edit_program(self.pick_segment("Edit which program?"))
+
+    def adjust_free(self, competition) -> None:
+        """Between the segments she can still change what she does in the free, for this event only."""
+        print(f"\n{competition.situation()}")
+        self.show_program(self.skater.programs["free"])
+        if choose("Her free skate", ["Keep it as planned", "Change it for this competition"]) == 1:
+            self.edit_program("free")
+
+    def edit_program(self, segment: str) -> None:
         program = self.skater.programs[segment]
         spec = get_segment_rules(self.career.category, self.season, segment)
         while True:
@@ -483,7 +492,8 @@ class CareerScreens:
 
     def show_program(self, program: Program) -> None:
         print(f"\n{SEGMENT_NAMES[program.segment].upper()}   familiarity {program.familiarity}   "
-              f"choreography {program.choreo_quality}")
+              f"choreography {program.choreo_quality}   "
+              f"planned base value {planned_base(program, self.catalog, self.career.category, self.season):.2f}")
         bonus = bonus_positions(program.elements, self.catalog,
                                 get_segment_rules(self.career.category, self.season, program.segment))
         skated = iter(range(len(program.elements)))

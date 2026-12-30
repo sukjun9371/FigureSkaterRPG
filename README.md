@@ -161,6 +161,9 @@ shows the selected category's season rule baseline, validates the category-speci
 structural requirements, and flags any details that still require official-rule
 verification. Each change costs 5 familiarity; a run-through week brings it back.
 
+In a Junior or Senior competition you can still change the free skate after the short, to play
+it safe or go for more. The change counts for that competition only.
+
 ### Competition categories and execution
 
 At recruitment, choose an age-eligible category using age on July 1: Novice, Junior, or
