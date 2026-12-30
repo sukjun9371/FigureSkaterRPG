@@ -50,7 +50,7 @@ from .minigame import (
 )
 from .models import ATTRIBUTES, ElementType, Outcome, Skater
 from .programs import program_warnings
-from .recruitment import generate_skater
+from .recruitment import first_candidates, generate_skater
 from .records import career_record
 from .reputation import component_bonus
 from .rivals import record_event, rivals_view
@@ -71,6 +71,7 @@ class WebGame:
         self.names = load_names()
         self.career: Career | None = None
         self.recruit: Skater | None = None
+        self.recruits: list[Skater] = []
         self.quick: Skater | None = None  # skater of a quick competition (not saved)
         self.quick_category: str | None = None
         self.comp: Competition | None = None
@@ -109,6 +110,19 @@ class WebGame:
         age = self.rng.randint(low, high) if age is None else max(low, min(high, int(age)))
         self.recruit = generate_skater(age, self.rng, catalog=self.catalog, rules=self.rules,
                                        calendar=self.calendar, names=self.names)
+        return self._recruit_view()
+
+    def roll_recruits(self, age: int | None = None) -> list[dict]:
+        """The skaters to choose from before a career or a quick competition."""
+        self.recruits = first_candidates(age, self.rng, self.catalog, self.rules, self.calendar, self.names)
+        return [self.skater_view(s) for s in self.recruits]
+
+    def show_recruit(self, index: int) -> dict:
+        """One of them in detail; take_recruit takes the one shown last."""
+        self.recruit = self.recruits[index]
+        return self._recruit_view()
+
+    def _recruit_view(self) -> dict:
         view = self.skater_view(self.recruit)
         view["category_options"] = category_view(self.recruit.age)
         view["programs_by_category"] = {

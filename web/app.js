@@ -160,23 +160,35 @@ function recruitScreen(mode, age = null) {
     <h2>Recruit a skater</h2>
     <p class="muted">Choose her age. Her childhood of training is played out with the real rules.</p>
     <div class="chips" id="ages">
-      <button class="chip" data-age="" aria-pressed="${age === null}">Random</button>
+      <button class="chip" data-age="" aria-pressed="${age === null}">Different ages</button>
       ${Array.from({ length: high - low + 1 }, (_, i) => low + i).map(a => `<button class="chip" data-age="${a}" aria-pressed="${a === age}">${a}</button>`).join("")}
     </div>
-    <button class="btn primary" id="roll">Find a skater</button>`);
+    <button class="btn primary" id="roll">Find three skaters</button>`);
   on("back", startScreen);
   onAll("#ages .chip", el => recruitScreen(mode, el.dataset.age ? Number(el.dataset.age) : null));
-  on("roll", () => showRecruit(mode, age));
+  on("roll", () => chooseRecruit(mode, age));
 }
 
-function showRecruit(mode, age) {
-  const s = api("roll_recruit", age);
+// Three skaters side by side, as in the club's off-season search. `rows`: the same three again.
+function chooseRecruit(mode, age, rows = api("roll_recruits", age)) {
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Choose your skater</h3></div>
+    ${rows.map((s, i) => `${skaterCard(s, false)}
+      <button class="btn primary" data-pick="${i}">Choose ${esc(s.name)}</button>`).join("")}
+    <button class="btn" id="again">Find three others</button>`);
+  on("back", () => recruitScreen(mode, age));
+  on("again", () => { chooseRecruit(mode, age); window.scrollTo(0, 0); });
+  onAll("[data-pick]", el => { showRecruit(mode, age, rows, Number(el.dataset.pick)); window.scrollTo(0, 0); });
+}
+
+function showRecruit(mode, age, rows, index) {
+  const s = api("show_recruit", index);
   let selectedCategory = s.category_options.recommended;
   const choices = s.category_options.eligible;
   // The card previews the programs she would skate in the chosen category.
   const card = () => skaterCard({ ...s, programs: s.programs_by_category[selectedCategory] }, true, selectedCategory);
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
+    <div class="topbar"><button class="link" id="back">‹ All three</button><h3>Recruit</h3></div>
     <div id="recruit-card">${card()}</div>
     <div class="card">
       <h3>Choose competition category</h3>
@@ -186,12 +198,8 @@ function showRecruit(mode, age) {
       </div>
       <p class="small muted">Default selection: ${esc(choices.find(c => c.id === selectedCategory).label)}. You can choose any eligible category.</p>
     </div>
-    <div class="grid2">
-      <button class="btn" id="again">Roll another</button>
-      <button class="btn primary" id="take">Take her</button>
-    </div>`);
-  on("back", () => recruitScreen(mode, age));
-  on("again", () => showRecruit(mode, age));
+    <button class="btn primary" id="take">Take her</button>`);
+  on("back", () => chooseRecruit(mode, age, rows));
   onAll("#category-choices .chip", el => {
     selectedCategory = el.dataset.category;
     main.querySelectorAll("#category-choices .chip").forEach(b => b.setAttribute("aria-pressed", String(b === el)));

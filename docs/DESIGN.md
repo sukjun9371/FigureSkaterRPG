@@ -52,8 +52,9 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version. Season plan: events by category, qualification, Grand Prix, Worlds selection | Merged |
 | PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
 | PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, skater reputation, variable sessions and week events (D21), career record with achievements | Merged |
-| PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Documentation only |
-| PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34); seasons named by age and level; changing the free skate after the short; random Grand Prix hosts | In review |
+| PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Merged with #18 |
+| PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34); seasons named by age and level; changing the free skate after the short; random Grand Prix hosts, earlier invitations | Merged |
+| PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -244,7 +245,8 @@ weaknesses, composure, and the age she started skating (mostly around 6). Then i
 **plays out her childhood with the real training rules**, so what she can do fits her
 age and talent: at 9 she typically has her singles and is starting doubles and spins;
 by 15-16 most skaters have most triples. Finally she gets a legal short and free
-program built from what she can do. Don't like her? Roll another one.
+program built from what she can do. The game shows three to choose from
+(club D35).
 
 As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the
