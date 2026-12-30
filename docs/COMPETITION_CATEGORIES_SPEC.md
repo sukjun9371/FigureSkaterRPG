@@ -116,7 +116,7 @@ Junior Grand Prix participation is determined through a dedicated national-level
 - Assignment allocation is based on the qualifying competition result, not on the Senior Grand Prix qualification-points threshold or invitation ranking.
 - The exact placement-to-assignment mapping, tie-breakers, field size, and any country/federation-specific allocation rules remain to be defined and configurable.
 
-The event's working name is **Junior Grand Prix National Qualifier**. Whether it is a standalone event or integrated with an existing Junior national competition remains an open design question; it must be represented as a distinct qualification function even if it shares an event with another championship.
+The **Junior Grand Prix National Qualifier is a standalone competition**, separate from the Junior National Championships and other domestic championship events. It must have its own event entry, schedule, results, and qualification outcome. Its sole qualification purpose is to determine each participating skater's Junior Grand Prix assignment entitlement for the season.
 
 ### 4.5 Junior and Senior Grand Prix Final qualification
 
@@ -346,7 +346,7 @@ Do not silently treat these as settled:
 - Exact scoring treatment for invalid elements and rule violations.
 - Novice second-half bonus applicability and any separate novice bonus-point system.
 - Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
-- Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, field size, and whether the qualifier is standalone or integrated with another Junior national event.
+- Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, and field size.
 - Senior Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.
 - Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
