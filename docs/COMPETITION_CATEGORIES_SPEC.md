@@ -91,9 +91,9 @@ Apply this podium exemption:
 - The exemption removes only the Regional Championships requirement. It does not automatically qualify the skater for National Championships, guarantee a national entry, or replace any applicable federation selection or quota rules.
 - The set of competitions whose podium finishes count as recognized results, and the period for which a podium result remains valid, must be configurable. Do not treat an arbitrary exhibition or unrecognized event as qualifying without an explicit event-data designation.
 
-### 4.4 Senior Grand Prix invitations and assignments
+### 4.3 Senior Grand Prix invitations and assignments
 
-Senior Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Senior Grand Prix event entry lists. Junior Grand Prix uses the separate domestic qualification pathway in section 4.3.
+Senior Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Senior Grand Prix event entry lists. Junior Grand Prix uses the separate domestic qualification pathway in section 4.4.
 
 - A skater must meet a configurable minimum Grand Prix qualification-points threshold to be considered.
 - Among eligible skaters who meet the threshold, invitations are offered in ranking order until each event's available invitation slots are filled.
@@ -104,7 +104,7 @@ Senior Grand Prix is a Senior-only international invitation series. Novice and J
 
 The exact qualification-points sources, threshold, tie-breakers, invitation timing, and event capacities remain configurable design values to be balanced. The initial model should support designated qualifying competitions and/or a season ranking as sources without requiring a rewrite.
 
-### 4.3 Junior Grand Prix National Qualifier
+### 4.4 Junior Grand Prix National Qualifier
 
 Junior Grand Prix participation is determined through a dedicated national-level qualifying competition held **before the Junior Grand Prix series begins**. This is a Junior-only pathway and is separate from the Senior Grand Prix invitation system.
 
@@ -153,6 +153,7 @@ Keep these values distinct in the data model:
 2. **Grand Prix qualification points:** points or ranking values used to determine who receives Grand Prix invitations.
 3. **Grand Prix series points:** placement points earned at each Grand Prix event and accumulated to determine Grand Prix Final qualification.
 4. **National selection status:** a federation decision for World Championships or World Junior Championships; it is not a competition score.
+5. **Junior Grand Prix assignment entitlement:** zero, one, or two assignments earned through the Junior Grand Prix National Qualifier; this is distinct from Senior invitation qualification points and Grand Prix series points.
 
 Do not use raw TES/PCS totals as a substitute for series placement points or national selection decisions.
 
