@@ -433,3 +433,7 @@ Owner's decision, built in `skaterrpg/scouting.py`.
 ### D34. Seasons without calendar years (2026-12-30)
 
 Owner's decision. No screen shows a season year such as 2026-27. A season is named by the skater's age and how many seasons she has been at that level: "Age 18 · Senior season 3". The club's money table adds the name for seasons of former skaters. Inside the game the year still counts up, because the ISU rules (required jumps and spins) change by season.
+
+### D35. Three candidates in a new career too (2026-12-30)
+
+After the owner asked why recruiting did not show three options: a new career (and a quick competition) now shows three skaters at once, like the club's off-season search. They are all of the age the player picked, or of three different ages. They cost nothing, and the player may look for three others as often as wanted. The off-season search stays at three per season, with a signing fee.

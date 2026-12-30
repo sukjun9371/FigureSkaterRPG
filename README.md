@@ -34,12 +34,12 @@ On Windows use `py -m skaterrpg` if `python` is not found.
 
 ## Career mode
 
-**Recruit a random skater.** Choose her age (6-19, or leave it to chance) and the game
-generates her: a potential for each attribute (around 70 on average), strengths and
+**Recruit a random skater.** Choose an age (6-19, or different ages) and the game
+generates each skater: a potential for each attribute (around 70 on average), strengths and
 weaknesses, composure, and the age she started skating (mostly around 6). Then it
 **plays out her childhood with the real training rules**, so what she can do fits her
 age and talent: at 9 she typically has her singles and is starting doubles and spins;
-by 15-16 most skaters have most triples. Finally she gets starter programs built from what she can do. You then choose an age-eligible competition category, and the program layout is adapted to that category. Don't like her? Roll another one.
+by 15-16 most skaters have most triples. Finally she gets starter programs built from what she can do. You then choose an age-eligible competition category, and the program layout is adapted to that category. The game shows three such skaters to choose from, of the age you picked or of different ages. Like none of them? Look for three others.
 
 As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the

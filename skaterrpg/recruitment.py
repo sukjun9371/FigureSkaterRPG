@@ -29,7 +29,7 @@ import random
 from .capability import can_train, ladder, training
 from .choreography import quality_limit
 from .condition import roll_condition
-from .data_loader import load_calendar, load_catalog, load_names, load_rules
+from .data_loader import load_calendar, load_catalog, load_club_rules, load_names, load_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Rules, Skater
 from .programs import build_programs
 from .training import competition_energy, rest, train_attribute, train_element, weekly_recovery
@@ -225,3 +225,22 @@ def generate_skater(
         quality_limit(program)
     skater.blurb = describe(skater, start_age, catalog)
     return skater
+
+
+def first_candidates(age: int | None, rng: random.Random, catalog: dict[str, ElementDef] | None = None, rules: Rules | None = None,
+                     calendar: dict | None = None, names: dict[str, list[str]] | None = None) -> list[Skater]:
+    """The skaters to choose from for a new career, as many as the club's
+    off-season search shows. All of one age, or of different ages without one."""
+    rules, r = rules or load_rules(), load_club_rules()["scouting"]
+    low, high = rules.recruitment["ages"]
+    if age is None:
+        ages = sorted(rng.sample(range(low, high + 1), r["candidates"]))
+    else:
+        ages = [max(low, min(high, int(age)))] * r["candidates"]
+    found: list[Skater] = []
+    for one in ages:
+        skater = generate_skater(one, rng, catalog=catalog, rules=rules, calendar=calendar, names=names)
+        while any(skater.name == x.name for x in found):
+            skater = generate_skater(one, rng, catalog=catalog, rules=rules, calendar=calendar, names=names)
+        found.append(skater)
+    return found
