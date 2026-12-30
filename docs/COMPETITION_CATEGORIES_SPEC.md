@@ -306,15 +306,35 @@ The Novice category uses a separate rule baseline and must not inherit the Junio
 
 Rule source: [ISU 2026 Sports Rules — Single & Pair Skating and Ice Dance, Rule 353](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-FS---Pair-Sports-Rules-FINAL-20260513-1778685370-9916.pdf); [ISU Technical Panel Handbook, Single Skating 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf).
 
-### 5.5 As built (2026-12-30)
+### 5.5 Rule check against the ISU documents (2026-12-30)
 
-- Checked against the ISU Technical Panel Handbook, Single Skating 2026–27: six jump elements, the combination and sequence limits, the Junior solo Lutz, flying camel, and layback or sit spin.
-- A group counts as a **sequence** when a later jump is an Axel (`3F+2A`). Eulers are not in the element catalog, so none can occur.
-- **Free Skate repetition** (same handbook): no jump more than twice, at most two different triples or quads repeated, and one type of jump at most three times. The 80% base value for a repeated jump outside a combination is not built.
-- **Junior Short Program:** 3 jump elements (solo Axel, solo prescribed jump, one two-jump combination without that solo jump), 3 spins, and 1 step sequence. The combination spin must be CCoSp, with no flying entry (D17).
-- **Not enforced:** the handbook also sets minimum rotations (double Axel; double or triple Lutz). A single Axel or single Lutz is accepted for now so young Juniors have a usable program.
+Checked against, for season 2026–27: [Technical Panel Handbook, Single Skating](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf) (TPH), [Communication 2786, Scale of Values](https://patinageromand.ch/wp-content/uploads/2026/05/2786-SinglesPairs-SOV-2026-27-updated-26-05-08-1778227839-8725.pdf) (SOV), [Communication 2770, Novice](https://mail.nzifsa.org.nz/rules/2770-SP-Novice-Guidelines-2026-27-upd-May11.pdf) (NOV), and Rule 353 of the 2026 Sports Rules (section 5.4).
+
+| Was wrong or missing | Now | Source |
+|---|---|---|
+| A repeated solo triple or quad counted in full | `+REP`: 80% of the base value when neither jump is in a combination. (80% is the 2026–27 value; older rules had 70%) | TPH |
+| Rule breaks only gave a message | An element or jump beyond the limits gets `*`, no value and no GOE. In a combination only the offending jump is lost | TPH |
+| A third combination counted in full | Only its first jump counts, at 80% | TPH |
+| Any number of quads could be repeated | Two different triples or quads may be repeated, only one of them a quad | TPH |
+| No Axel in the free skate had no effect | The jump element in the last (sixth) place is lost | TPH |
+| Short program jumps were hardly checked | Senior: solo 2A or 3A, any solo triple, a combination with at least one triple and no quad. Junior: solo 2A, 2Lz or 3Lz (2026–27), two doubles allowed in the combination. Solo jumps may not be repeated in the combination. Anything else gets no value, also after a pop | TPH |
+| The Senior short program accepted only a layback | Layback, sit or camel, in another position than the flying spin | TPH |
+| No choreographic spin | New element `ChSp1`. The free skate has a combination spin, a flying spin and a choreographic spin; a third spin that fits nowhere else is called as the choreographic spin | TPH, SOV |
+| The same spin twice counted twice | The second has no value | TPH |
+| Spin, step and choreographic base values were from an older table | The 2026–27 table, e.g. CCoSp4 4.20 (was 3.50), StSq4 4.10 (3.90), ChSq1 3.50 (3.00). Jump values were already right | SOV |
+| Choreographic GOE was 10% of the base value | 0.5 points per step | SOV |
+| Junior falls used the Senior scale | 1 point for every fall | Rule 353 |
+| Novice used Senior components, falls and levels | Factor 1.7, no deduction for falls in elements, levels count up to 2, one single and one double may be repeated once, no flying entry in the combination spin, 2 bonus points for all six jump types | NOV |
+
+**How it works:** `judging.py` decides what each element counts for, from the limits in `SEASON_RULES`. The program editor runs it on the plan, the engine on what was skated, and the program builder uses it to keep generated programs legal. While she skates, the call assumes the rest goes as planned; it is final at the end. A short program without its combination gives the spare jump `+COMBO`, as in real protocols.
+
+**Simplified or not built:**
+
+- The source does not say which value the GOE of a `+REP` jump is based on. The game uses the jump's full value.
+- A combination that ends after its first jump counts as a solo jump.
+- Spin and step details (revolutions, positions, `V`), edge calls (D6), Eulers, and time violations are not simulated.
+- The ISU -0.5 for Novice falls outside elements does not occur, since the game has no such falls.
 - **Later seasons:** any season without its own table uses the latest earlier one and is labelled as carried over.
-- The choreographic spin is not in the element catalog, so the third Free Skate spin is still a normal spin.
 
 ## 6. Rule data and validation architecture
 
@@ -397,14 +417,11 @@ The program validator must return structured rule violations or warnings rather 
 
 Do not silently treat these as settled:
 
-- Final source-verified Novice jump-combination, repetition, spin-revolution, and flying-entry rules.
 - Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 5.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
 - Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 5.2 is an extrapolation only.
-- Complete Senior Short Program required-element list and any season-specific changes.
-- Complete Senior/Junior/Novice spin requirements and technical-level constraints.
-- Exact scoring treatment for invalid elements and rule violations.
-- Novice second-half bonus applicability and any separate novice bonus-point system.
+- Spin revolutions, positions and level features.
+- The GOE basis of a `+REP` jump (section 5.5).
 - Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).
 - Senior Grand Prix invitation timing (who is invited is decided, section 4.9).
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.

@@ -3,6 +3,7 @@
 import pytest
 
 from skaterrpg import scoring
+from skaterrpg.data_loader import load_rules
 from skaterrpg.models import Program, Skater
 
 SENIOR_FALLS = [1.0, 1.0, 2.0, 2.0, 3.0]
@@ -59,11 +60,11 @@ def test_pcs_uses_segment_factor():
 
 
 def test_program_components_from_stats_and_falls():
-    skater = Skater("Test", 20, "Club", {"skating": 70, "artistry": 60}, composure=50)
+    skater = Skater("Test", 20, "Club", {"skating_skills": 70, "artistry": 60, "musicality": 60}, composure=50)
     program = Program("short", [], choreo_quality=60, familiarity=70)
-    clean = scoring.program_components(skater, program, falls=0)
+    clean = scoring.program_components(skater, program, falls=0, rules=load_rules())
     assert clean == {"Composition": 6.5, "Presentation": 5.75, "Skating Skills": 7.0}
-    one_fall = scoring.program_components(skater, program, falls=1)
+    one_fall = scoring.program_components(skater, program, falls=1, rules=load_rules())
     assert one_fall["Presentation"] < clean["Presentation"]
     assert one_fall["Composition"] == clean["Composition"]
 

@@ -21,8 +21,8 @@ from functools import lru_cache
 from .capability import ceiling, training
 from .competition_categories import eligible_categories, programs_for_category
 from .data_loader import load_rival_rules
-from .models import ElementDef, ElementType, Event, Rules, Skater
-from .recruitment import ATTRIBUTES, CORE_JUMP_RANK, CORE_SPINS, CORE_TOP_RANK, roll_affinities, roll_start_age
+from .models import ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
+from .recruitment import CORE_JUMP_RANK, CORE_SPINS, CORE_TOP_RANK, roll_affinities, roll_start_age
 from .training import element_gain
 
 LEVELS = ("Local", "Regional", "National", "International")
@@ -90,7 +90,8 @@ def quick_training(skater: Skater, weeks: float, catalog: dict[str, ElementDef],
             extra.append(list(rungs))
         else:
             core.append(list(rungs))
-    left, jumps_done, done = int(weeks), 0, 0
+    sessions = weeks * rules.training["sessions_per_week"] * (1 - rules.recruitment["attribute_share"])
+    left, jumps_done, done = int(sessions), 0, 0
     for phase in (core, extra):
         queues = [q for q in phase if q]
         while left > 0 and queues:
@@ -111,12 +112,19 @@ def quick_training(skater: Skater, weeks: float, catalog: dict[str, ElementDef],
             queues = [q for q in queues if q]
 
 
+def current_attributes(rival: Rival) -> dict[str, int]:
+    """How far her attributes have grown toward their potential by now."""
+    r = load_rival_rules()
+    share = r["attribute_start"] + r["attribute_per_week"] * rival.weeks
+    return {a: round(v * min(1.0, share * r["attribute_lead"].get(a, 1))) for a, v in rival.potential.items()}
+
+
 def to_skater(rival: Rival, catalog: dict[str, ElementDef], rules: Rules, category: str, season: str, week: int,
               rng: random.Random) -> Skater:
     """The rival as the engine sees her at this point of the season."""
     r = load_rival_rules()
     skater = Skater(
-        name=rival.name, age=rival.age, club=rival.club, stats=dict(rival.potential), potential=dict(rival.potential),
+        name=rival.name, age=rival.age, club=rival.club, stats=current_attributes(rival), potential=dict(rival.potential),
         composure=rival.composure, competitive_judgment=rival.judgment, energy=rng.randint(75, 100),
         strengths=rival.strengths, weaknesses=rival.weaknesses,
     )

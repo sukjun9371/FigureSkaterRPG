@@ -1,6 +1,6 @@
 """What a skater can do: natural talent, training and unlocking.
 
-    talent     the element's stat (jumping, spinning, footwork...) plus her
+    talent     her POTENTIAL in the element's attribute (jumping, spinning...) plus her
                strength bonus or minus her weakness penalty for that family
     ceiling    the most she can ever train an element to. Elements harder
                than her talent get a lower ceiling:
@@ -28,7 +28,7 @@ def training(skater: Skater, element: ElementDef) -> int:
 
 
 def talent(skater: Skater, element: ElementDef, rules: Rules) -> int:
-    value = skater.stat(element.stat)
+    value = skater.potential_of(element.stat)
     if element.family in skater.strengths:
         value += rules.strength_bonus
     if element.family in skater.weaknesses:
@@ -78,6 +78,17 @@ def can_train(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef
     if training(skater, element) >= top:
         return False, f"at her natural limit ({top}%)"
     return True, ""
+
+
+def can_practise(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> tuple[bool, str]:
+    """Like can_train, but an element at her limit can still be practised while
+    its attribute (say Jumping) has room to grow; the reason then says so."""
+    ok, why = can_train(skater, element, catalog, rules)
+    if ok or status(skater, element, catalog, rules) == LOCKED:
+        return ok, why
+    if skater.stat(element.stat) < skater.potential_of(element.stat):
+        return True, f"{why}, only builds {element.stat}"
+    return False, why
 
 
 def fill_ladders(skater: Skater, catalog: dict[str, ElementDef]) -> None:

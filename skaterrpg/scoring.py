@@ -38,15 +38,25 @@ def goe_value(goe: int, reference_base_value: float, goe_step: float = 0.10) -> 
 
 
 def element_score(base_values: list[float], goe: int, goe_step: float = 0.10,
-                  factor: float = 1.0) -> tuple[float, float, float]:
+                  factor: float = 1.0, values: list[float] | None = None,
+                  goe_points: float | None = None) -> tuple[float, float, float]:
     """Score one element (a single element or a jump combination).
 
     Returns (total base value, GOE value, element score). In a combination the
     GOE is taken from the highest-value jump, as in the real system. `factor`
     (the second-half bonus) multiplies the element's base value, never its GOE.
+    `values` is the share of each jump that counts (judging.py: 0.8 for "+REP",
+    0 for "*"); an element without any value has no GOE either. `goe_points`
+    are fixed points per GOE step (choreographic sequence and spin).
     """
-    total_bv = round2(round2(sum(base_values)) * factor)
-    gv = goe_value(goe, max(base_values), goe_step)
+    values = values or [1.0] * len(base_values)
+    if not any(values):
+        return 0.0, 0.0, 0.0
+    total_bv = round2(round2(sum(round2(b * v) for b, v in zip(base_values, values))) * factor)
+    if goe_points is not None:
+        gv = round2(goe * goe_points)
+    else:
+        gv = goe_value(goe, max(b for b, v in zip(base_values, values) if v), goe_step)
     return total_bv, gv, round2(total_bv + gv)
 
 
@@ -73,7 +83,7 @@ def total_element_score(scores: Iterable[float]) -> float:
 def fall_deduction(falls: int, schedule: list[float]) -> float:
     """Points lost for falls. schedule[i] is the cost of fall number i+1;
     the last entry repeats (senior: -1, -1, -2, -2, then -3 each)."""
-    if falls <= 0:
+    if falls <= 0 or not schedule:
         return 0.0
     return round2(sum(schedule[min(i, len(schedule) - 1)] for i in range(falls)))
 
@@ -87,16 +97,18 @@ def component_mark(raw: float) -> float:
     return math.floor(clamped * 4 + 0.5) / 4  # nearest quarter, halves up
 
 
-def program_components(skater: Skater, program: Program, falls: int) -> dict[str, float]:
+def program_components(skater: Skater, program: Program, falls: int, rules: Rules) -> dict[str, float]:
     """The three components, each 0.25-10, from stats and the program.
 
     Composition    <- choreography quality and familiarity
-    Presentation   <- artistry and composure, minus 0.5 per fall
-    Skating Skills <- skating
+    Presentation   <- artistry, musicality and composure, minus 0.5 per fall
+    Skating Skills <- skating skills
     """
     composition = (program.choreo_quality * 0.6 + program.familiarity * 0.4) / 10
-    presentation = (skater.stat("artistry") * 0.7 + skater.composure * 0.3) / 10 - 0.5 * falls
-    skating_skills = skater.stat("skating") / 10 - 0.25 * falls
+    share = rules.presentation
+    presentation = (skater.stat("artistry") * share["artistry"] + skater.stat("musicality") * share["musicality"]
+                    + skater.composure * share["composure"]) / 10 - 0.5 * falls
+    skating_skills = skater.stat("skating_skills") / 10 - 0.25 * falls
     return {
         "Composition": component_mark(composition),
         "Presentation": component_mark(presentation),

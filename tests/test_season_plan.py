@@ -264,6 +264,7 @@ def test_two_whole_seasons_through_the_web_api(category, age):
                 game.plan_answer(row["id"], True)
         week = game.plan_confirm()
         if not week["competition"]:
+            game.rest()
             week = game.rest()
             continue
         view = game.start_competition()

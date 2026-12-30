@@ -4,14 +4,14 @@ import random
 
 import pytest
 
-from skaterrpg.capability import LEARNED, LOCKED, MASTERED, NEW, can_train, ceiling, prerequisite, status
+from skaterrpg.capability import LEARNED, LOCKED, MASTERED, NEW, can_practise, can_train, ceiling, prerequisite, status
 from skaterrpg.career import SAVE_VERSION, Career, load_career, migrate_save, new_career, save_career
 from skaterrpg.data_loader import load_calendar, load_catalog, load_rules, skater_to_dict
 from skater_fixtures import load_skater, load_skaters
 from skaterrpg.minigame import hold_chance, landing_check
-from skaterrpg.models import ElementType, Outcome, Program
+from skaterrpg.models import ATTRIBUTES, ElementType, Outcome, Program
 from skaterrpg.programs import program_warnings, validate_program
-from skaterrpg.training import attribute_gain, element_gain, rest, train_element, train_fitness, use_energy
+from skaterrpg.training import attribute_gain, element_gain, rest, train_element, train_attribute, use_energy
 
 CATALOG = load_catalog()
 RULES = load_rules()
@@ -63,8 +63,8 @@ def test_status_and_locking():
 
 
 def test_talent_sets_the_ceiling():
-    jumper = blank_skater(stats={**load_skater().stats, "jumping": 90})
-    weak = blank_skater(stats={**load_skater().stats, "jumping": 60})
+    jumper = blank_skater(potential={**load_skater().potential, "jumping": 90})
+    weak = blank_skater(potential={**load_skater().potential, "jumping": 60})
     assert ceiling(jumper, CATALOG["3A"], RULES) > ceiling(weak, CATALOG["3A"], RULES)
     assert ceiling(jumper, CATALOG["2T"], RULES) == 100
     weak.weaknesses = ["A"]
@@ -117,8 +117,8 @@ def test_training_slows_near_the_ceiling():
 
 def test_more_talent_learns_faster():
     def gain(jumping):
-        stats = {**load_skater().stats, "jumping": jumping}
-        return element_gain(blank_skater(stats=stats, consistency={"2A": 60, "3T": 20}), CATALOG["3T"], RULES, random.Random(2))
+        potential = {**load_skater().potential, "jumping": jumping}
+        return element_gain(blank_skater(potential=potential, consistency={"2A": 60, "3T": 20}), CATALOG["3T"], RULES, random.Random(2))
 
     assert gain(90) > gain(55)
 
@@ -188,16 +188,16 @@ def test_higher_spin_and_step_levels_learn_slower():
 
 
 def test_fitness_grows_stamina_toward_potential_and_stops_there():
-    skater = blank_skater(potential={"stamina": 70})
-    skater.stats["stamina"] = 50
-    gains = []
-    for _ in range(30):
+    skater = blank_skater(potential={"stamina": 90})
+    skater.stats["stamina"] = 40
+    gains, rng = [], random.Random(0)
+    for _ in range(60):
         skater.energy = 100
         before = skater.stat("stamina")
-        train_fitness(skater, RULES)
+        train_attribute(skater, "stamina", RULES, rng)
         gains.append(skater.stat("stamina") - before)
-    assert skater.stat("stamina") == 70
-    assert gains[0] >= gains[-1] == 0  # diminishing, then nothing at potential
+    assert skater.stat("stamina") == 90
+    assert gains[0] > gains[30] > gains[-1] == 0  # diminishing, then nothing at potential
 
 
 def test_more_room_under_potential_grows_faster():
@@ -305,7 +305,8 @@ def test_unknown_old_skater_gets_potential_equal_to_current():
     data = version1_save()
     data["skater"]["name"] = "Someone New"
     s = Career.from_dict(data).skater
-    assert s.potential == s.stats
+    assert {k: v for k, v in s.potential.items() if k not in ("musicality", "mentality")} == \
+        {k: v for k, v in s.stats.items() if k not in ("musicality", "mentality")}
 
 
 def test_saves_from_a_newer_game_are_refused():
@@ -318,7 +319,7 @@ def test_saves_from_a_newer_game_are_refused():
 def test_standard_programs_from_the_pacing_target_are_legal():  # D9
     short = Program("short", ["3Lz+3T", "3F", "2A", "LSp4", "FCSp4", "StSq3", "CCoSp4"])
     free = Program("free", ["3Lz+3T", "3F", "3Lo", "3Lz+2T+2Lo", "3S", "2A",
-                            "FCSp4", "CCoSp4", "FCCoSp4", "StSq3", "ChSq1"])
+                            "FCSp4", "CCoSp4", "ChSp1", "StSq3", "ChSq1"])
     assert validate_program(short, CATALOG, RULES) == []
     assert validate_program(free, CATALOG, RULES) == []
 
@@ -326,7 +327,7 @@ def test_standard_programs_from_the_pacing_target_are_legal():  # D9
 # ---------------------------------------------------------------- layout rules for spins and combinations
 
 
-def test_short_program_spins_must_be_flying_layback_and_change_foot_combination():
+def test_short_program_spins_must_be_flying_one_position_and_change_foot_combination():
     bad = Program("short", ["2A", "3Lz+3T", "3F", "FCCoSp4", "FCSp4", "CCoSp4", "StSq3"])
     assert any("spins must be" in p for p in validate_program(bad, CATALOG, RULES))
     two_flying = Program("short", ["2A", "3Lz+3T", "3F", "FSSp4", "FCSp4", "CCoSp4", "StSq3"])
@@ -348,3 +349,58 @@ def test_only_one_three_jump_combination_in_the_free_and_none_in_the_short():
     assert any("three-jump" in p for p in validate_program(free, CATALOG, RULES))
     short = Program("short", ["2A", "3Lz+2T+2Lo", "3F", "LSp4", "FCSp4", "CCoSp4", "StSq3"])
     assert any("at most 2 jumps" in p for p in validate_program(short, CATALOG, RULES))
+
+
+# ---------------------------------------------------------------- two sessions, eight attributes (D18)
+
+
+def test_a_version_6_save_gets_the_new_attributes_without_losing_anything():
+    data = Career(load_skater()).to_dict()
+    skater = data["skater"]
+    data["version"] = 6
+    del data["sessions"], skater["consistency"]["ChSp1"]
+    for values in (skater["stats"], skater["potential"]):
+        values["skating"] = values.pop("skating_skills")
+        del values["musicality"], values["mentality"]
+    skater["potential"]["artistry"] = skater["stats"]["artistry"]
+    before = {k: dict(skater[k]) for k in ("stats", "potential", "consistency")}
+    new = Career.from_dict(data).skater
+    assert set(new.stats) == set(new.potential) == set(ATTRIBUTES)
+    assert new.stats["skating_skills"] == before["stats"]["skating"]
+    assert new.stats["musicality"] == before["stats"]["artistry"] and new.potential["musicality"] > new.stats["musicality"]
+    assert new.stats["mentality"] == RULES.mentality["neutral"] < new.potential["mentality"]
+    assert all(new.consistency[c] == v for c, v in before["consistency"].items())
+    assert new.consistency["ChSp1"] == new.consistency["ChSq1"]
+
+
+def test_element_sessions_also_build_their_attribute():
+    skater = blank_skater(potential={k: 95 for k in ATTRIBUTES})
+    skater.stats = {k: 40 for k in ATTRIBUTES}
+    rng = random.Random(1)
+    for _ in range(12):
+        skater.consistency["StSq4"] = 60
+        train_element(skater, CATALOG["StSq4"], CATALOG, RULES, rng)
+    assert skater.stats["footwork"] > 45
+    assert all(v == 40 for k, v in skater.stats.items() if k != "footwork")
+
+
+def test_attribute_sessions_grow_their_attribute_and_little_else():
+    for name, session in RULES.training["attributes"].items():
+        skater = blank_skater(potential={k: 95 for k in ATTRIBUTES}, composure=50)
+        skater.stats = {k: 40 for k in ATTRIBUTES}
+        rng = random.Random(1)
+        for _ in range(10):
+            train_attribute(skater, name, RULES, rng)
+        grown = {k: v - 40 for k, v in skater.stats.items() if v != 40} | ({"composure": skater.composure - 50} if skater.composure != 50 else {})
+        assert set(grown) <= {name, *session["also"]}
+        assert grown[name] >= 15 and all(v < grown[name] for k, v in grown.items() if k != name)
+
+
+def test_an_element_at_her_limit_can_be_practised_while_its_attribute_grows():
+    skater = blank_skater(consistency={"1T": 100})
+    skater.stats["jumping"], skater.potential["jumping"] = 60, 80
+    assert not can_train(skater, CATALOG["1T"], CATALOG, RULES)[0]
+    ok, why = can_practise(skater, CATALOG["1T"], CATALOG, RULES)
+    assert ok and "only builds jumping" in why
+    skater.stats["jumping"] = 80
+    assert not can_practise(skater, CATALOG["1T"], CATALOG, RULES)[0]

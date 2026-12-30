@@ -4,9 +4,10 @@ beyond what the skater has learned."""
 from __future__ import annotations
 
 from collections import Counter
-from itertools import combinations, permutations
+from itertools import combinations, permutations, product
 
 from .engine import parse_element
+from .judging import LANDING, judge_program
 from .models import ElementDef, ElementType, Program, Rules, Skater
 
 
@@ -224,3 +225,84 @@ def build_programs(skater: Skater, catalog: dict[str, ElementDef], rules: Rules)
     free_jumps = ["+".join(c) for c in sorted(chosen, key=value, reverse=True)]
     free = free_jumps + pick_spins("free") + [step.code, choreo.code]
     return {"short": Program("short", short), "free": Program("free", free)}
+
+
+# -- for a category and season (competition_categories.get_segment_rules)
+
+
+def _best_level(skater: Skater, family: str, catalog: dict[str, ElementDef], rules: Rules, top: int = 9) -> ElementDef:
+    """Her highest learned level of a spin or step family, at most `top`."""
+    rungs = [e for e in catalog.values() if not e.is_jump and e.family == family and e.rank <= top]
+    if not any(skater.consistency.get(e.code, 0) for e in rungs):
+        return min(rungs, key=lambda e: e.rank)  # never trained: the easiest one to start with
+    return max(_usable(rungs, skater, rules.capability["learned"]), key=lambda e: _level_key(e, skater))
+
+
+def _best_jump(skater: Skater, options: list[ElementDef]) -> ElementDef:
+    """The most valuable jump for her; if she can do none of them, the easiest."""
+    return max(options, key=lambda e: (_value(e, skater), -e.difficulty))
+
+
+def _pick_spins(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, spec: dict) -> list[str]:
+    """The best spin for each required place, highest value first."""
+    top = spec.get("max_element_level", 9)
+    best = {f: _best_level(skater, f, catalog, rules, top) for families in spec["spin_places"].values() for f in families}
+    learned = rules.capability["learned"]
+    worth = lambda f: best[f].base_value * (1 if skater.consistency.get(best[f].code, 0) >= learned else 0.3)  # noqa: E731
+    sets = [c for c in product(*spec["spin_places"].values())
+            if not (spec.get("different_positions") and any(LANDING.get(a) == b for a in c for b in c))]
+    chosen = max(sets, key=lambda c: sum(map(worth, c)))
+    return [best[f].code for f in sorted(chosen, key=worth, reverse=True)]
+
+
+def build_short(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, spec: dict) -> Program:
+    """Solo Axel, two-jump combination, solo jump, three spins and steps."""
+    jumps = [e for e in catalog.values() if e.is_jump]
+    axel = _best_jump(skater, [e for e in jumps if e.family == "A" and e.rank in spec["axel_ranks"]])
+    solos = [e for e in jumps if e.family != "A" and e.rank in spec["solo_ranks"] and spec.get("solo_jump") in (None, e.family)]
+    pool = [e for e in jumps if e.family != "A" and e.rank in spec["combination_ranks"]]
+
+    def worth(layout: tuple[ElementDef, ...]) -> tuple:
+        return sum(_value(e, skater) for e in layout), -sum(e.difficulty for e in layout)
+
+    options = [(solo, a, b) for solo in solos for a in pool for b in pool
+               if b.family in FOLLOW_UP_FAMILIES and len({solo.code, a.code, b.code}) == 3
+               and (a.rank >= 3) + (b.rank >= 3) >= spec["combination_min_triples"]]
+    solo, first, second = max(options, key=worth)
+    step = _best_level(skater, "StSq", catalog, rules)
+    return Program("short", [axel.code, f"{first.code}+{second.code}", solo.code,
+                             *_pick_spins(skater, catalog, rules, spec), step.code])
+
+
+def build_free(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, spec: dict) -> Program:
+    """The most valuable jump elements the panel would count in full, an Axel
+    among them, then spins, steps and the choreographic sequence."""
+    top = spec.get("max_jump_rotations", 9)
+    all_jumps = [e for e in catalog.values() if e.is_jump and e.rank <= top]
+    jumps = _usable(all_jumps, skater, rules.capability["learned"])
+    by_value = lambda js: sorted(js, key=lambda e: _value(e, skater), reverse=True)  # noqa: E731
+    value = lambda codes: sum(_value(catalog[c], skater) for c in codes)  # noqa: E731
+    follow = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES])[:3]
+    doubles = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES and j.rank <= 2])[:3]
+    firsts = by_value(jumps)[:6]
+    candidates = [[j.code] for j in jumps] + [[a.code, b.code] for a in firsts for b in follow if a.code != b.code]
+    if spec["max_jumps_per_combination"] > 2:
+        candidates += [[a.code, b.code, c.code] for a in firsts for b in doubles for c in doubles
+                       if len({a.code, b.code, c.code}) == 3 and not (b.family == "Lo" and c.family == "T")]
+    candidates.sort(key=value, reverse=True)
+    candidates += [[j.code] for j in sorted(all_jumps, key=lambda e: e.difficulty)]  # if she has learned very few
+    chosen = [[_best_jump(skater, [j for j in jumps if j.family == "A"] or [catalog["1A"]]).code]]
+
+    def fits(codes: list[str]) -> bool:
+        if sorted(codes) in [sorted(c) for c in chosen]:  # the same element twice, or the same jumps reordered
+            return False
+        return all(call.full for call in judge_program([*chosen, codes], catalog, spec, "free"))
+
+    while len(chosen) < spec["max_jump_elements"]:
+        chosen.append(next(c for c in candidates if fits(c)))
+    elements = ["+".join(c) for c in sorted(chosen, key=value, reverse=True)] + _pick_spins(skater, catalog, rules, spec)
+    if spec.get("max_step_sequences"):
+        elements.append(_best_level(skater, "StSq", catalog, rules, spec.get("max_element_level", 9)).code)
+    if spec.get("max_choreographic_sequences"):
+        elements.append("ChSq1")
+    return Program("free", elements)

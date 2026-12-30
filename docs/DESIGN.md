@@ -50,7 +50,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #12: competition systems | 2026-12-28 | Novice/Junior/Senior categories, q / < / << calls, pops, post-performance rule review, opponents skated through the same engine | Merged |
 | PR #13: docs | 2026-12-30 | Season planning, qualification, two sessions a week, eight attributes, rivals (design only); `CLAUDE.md` | Merged |
 | PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version. Season plan: events by category, qualification, Grand Prix, Worlds selection | Merged |
-| PR #15: rivals | 2026-12-30 | Opponents with their own careers, stronger fields at bigger events, comebacks across seasons, head-to-head record, Rivals screen | Merged |
+| PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -74,24 +74,21 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
   opponents. Opponents are not simulated element by element: their scores are drawn
   around the event's typical winning total.
 - **Segment score = TES + PCS - deductions.**
-- **Base values** close to real ISU values (`elements.csv`).
-- **GOE** -5 to +5, each point = 10% of base value. In a combination GOE uses the
-  highest-value jump.
-- **Under-rotated** (`<`) or fallen jumps keep 80% of base value.
+- **Base values and rules** follow the ISU 2026-27 documents; what was checked and what is
+  simplified is in section 5.5 of [COMPETITION_CATEGORIES_SPEC.md](COMPETITION_CATEGORIES_SPEC.md).
+- **GOE** -5 to +5, each point = 10% of base value (0.5 points for choreographic elements).
+  In a combination GOE uses the highest-value jump that counts.
+- **Under-rotated** (`<`) jumps keep 80% of base value; a repeated solo triple (`+REP`) 80%;
+  an element beyond the limits (`*`) nothing.
 - **Spins/steps** that go wrong lose a level (CCoSp4 becomes CCoSp3).
 - **Components (PCS):** Composition (choreography quality + familiarity), Presentation
-  (artistry + composure, minus per fall), Skating Skills (skating). Marks 0.25-10 in
-  quarter steps. Factor x1.33 short, x2.67 free.
-- **Fall deductions:** -1, -1, -2, -2, then -3 each.
+  (artistry, musicality and composure, minus per fall), Skating Skills. Marks 0.25-10 in
+  quarter steps. Factor x1.33 short, x2.67 free, x1.7 Novice.
+- **Fall deductions:** Senior -1, -1, -2, -2, then -3 each; Junior -1 each; Novice none.
 
-**Events** (`events.json`): Autumn Club Cup (winning total ~60, 8 skaters), Regional
-(~110, 12), National Championships (~180, 16), Grand Prix (~210, 12), World
-Championships (~225, 24).
+**Events** (`events.json`): each has a level, a field strength and a field size (8 to 24).
 
-**Program layout rules** (simplified senior women):
-- Short: 3 jumps (one must be an Axel), 3 spins, 1 step sequence, at most 1 combination.
-- Free: 7 jumps, 3 spins, 1 step sequence, 1 choreographic sequence, at most 3
-  combinations, the same jump at most twice.
+**Program layout rules:** per category and season in `competition_categories.py`.
 
 ### 3.2 The element mini-game (the player's skill)
 
@@ -194,32 +191,32 @@ A fall is always -5.
 
 *Energy replaced fatigue in step 2 of the athlete development spec (decision D4).*
 
-**One activity per week:**
+**Two sessions per training week** (D18, D20):
 
-| Activity | Effect | Energy |
-|---|---|---|
-| Train an element | + training % | -12 (jumps -15) |
-| Fitness | stamina grows toward her stamina potential (3 a week with room, less near it) | -15 |
-| Program run-through | familiarity +12 for one program | -10 |
-| Rest | | +30 |
-| Competition week | compete (or withdraw = rest); no training | -15 |
+| Session | Effect |
+|---|---|
+| Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
+| Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential; energy -5 (fitness -8) |
+| Program run-through | familiarity +7 for one program; energy -5 |
+| Rest | energy +15 |
+| *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
 - Energy costs are the same for every skater; stamina only matters inside programs.
 - Every week 6 energy comes back on its own.
-- **Weekly gain** = base x talent/70 x (room left under her limit, never below 25%) x
+- **Gain per session** = base x potential/70 x (room left under her limit, never below 25%) x
   condition, +-25% random, at least 1. Energy doesn't change gains for now (D7). Base by
   element (D8, provisional):
 
-  | Element | Base gain | Weeks from 0% to 100% (average talent) |
+  | Element | Base gain | Sessions from 0% to 100% (average talent) |
   |---|---|---|
-  | Single jump | 80 | 2-3 |
-  | 1A | 64 | 2-3 |
-  | Double jump | 48 | about 5 |
-  | 2A | 36 | about 6 |
-  | Triple jump | 24 | about 10 |
-  | 3A | 18 | about 13 |
-  | Quad jump | 12 | about 20 |
-  | Spin / step: Base, L1, L2, L3, L4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 |
+  | Single jump | 60 | 3-4 |
+  | 1A | 48 | about 5 |
+  | Double jump | 36 | about 6 |
+  | 2A | 27 | about 8 |
+  | Triple jump | 18 | about 13 |
+  | 3A | 13.5 | about 17 |
+  | Quad jump | 9 | about 27 |
+  | Spin / step: Base, L1, L2, L3, L4 | 105, 60, 46, 37, 37 | 1, 4, 5, 6, 6 |
 
   The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
 
@@ -328,19 +325,12 @@ Open, as of PR #9:
 
 - [ ] **Not built yet from the spec:** D1 (unlock at 100%, cap by the lower jump; the code
       still opens the next rung at 50% and fills lower rungs), D5 (strengths/weaknesses
-      still add a flat +-8 in competition), D6 edge flaws, secondary attribute growth
-      from training (spec step 3), spins rework (step 4), skill decay (step 5), aging
+      still add a flat +-8 in competition), D6 edge flaws, spins rework (step 4), skill decay (step 5), aging
       (step 6), experience and pressure (step 7).
-- [ ] **Current attributes equal potential** for generated skaters (stamina excepted) until
-      attributes can grow through training (D10 point 5).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
 - [ ] **Club reputation** exists only as a recruiting knob (D12); the club itself isn't built.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
-- [ ] **Layout rules not checked yet:** an Axel in the free skate, the short program's
-      solo-jump requirements.
-- [ ] **FCCoSp** lower-level base values are placeholders (level 4 = 3.50); check against
-      the ISU table at the spin step.
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome); the career is saved only in that one browser; first load
       downloads the engine (a few MB).

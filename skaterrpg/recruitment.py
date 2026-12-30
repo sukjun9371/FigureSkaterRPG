@@ -9,18 +9,17 @@
 2. Start age: when she began skating (mostly around 6).
 3. Childhood: every week from her start age to today is played with the real
    training rules (training.py), following a sensible coaching plan: lower
-   rotations and levels first, about two jump weeks for every spin/step week,
-   rest when energy runs low, competition weeks without training. So what she
+   rotations and levels first, about two jump sessions for every spin/step
+   session, regular attribute sessions, rest when energy runs low, competition
+   weeks without training. So what she
    can do matches the game's pacing (design decision D9), and her talent,
    strengths and weaknesses show in it.
 4. Programs: a legal short and free program from what she can do.
 
 Numbers live in data/rules.json under "recruitment" (provisional).
 
-For now her current attributes equal her potential: attributes only start to
-grow through training in the next development step, and the pacing (D9) was
-tuned for attributes at full value. Stamina is the one trainable attribute
-already, so it starts a little lower.
+Her attributes start at a share of their potential and grow through the same
+training, so a young recruit still has a lot of room.
 """
 
 from __future__ import annotations
@@ -30,16 +29,15 @@ import random
 from .capability import can_train, ladder, training
 from .condition import roll_condition
 from .data_loader import load_calendar, load_catalog, load_names, load_rules
-from .models import ElementDef, ElementType, Rules, Skater
+from .models import ATTRIBUTES, ElementDef, ElementType, Rules, Skater
 from .programs import build_programs
-from .training import competition_energy, rest, train_element, weekly_recovery
+from .training import competition_energy, rest, train_attribute, train_element, weekly_recovery
 
-ATTRIBUTES = ["skating", "jumping", "spinning", "footwork", "artistry", "stamina"]
 JUMP_FAMILIES = ["T", "S", "Lo", "F", "Lz", "A"]
 # The coach first builds what the standard programs need (D9): triples and
 # the 2A, the four standard spins (plus any spin she is strong at), steps and
 # the choreo sequence. Everything else (3A, quads, other spins) comes after.
-CORE_SPINS = ["LSp", "FCSp", "CCoSp", "FCCoSp"]
+CORE_SPINS = ["LSp", "FCSp", "CCoSp", "FCCoSp", "ChSp"]
 CORE_TOP_RANK = {"A": 2}  # Axel ladder stops at 2A in the first phase; other jumps at triples
 CORE_JUMP_RANK = 3
 
@@ -112,7 +110,7 @@ def _next_rung(skater: Skater, top: ElementDef, catalog: dict[str, ElementDef], 
 
 
 def _coach_pick(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random) -> ElementDef | None:
-    """This week's element: about jump_share of weeks on jumps, easiest rungs first."""
+    """This session's element: about jump_share of them on jumps, easiest rungs first."""
     options = []
     for core in (True, False):  # the standard-program ladders first, then everything else
         options = [r for r in (_next_rung(skater, t, catalog, rules) for t in _ladder_targets(catalog, skater, core)) if r]
@@ -128,25 +126,40 @@ def _coach_pick(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, rn
     return min(pool, key=key)
 
 
+def _attribute_pick(skater: Skater, rules: Rules) -> str | None:
+    """The trainable attribute furthest behind its potential, or None."""
+    share = {a: skater.stat(a) / max(1, skater.potential_of(a)) for a in rules.training["attributes"]}
+    name = min(share, key=share.get)
+    return name if share[name] < 1 else None
+
+
+def _childhood_session(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random) -> None:
+    if skater.energy - rules.training["energy"]["jump"] < rules.recruitment["rest_below_energy"]:
+        rest(skater, rules)
+        return
+    attribute = _attribute_pick(skater, rules)
+    element = None if attribute and rng.random() < rules.recruitment["attribute_share"] else _coach_pick(skater, catalog, rules, rng)
+    if element is not None:
+        train_element(skater, element, catalog, rules, rng)
+    elif attribute:
+        train_attribute(skater, attribute, rules, rng)
+    else:
+        rest(skater, rules)
+
+
 def simulate_childhood(
     skater: Skater, seasons: int, catalog: dict[str, ElementDef], rules: Rules, calendar: dict, rng: random.Random
 ) -> None:
     """Play `seasons` years of weekly training on the real calendar."""
     competition_weeks = set(calendar["childhood_competition_weeks"])
-    floor = rules.recruitment["rest_below_energy"]
-    costs = rules.training["energy"]
     for _ in range(seasons):
         for week in range(1, calendar["season_weeks"] + 1):
             roll_condition(skater, rules, rng)
             if week in competition_weeks:
                 competition_energy(skater, rules)
             else:
-                element = _coach_pick(skater, catalog, rules, rng)
-                cost = costs["jump"] if element is not None and element.is_jump else costs["element"]
-                if element is None or skater.energy - cost < floor:
-                    rest(skater, rules)
-                else:
-                    train_element(skater, element, catalog, rules, rng)
+                for _ in range(rules.training["sessions_per_week"]):
+                    _childhood_session(skater, catalog, rules, rng)
             weekly_recovery(skater, rules)
 
 
@@ -182,8 +195,7 @@ def generate_skater(
     r = rules.recruitment
 
     potential = roll_potential(rng, rules, reputation)
-    stats = dict(potential)
-    stats["stamina"] = max(r["min_potential"], potential["stamina"] - rng.randint(5, 15))
+    stats = {a: round(v * r["start_share"]) for a, v in potential.items()}
     strengths, weaknesses = roll_affinities(rng, catalog, rules)
     skater = Skater(
         name=f"{rng.choice(names['first'])} {rng.choice(names['last'])}",

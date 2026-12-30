@@ -13,7 +13,7 @@ from .competition_categories import CATEGORY_LABELS, eligible_categories
 from .condition import condition_modifier
 from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
-from .models import ElementDef, ElementType, Event, Rules, Skater
+from .models import ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
 from .rivals import record_event
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
@@ -22,7 +22,7 @@ MARKS = {MASTERED: "M", LEARNED: "L", LEARNING: "~", NEW: "-", LOCKED: "x"}
 LEGEND = "M mastered (85+)   L learned (50+)   ~ learning   - not started   x locked   (n) her natural limit"
 FAMILY_NAMES = {
     "T": "Toe loop", "S": "Salchow", "Lo": "Loop", "F": "Flip", "Lz": "Lutz", "A": "Axel",
-    "LSp": "Layback", "CSp": "Camel", "SSp": "Sit", "FCSp": "Flying camel", "FSSp": "Flying sit",
+    "ChSp": "Choreographic", "LSp": "Layback", "CSp": "Camel", "SSp": "Sit", "FCSp": "Flying camel", "FSSp": "Flying sit",
     "CCoSp": "Combination", "FCCoSp": "Flying combo", "StSq": "Step sequence", "ChSq": "Choreo seq.",
 }
 
@@ -66,7 +66,7 @@ def show_skater(skater: Skater, rules: Rules | None = None) -> None:
     print(f"\n{skater.name}, {skater.age}  ({skater.club})")
     if skater.blurb:
         print(f"  {skater.blurb}")
-    print("  " + "  ".join(f"{k.title()} {v}/{skater.potential_of(k)}" for k, v in skater.stats.items())
+    print("  " + "  ".join(f"{k.replace('_', ' ').capitalize()} {skater.stat(k)}/{skater.potential_of(k)}" for k in ATTRIBUTES)
           + "   (current/potential)")
     condition = skater.condition
     if rules:

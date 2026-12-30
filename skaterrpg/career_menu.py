@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 
 from . import season_plan
-from .capability import can_train
+from .capability import can_practise
 from .career import Career, save_career
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
                                      season_id, segments_for_category)
@@ -19,7 +19,7 @@ from .programs import program_warnings
 from .rivals import rivals_view
 from .scoresheet import SEGMENT_NAMES
 from .scoring import bonus_positions
-from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
+from .training import competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
 from .ui import (
     choose,
     choose_category,
@@ -114,7 +114,7 @@ class CareerScreens:
         t = self.rules.training
         options = [
             "Train an element",
-            "Fitness training (stamina, toward her potential)",
+            "Train an attribute (skating skills, musicality, performance, mental, fitness)",
             f"Program run-through (familiarity +{t['run_through_familiarity']})",
             f"Rest (energy +{t['energy']['rest']})",
             "Edit programs",
@@ -123,20 +123,18 @@ class CareerScreens:
             "Rivals",
             "Save and quit",
         ]
-        print("What will she do this week?")
+        done, total = len(self.career.sessions), t["sessions_per_week"]
+        print(f"Training session {done + 1} of {total} this week. What will she do?")
         pick = choose("Choice", options)
         if pick == 0:
             return self.train_menu()
         if pick == 1:
-            print("\n" + train_fitness(self.skater, self.rules) + f"   (energy now {self.skater.energy})")
-            return True
+            return self.attribute_menu()
         if pick == 2:
             segment = self.pick_segment("Which program?")
-            print("\n" + run_through(self.skater, self.skater.programs[segment], self.rules) + f"   (energy now {self.skater.energy})")
-            return True
+            return self.session_done(run_through(self.skater, self.skater.programs[segment], self.rules))
         if pick == 3:
-            print("\n" + rest(self.skater, self.rules))
-            return True
+            return self.session_done(rest(self.skater, self.rules))
         if pick == 4:
             self.edit_programs()
         elif pick == 5:
@@ -176,7 +174,7 @@ class CareerScreens:
             pause()
             return True
         if pick == 1:
-            print("\nWithdrawn. " + rest(self.skater, self.rules))
+            print("\nWithdrawn. " + rest(self.skater, self.rules, self.rules.training["sessions_per_week"]))
             return True
         if pick == 2:
             self.edit_programs()
@@ -210,14 +208,29 @@ class CareerScreens:
 
     def train_menu(self) -> bool:
         element = pick_element(self.skater, self.catalog, self.rules, "Train which element?")
-        ok, why = can_train(self.skater, element, self.catalog, self.rules)
+        ok, why = can_practise(self.skater, element, self.catalog, self.rules)
         if not ok:
             print(f"\nShe can't train {element.code} now: {why}.")
             pause()
             return False
-        print("\n" + train_element(self.skater, element, self.catalog, self.rules, self.rng)
-              + f"   (energy now {self.skater.energy})")
-        return True
+        return self.session_done(train_element(self.skater, element, self.catalog, self.rules, self.rng))
+
+    def attribute_menu(self) -> bool:
+        s, sessions = self.skater, self.rules.training["attributes"]
+        names = list(sessions)
+        pick = choose("Which one?", [f"{sessions[n]['label']:<16}{s.stat(n)}/{s.potential_of(n)}   {sessions[n]['about']}" for n in names]
+                      + ["Back"])
+        if pick == len(names):
+            return False
+        if s.stat(names[pick]) >= s.potential_of(names[pick]):
+            print("\nShe has reached her potential there.")
+            return False
+        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng))
+
+    def session_done(self, report: str) -> bool:
+        """Show and note a training session. True when the week is used up."""
+        print(f"\n{report}   (energy now {self.skater.energy})")
+        return self.career.finish_session(report, self.rules)
 
     # ------------------------------------------------------------ calendar
 

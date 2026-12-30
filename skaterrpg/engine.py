@@ -24,6 +24,7 @@ from typing import Callable, Protocol
 
 from . import scoring
 from .condition import condition_modifier
+from .judging import Call, judge_program
 from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, time_limit
 from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
@@ -201,7 +202,11 @@ class ComboPlan:
         )
 
     def flow_after(self, previous: Outcome | None) -> float:
-        return self.rules.combo_flow.get(previous.value, 0) if previous is not None else 0
+        flow = self.rules.combo_flow.get(previous.value, 0) if previous is not None else 0
+        if flow < 0:  # mentality: how well she shakes off a mistake
+            m = self.rules.mentality
+            flow *= 1 - (self.skater.stats.get("mentality", m["neutral"]) - m["neutral"]) * m["combo_relief"]
+        return flow
 
     def next_task(self, j: int, previous: Outcome | None) -> ElementTask:
         task = self._task(j, self.flow_after(previous))
@@ -385,9 +390,9 @@ def attempt_element(
 
 
 def skated_code(executed: str) -> str:
-    """'3Lz<+3Tq' -> '3Lz+3T' (rotation calls removed, for rule checks). Only
+    """'3Lz<+3Tq' -> '3Lz+3T' (rotation calls and '*' removed, for rule checks). Only
     marks at the end of a code: the q in StSq4 is part of its name."""
-    return "+".join(part.rstrip("<").removesuffix("q") for part in executed.split("+"))
+    return "+".join(part.rstrip("*").rstrip("<").removesuffix("q") for part in executed.split("+"))
 
 
 def makeup_options(
@@ -477,8 +482,26 @@ def score_element(
 
     quality = (skater.stat(parts[0].stat) + skater.stat("artistry")) / 2
     goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng)
-    bv, gv, score = scoring.element_score(base_values, goe, rules.goe_step, factor)
-    return ExecutedElement(number, planned, executed, info, outcome, bv, goe, gv, score, execution=execution_details)
+    element = ExecutedElement(number, planned, executed, info, outcome, 0, goe, 0, 0, execution=execution_details,
+                              raw={"codes": executed.split("+"), "bases": base_values, "goe": goe, "factor": factor})
+    call = Call([skated_code(c) for c in element.raw["codes"]], [1.0] * len(base_values))
+    return apply_call(element, call, catalog, rules)
+
+
+def apply_call(element: ExecutedElement, call: Call, catalog: dict[str, ElementDef], rules: Rules) -> ExecutedElement:
+    """Work out what an element is worth, given the panel's call (judging.py)."""
+    raw = element.raw
+    first = catalog[call.codes[0]]
+    if first.is_jump:
+        bases, shown = raw["bases"], [c + ("" if v else "*") for c, v in zip(raw["codes"], call.values)]
+    else:  # a spin can be called as something else, with that base value
+        bases, shown = [first.base_value], [first.code + ("" if call.values[0] else "*")]
+    element.executed, element.marks, element.notes = "+".join(shown), call.mark, list(call.notes)
+    element.goe = raw["goe"] if any(call.values) else 0
+    element.base_value, element.goe_value, element.score = scoring.element_score(
+        bases, raw["goe"], rules.goe_step, raw["factor"], call.values,
+        rules.choreo_goe_points if first.family in ("ChSq", "ChSp") else None)
+    return element
 
 
 # ---------------------------------------------------------------- whole program
@@ -521,22 +544,37 @@ def skate_program(
                                  segment_rules["second_half_bonus"]["factor"] if plan.bonus else 1.0)
         executed.bonus = plan.bonus
         elements.append(executed)
+        # The panel's view so far, taking the rest of the program as planned.
+        entries = [[skated_code(c) for c in e.raw["codes"]] for e in elements]
+        to_come = [entry.split("+") for entry in program.elements[i + 1:]]
+        apply_call(executed, judge_program(entries + to_come, catalog, segment_rules, program.segment)[i], catalog, rules)
         if plan.tagged_on and len(attempts) == len(plan.parts):
             owed.remove(offered)  # made up
         elif len(parts) > 1 and len(attempts) < len(parts):
             owed.append(parts[len(attempts)])  # ended short (skip or fall): owe the first jump not done
         yield ElementDone(executed, plan)
 
+    # Now that everything has been skated, the calls are final.
+    spec = segment_rules or {}
+    calls = judge_program([[skated_code(c) for c in e.raw["codes"]] for e in elements], catalog, segment_rules, program.segment)
+    for element, call in zip(elements, calls):
+        apply_call(element, call, catalog, rules)
+
     falls = sum(1 for e in elements if e.outcome is Outcome.FALL)
-    components = scoring.program_components(skater, program, falls)
-    factor = rules.pcs_factor[program.segment]
+    components = scoring.program_components(skater, program, falls, rules)
+    factor = spec.get("pcs_factor", rules.pcs_factor[program.segment])
     tes = scoring.total_element_score(e.score for e in elements)
     pcs = scoring.program_component_score(components, factor)
     deductions = {}
-    if falls:
-        deductions[f"Falls ({falls})"] = scoring.fall_deduction(falls, rules.fall_deductions)
-    total = scoring.segment_score(tes, pcs, sum(deductions.values()))
-    return SegmentResult(skater.name, program.segment, elements, components, factor, tes, pcs, deductions, total)
+    lost = scoring.fall_deduction(falls, spec.get("fall_deductions", rules.fall_deductions))
+    if lost:
+        deductions[f"Falls ({falls})"] = lost
+    bonuses = {}
+    types = {catalog[c].family for call in calls for c, v in zip(call.codes, call.values) if v and catalog[c].is_jump}
+    if spec.get("all_jump_types_bonus") and len(types) == 6:
+        bonuses["All six jump types"] = spec["all_jump_types_bonus"]
+    total = scoring.round2(scoring.segment_score(tes, pcs, sum(deductions.values())) + sum(bonuses.values()))
+    return SegmentResult(skater.name, program.segment, elements, components, factor, tes, pcs, deductions, total, bonuses)
 
 
 def perform_program(

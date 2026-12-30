@@ -15,6 +15,7 @@ lowering anything the skater already has.
     version 4  Competitive Judgment
     version 5  season plan: chosen competitions and what her results have earned
     version 6  rivals: the opponents she has met
+    version 7  eight attributes, two training sessions a week
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from .rivals import Rival, new_season, rival_to_dict
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 6
+SAVE_VERSION = 7
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -58,6 +59,7 @@ class Career:
     category_locked: bool = True
     plan: dict[str, str] = field(default_factory=dict)  # event id -> state, see season_plan.py
     earned: dict = field(default_factory=dict)  # what results have given her this season
+    sessions: list[str] = field(default_factory=list)  # report lines of this week's training sessions so far
     rivals: list[Rival] = field(default_factory=list)  # active opponents she has met
     retired_rivals: list[Rival] = field(default_factory=list)
     plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
@@ -106,11 +108,17 @@ class Career:
         season = self.season if season is None else season
         return [h for h in self.history if h["season"] == season]
 
+    def finish_session(self, report: str, rules: Rules) -> bool:
+        """Note a training session; True when the week's sessions are used up."""
+        self.sessions.append(report)
+        return len(self.sessions) >= rules.training["sessions_per_week"]
+
     def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
         """End the week: a little Energy comes back, move on, roll next week's
         condition. Starts a new season after the last week. Returns news lines."""
         news = []
         weekly_recovery(self.skater, rules)
+        self.sessions = []
         self.week += 1
         if self.week > calendar["season_weeks"]:
             self.season += 1
@@ -142,6 +150,7 @@ class Career:
             "plan": self.plan,
             "earned": self.earned,
             "plan_ready": self.plan_ready,
+            "sessions": self.sessions,
             "rivals": [rival_to_dict(r) for r in self.rivals],
             "retired_rivals": [rival_to_dict(r) for r in self.retired_rivals],
             "skater": skater_to_dict(self.skater),
@@ -154,6 +163,7 @@ class Career:
                    history=data["history"], category=data["category"],
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
                    plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"],
+                   sessions=data["sessions"],
                    rivals=[Rival(**r) for r in data["rivals"]],
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
 
@@ -182,6 +192,9 @@ def migrate_save(data: dict) -> dict:
     if version < 6:
         data.setdefault("rivals", [])  # rivals appear from her next competition on
         data.setdefault("retired_rivals", [])
+        version = 6
+    if version < 7:
+        _v6_to_v7(data)
     data["version"] = SAVE_VERSION
     return data
 
@@ -222,6 +235,28 @@ def _v4_to_v5(data: dict) -> None:
     data.setdefault("plan", {})
     data.setdefault("earned", {"nationals": True} if data["week"] > 1 else {})
     data.setdefault("plan_ready", False)
+
+
+def _v6_to_v7(data: dict) -> None:
+    """Skating becomes Skating Skills with the same value. Musicality starts
+    equal to Artistry, so her Presentation marks stay the same, with at least
+    10 points of room to train. Mentality
+    starts at the neutral 50, so mistakes affect her as before, with an
+    average recruit's potential. The new choreographic spin starts as trained
+    as her choreographic sequence."""
+    data.setdefault("sessions", [])
+    skater = data["skater"]
+    skills = skater.setdefault("consistency", {})
+    skills.setdefault("ChSp1", skills.get("ChSq1", 0))
+    people = [skater["stats"], skater["potential"]]
+    people += [r["potential"] for r in data["rivals"] + data["retired_rivals"]]
+    for values in people:
+        if "skating" in values:
+            values["skating_skills"] = values.pop("skating")
+        values.setdefault("musicality", values.get("artistry", 50))
+        values.setdefault("mentality", 50 if values is skater["stats"] else 70)
+    room = min(99, skater["stats"]["musicality"] + 10)  # older skaters are at their potential elsewhere
+    skater["potential"]["musicality"] = max(skater["potential"]["musicality"], room)
 
 
 def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:

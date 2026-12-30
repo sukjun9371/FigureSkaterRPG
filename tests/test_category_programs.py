@@ -1,11 +1,10 @@
 """Programs built for a category follow its rules and use her best elements."""
 import random
 
-from skaterrpg.competition_categories import (ONE_POSITION_SPIN_FAMILIES, _best_code, adapt_programs_for_category,
-                                              validate_category_program)
+from skaterrpg.competition_categories import ONE_POSITION_SPIN_FAMILIES, program_problems, programs_for_category
 from skaterrpg.data_loader import load_catalog, load_rules
 from skaterrpg.models import ElementType
-from skaterrpg.programs import build_programs
+from skaterrpg.programs import _best_level
 from skaterrpg.webapi import WebGame
 
 from skater_fixtures import load_skater
@@ -27,26 +26,26 @@ def test_every_generated_junior_short_program_is_legal():
 def test_junior_short_has_one_spin_of_each_role_in_every_season():
     catalog, rules, skater = load_catalog(), load_rules(), load_skater()
     for season in ("2026-27", "2027-28", "2028-29", "2029-30"):
-        short = adapt_programs_for_category(build_programs(skater, catalog, rules), skater, catalog, "junior", season)["short"]
+        short = programs_for_category(skater, catalog, rules, "junior", season)["short"]
         spins = [catalog[c].family for c in short.elements if catalog[c.split("+")[0]].type is ElementType.SPIN]
         assert len(spins) == 3, (season, short.elements)
         assert any(f in ("CCoSp", "FCCoSp") for f in spins), (season, spins)
         assert any(f in ONE_POSITION_SPIN_FAMILIES for f in spins), (season, spins)
-        assert validate_category_program(short, catalog, "junior", season) == [], (season, short.elements)
+        assert program_problems(short, catalog, rules, "junior", season) == [], (season, short.elements)
 
 
 def test_best_version_is_the_hardest_one_she_has_learned():
-    catalog, skater = load_catalog(), load_skater()
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
     skater.consistency.update({"2Lz": 100, "3Lz": 79, "LSpB": 100, "LSp4": 94})
-    assert _best_code(catalog, skater, "Lz", ElementType.JUMP) == "3Lz"
-    assert _best_code(catalog, skater, "LSp", ElementType.SPIN) == "LSp4"
+    assert "3Lz" in programs_for_category(skater, catalog, rules, "junior", "2026-27")["short"].elements
+    assert _best_level(skater, "LSp", catalog, rules).code == "LSp4"
 
 
 def test_a_spin_she_has_never_trained_starts_at_base_level():
-    catalog, skater = load_catalog(), load_skater()
+    catalog, rules, skater = load_catalog(), load_rules(), load_skater()
     for code in [c for c in catalog if catalog[c].family == "FSSp"]:
         skater.consistency[code] = 0
-    assert _best_code(catalog, skater, "FSSp", ElementType.SPIN) == "FSSpB"
+    assert _best_level(skater, "FSSp", catalog, rules).code == "FSSpB"
 
 
 def test_moving_up_from_novice_rebuilds_the_full_free_skate():

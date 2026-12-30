@@ -6,19 +6,23 @@
       "age": 19,
       "club": "Silver Lake SC",
       "stats": {
-        "skating": 68,
+        "skating_skills": 68,
         "jumping": 70,
         "spinning": 66,
         "footwork": 60,
         "artistry": 64,
+        "musicality": 64,
+        "mentality": 50,
         "stamina": 62
       },
       "potential": {
-        "skating": 75,
+        "skating_skills": 75,
         "jumping": 76,
         "spinning": 72,
         "footwork": 66,
         "artistry": 78,
+        "musicality": 78,
+        "mentality": 70,
         "stamina": 75
       },
       "composure": 55,
@@ -47,7 +51,8 @@
         "LSp4": 75,
         "CCoSp4": 78,
         "StSq3": 80,
-        "ChSq1": 92
+        "ChSq1": 92,
+        "ChSp1": 92
       },
       "programs": {
         "short": {
@@ -71,7 +76,7 @@
             "FCSp4",
             "StSq3",
             "2A",
-            "LSp4",
+            "ChSp1",
             "3Lz",
             "3S+2T+2Lo",
             "ChSq1",
@@ -88,19 +93,23 @@
       "age": 17,
       "club": "Northgate SC",
       "stats": {
-        "skating": 70,
+        "skating_skills": 70,
         "jumping": 60,
         "spinning": 80,
         "footwork": 74,
         "artistry": 80,
+        "musicality": 80,
+        "mentality": 50,
         "stamina": 66
       },
       "potential": {
-        "skating": 82,
+        "skating_skills": 82,
         "jumping": 72,
         "spinning": 90,
         "footwork": 88,
         "artistry": 92,
+        "musicality": 92,
+        "mentality": 70,
         "stamina": 80
       },
       "composure": 60,
@@ -126,7 +135,8 @@
         "LSp4": 88,
         "CCoSp4": 86,
         "StSq4": 70,
-        "ChSq1": 95
+        "ChSq1": 95,
+        "ChSp1": 95
       },
       "programs": {
         "short": {
@@ -151,7 +161,7 @@
             "3Lo",
             "StSq4",
             "2Lz",
-            "LSp4",
+            "ChSp1",
             "ChSq1",
             "2A+2T",
             "CCoSp4"
@@ -167,19 +177,23 @@
       "age": 15,
       "club": "Eastside Ice",
       "stats": {
-        "skating": 60,
+        "skating_skills": 60,
         "jumping": 84,
         "spinning": 55,
         "footwork": 52,
         "artistry": 50,
+        "musicality": 50,
+        "mentality": 50,
         "stamina": 58
       },
       "potential": {
-        "skating": 80,
+        "skating_skills": 80,
         "jumping": 97,
         "spinning": 70,
         "footwork": 70,
         "artistry": 72,
+        "musicality": 72,
+        "mentality": 70,
         "stamina": 78
       },
       "composure": 45,
@@ -205,7 +219,8 @@
         "LSp2": 60,
         "CCoSp3": 72,
         "StSq2": 70,
-        "ChSq1": 80
+        "ChSq1": 80,
+        "ChSp1": 80
       },
       "programs": {
         "short": {
@@ -229,7 +244,7 @@
             "FCSp3",
             "StSq2",
             "2A",
-            "LSp2",
+            "ChSp1",
             "3Lz",
             "3S+2T",
             "ChSq1",

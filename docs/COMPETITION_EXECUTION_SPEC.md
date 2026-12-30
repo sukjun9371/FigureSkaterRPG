@@ -201,6 +201,7 @@ A more difficult jump already offers a higher base value and usually carries gre
 - A deliberate Plan B difficulty reduction is scored as the lower jump actually selected and performed; it is not a technical downgrade call.
 - Evaluate program-level constraints from the complete executed record. Do not assume that an individually executable element makes the resulting program legal.
 - Plan B must not pre-emptively enforce program legality.
+- Built 2026-12-30: `judging.py` gives each executed element its value; see section 5.5 of [COMPETITION_CATEGORIES_SPEC.md](COMPETITION_CATEGORIES_SPEC.md).
 
 Exact numerical base values, GOE adjustments, fall deductions, and season-specific rule tables belong in the scoring/rules data and must be validated against the simplified rule set selected for the game. This document does not freeze those numbers.
 
@@ -218,7 +219,7 @@ For the 2026–27 Junior and Senior women's singles baseline, implement the ISU 
 - Apply the factor to the executed/scored element after its actual execution and rule status are known. Do not award it simply because the planned element was scheduled in the second half.
 - Keep Novice behavior separate until its applicable rule/bonus system is verified; do not automatically apply the Junior/Senior 1.1 factor to Novice.
 
-**Game rule, decided by the owner on 2026-12-30; replaces the timing details above and in the required tests:** the game does not track start times or a midpoint. The bonus always goes to a fixed number of jump elements: the **last 1** in the Short Program and the **last 3** in the Free Skate, wherever they come in the program. Everything else stands: Base Value only, rounded to two decimals, a combination or sequence counts as one, and Novice has no bonus. Rule 353 names no exception for pops, falls, or rotation calls, so the factor applies to the reduced base value of what was performed. The game gives no element "no value" yet, so invalid elements do not come up.
+**Game rule, decided by the owner on 2026-12-30; replaces the timing details above and in the required tests:** the game does not track start times or a midpoint. The bonus always goes to a fixed number of jump elements: the **last 1** in the Short Program and the **last 3** in the Free Skate, wherever they come in the program. Everything else stands: Base Value only, rounded to two decimals, a combination or sequence counts as one, and Novice has no bonus. Rule 353 names no exception for pops, falls, or rotation calls, so the factor applies to the reduced base value of what was performed. An element without value has nothing to multiply, but it still takes up one of the bonus places.
 
 The exact interaction with pop, fall, rotation calls, and invalid-element status must follow the applicable season's official scoring rules. Implement these cases explicitly and test them; do not infer eligibility solely from the generic `Outcome` enum.
 
@@ -269,7 +270,6 @@ The following are intentionally unresolved:
 - How the interactive key mini-game maps to pop, rotation calls, and fall, versus how simulated execution resolves those outcomes.
 - Whether and how jump family/edge flaws affect the execution outcome model (edge calls are separately tracked in the athlete-development decisions).
 - Exact GOE treatment for pop, `q`, `<`, and `<<`, and their interaction with a fall.
-- Second-half bonus for invalid elements, once the game can give an element no value (pops, falls, and rotation calls: see section 6.1).
 - Exact base values and season-specific scoring/rule data.
 - Which Plan B states trigger a prompt and the exact physically possible options in each state; retain existing triggers unless separately redesigned.
 - How Competitive Judgment numerically affects AI decision quality (evaluation error, consistency, or another mechanism).

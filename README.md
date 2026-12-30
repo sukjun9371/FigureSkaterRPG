@@ -64,14 +64,14 @@ change the plan until the week before each event.
 
 The weeks and all these numbers are in `data/calendar.json`. The Grand Prix rules are decided, the rest is provisional.
 
-**Each week she does one thing:**
+**Each training week has two sessions**, in any mix, also twice the same:
 
-| Activity | Effect |
+| Session | Effect |
 |---|---|
-| Train an element | + training % on that element (see below); energy -12 (jumps -15) |
-| Fitness | stamina grows toward her stamina potential; energy -15 |
-| Program run-through | familiarity +12 for one program; energy -10 |
-| Rest | energy +30 |
+| Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
+| Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential; energy -5 (fitness -8) |
+| Program run-through | familiarity +7 for one program; energy -5 |
+| Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
 Editing programs, viewing capabilities and the calendar don't use up the week.
@@ -84,12 +84,13 @@ long-term attribute that only matters while she skates a program (late elements 
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
 
-**Current attributes and potential.** Each attribute (skating, jumping, spinning,
-footwork, artistry, stamina) has a current value and its own potential, shown as
-`Jumping 70/76`. Growth slows as she gets close to her potential and stops there. For
-now only stamina is trained directly (fitness weeks); the other attributes start
-growing with the next development step. Energy costs and potential values are
-provisional and will be tuned.
+**Current attributes and potential.** Each of the eight attributes (jumping, spinning,
+skating skills, footwork, musicality, artistry, stamina, mentality) has a current value
+and its own potential, shown as `Jumping 70/76`. The current value counts when she
+skates; the potential sets how fast and how far she can learn. Growth slows close to her
+potential and stops there. Musicality and artistry shape the Presentation mark, and
+mentality helps her recover from a bad landing inside a combination. All numbers are
+provisional.
 
 ### Capabilities: talent + training
 
@@ -294,12 +295,13 @@ skaterrpg/
   engine.py         perform_program(): skates a whole program and scores it
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
   competition.py    one event: the field, both segments and the standings
+  judging.py        what each element counts for: +REP, no value, program limits
   rivals.py         opponents with their own careers: fields, comebacks, development
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls
   scoresheet.py     turns results into the printed score sheet
   capability.py     talent, limits, training status, unlocking (ladders)
-  training.py       one week: train an element, fitness, run-through, rest; energy
+  training.py       training sessions: elements, attributes, run-through, rest; energy
   season_plan.py    which competitions she enters and earns: qualification, invitations, selection
   career.py         seasons, weeks, the calendar, results history, save/load, save upgrades
   __main__.py       start menu: new career, continue, quick competition
@@ -347,10 +349,14 @@ An executor is anything with an `attempt(task)` method.
   come in the program. A combination is one element. The program editor shows which jumps
   get the bonus and the score sheet marks them with `x`, so putting your most valuable
   jumps last pays off.
+- **What counts** (`judging.py`, ISU 2026-27 rules): a repeated solo triple or quad gets
+  `+REP`, 80% of its base value; elements beyond the program's limits get `*`, no value.
+  The program editor shows this before she skates, the score sheet afterwards. The full
+  list and the sources are in `docs/COMPETITION_CATEGORIES_SPEC.md`, section 5.5.
 - **Components**: Composition (choreography quality and familiarity), Presentation
-  (artistry and composure, lower after falls), Skating Skills (skating). Marks are 0.25
-  to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), currently using the senior women's factors for all categories pending category-specific scoring verification.
-- **Deductions**: falls cost 1, 1, 2, 2, then 3 each.
+  (artistry, musicality and composure, lower after falls), Skating Skills. Marks are 0.25
+  to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free); Novice x 1.7.
+- **Falls** cost 1, 1, 2, 2, then 3 each in Senior, 1 each in Junior, nothing in Novice.
 - **Rivals** (`rivals.py`) have their own talent, age and career, independent of your
   skater, and skate through the same engine. Bigger events draw stronger fields. Skaters
   you have met can come back, improve, move up a level or category, and retire; the
