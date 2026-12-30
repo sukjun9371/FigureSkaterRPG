@@ -21,31 +21,18 @@ from .choreography import carry_over
 from .competition_categories import DEFAULT_SEASON_START_YEAR, programs_for_category, season_id
 from .data_loader import load_catalog, load_events, load_names, load_rules
 from .recruitment import first_candidates, generate_skater
-from .ui import choose, choose_category, pick_executor, run_competition, show_capabilities, show_skater
-
-
-def ask_age(rules) -> int | None:
-    """None for different ages."""
-    low, high = rules.recruitment["ages"]
-    while True:
-        answer = input(f"\nHow old should she be? [{low}-{high}, Enter for different ages]: ").strip()
-        if not answer:
-            return None
-        if answer.isdigit() and low <= int(answer) <= high:
-            return int(answer)
-        print(f"  Please type an age from {low} to {high}, or just press Enter.")
+from .ui import ask_name, choose, choose_category, pick_executor, run_competition, show_capabilities, show_skater
 
 
 def pick_skater(rules, rng: random.Random):
-    """Recruit: choose an age, then one of three skaters, or look for three others."""
+    """Recruit: choose one of three skaters, or look for three others."""
     catalog = load_catalog()
-    age = ask_age(rules)
     while True:
-        found = first_candidates(age, rng, catalog, rules)
+        found = first_candidates(rng, catalog, rules)
         for skater in found:
             show_skater(skater, rules)
         while True:
-            pick = choose("\nWhich skater?", [f"{s.name}, {s.age}" for s in found] + ["Find three others", "Choose a different age"])
+            pick = choose("\nWhich skater?", [f"{s.name}, {s.age}" for s in found] + ["Find three others"])
             if pick >= len(found):
                 break
             skater = found[pick]
@@ -55,8 +42,6 @@ def pick_skater(rules, rng: random.Random):
                 what = choose(skater.name, ["Take her", "Back to all three"])
             if what == 0:
                 return skater
-        if pick == len(found) + 1:
-            age = ask_age(rules)
 
 
 def quick_competition(args, rng: random.Random) -> None:
@@ -112,6 +97,8 @@ def main(argv: list[str] | None = None) -> None:
             return main(argv)
         rules = load_rules()
         skater = pick_skater(rules, rng)
+        skater.name = ask_name("Her name", skater.name)
+        skater.club = ask_name("Your club's name", skater.club)
         career = new_career(skater, rules, rng, choose_category(skater))
         hers = skater.programs
         skater.programs = programs_for_category(skater, load_catalog(), rules, career.category,

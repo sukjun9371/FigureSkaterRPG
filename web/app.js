@@ -137,7 +137,7 @@ function startScreen() {
     <p class="muted">Coach a skater from childhood to the podium.</p>
     <div class="stack">
       ${summary ? `<button class="btn primary" id="continue">Continue career<small>${esc(summary.name)} · ${esc(summary.season)}, week ${summary.week}</small></button>` : ""}
-      <button class="btn ${summary ? "" : "primary"}" id="new">New career<small>Recruit a skater and train her week by week</small></button>
+      <button class="btn ${summary ? "" : "primary"}" id="new">New career<small>Choose one of three skaters and train her week by week</small></button>
       <button class="btn" id="quick">Quick competition<small>One event with a random skater, nothing saved</small></button>
     </div>
     <p class="muted small">Play on a phone in portrait with both thumbs, or on a computer with the keys W S X and O L .</p>`);
@@ -146,42 +146,31 @@ function startScreen() {
     if (summary) {
       render(`<h2>Start over?</h2><p>This replaces your saved career with ${esc(summary.name)}.</p>
         <button class="btn primary" id="yes">Yes, new career</button><button class="btn" id="no">Keep my career</button>`);
-      on("yes", () => recruitScreen("career"));
+      on("yes", () => chooseRecruit("career"));
       on("no", startScreen);
-    } else recruitScreen("career");
+    } else chooseRecruit("career");
   });
-  on("quick", () => recruitScreen("quick"));
+  on("quick", () => chooseRecruit("quick"));
 }
 
-function recruitScreen(mode, age = null) {
-  const [low, high] = api("ages");
-  render(`
-    <div class="topbar"><button class="link" id="back">‹ Back</button><h3>${mode === "career" ? "New career" : "Quick competition"}</h3></div>
-    <h2>Recruit a skater</h2>
-    <p class="muted">Choose her age. Her childhood of training is played out with the real rules.</p>
-    <div class="chips" id="ages">
-      <button class="chip" data-age="" aria-pressed="${age === null}">Different ages</button>
-      ${Array.from({ length: high - low + 1 }, (_, i) => low + i).map(a => `<button class="chip" data-age="${a}" aria-pressed="${a === age}">${a}</button>`).join("")}
-    </div>
-    <button class="btn primary" id="roll">Find three skaters</button>`);
-  on("back", startScreen);
-  onAll("#ages .chip", el => recruitScreen(mode, el.dataset.age ? Number(el.dataset.age) : null));
-  on("roll", () => chooseRecruit(mode, age));
-}
+// A name the player may change; empty keeps the one she has.
+const nameField = (id, label, value) => `
+  <label class="field" for="${id}"><span>${label}</span><input id="${id}" type="text" value="${esc(value)}" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>`;
+const typed = id => document.getElementById(id)?.value || "";
 
 // Three skaters side by side, as in the club's off-season search. `rows`: the same three again.
-function chooseRecruit(mode, age, rows = api("roll_recruits", age)) {
+function chooseRecruit(mode, rows = api("roll_recruits")) {
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Choose your skater</h3></div>
+    <div class="topbar"><button class="link" id="back">‹ Back</button><h3>Choose your skater</h3></div>
     ${rows.map((s, i) => `${skaterCard(s, false)}
       <button class="btn primary" data-pick="${i}">Choose ${esc(s.name)}</button>`).join("")}
     <button class="btn" id="again">Find three others</button>`);
-  on("back", () => recruitScreen(mode, age));
-  on("again", () => { chooseRecruit(mode, age); window.scrollTo(0, 0); });
-  onAll("[data-pick]", el => { showRecruit(mode, age, rows, Number(el.dataset.pick)); window.scrollTo(0, 0); });
+  on("back", startScreen);
+  on("again", () => { chooseRecruit(mode); window.scrollTo(0, 0); });
+  onAll("[data-pick]", el => { showRecruit(mode, rows, Number(el.dataset.pick)); window.scrollTo(0, 0); });
 }
 
-function showRecruit(mode, age, rows, index) {
+function showRecruit(mode, rows, index) {
   const s = api("show_recruit", index);
   let selectedCategory = s.category_options.recommended;
   const choices = s.category_options.eligible;
@@ -198,15 +187,21 @@ function showRecruit(mode, age, rows, index) {
       </div>
       <p class="small muted">Default selection: ${esc(choices.find(c => c.id === selectedCategory).label)}. You can choose any eligible category.</p>
     </div>
+    <div class="card">
+      <h3>${mode === "career" ? "Names" : "Name"}</h3>
+      ${nameField("skater-name", "Skater", s.name)}
+      ${mode === "career" ? nameField("club-name", "Your club", s.club) : ""}
+      ${mode === "career" ? `<p class="small muted">You can't change these later.</p>` : ""}
+    </div>
     <button class="btn primary" id="take">Take her</button>`);
-  on("back", () => chooseRecruit(mode, age, rows));
+  on("back", () => chooseRecruit(mode, rows));
   onAll("#category-choices .chip", el => {
     selectedCategory = el.dataset.category;
     main.querySelectorAll("#category-choices .chip").forEach(b => b.setAttribute("aria-pressed", String(b === el)));
     document.getElementById("recruit-card").innerHTML = card();
   });
   on("take", () => {
-    const r = api("take_recruit", mode, selectedCategory);
+    const r = api("take_recruit", mode, selectedCategory, typed("skater-name"), typed("club-name"));
     if (mode === "career") { writeSave(); weekScreen(r); } else eventScreen(r.events, r.category);
   });
 }
@@ -475,13 +470,13 @@ function scoutScreen(retired = false) {
   on("back", () => retired ? farewellScreen() : clubScreen());
   onAll("[data-sign]", el => {
     const s = rows[Number(el.dataset.sign)], now = api("skater_view", null);
-    const sign = () => { const w = api("sign", Number(el.dataset.sign)); writeSave(); weekScreen(w); };
-    if (retired) return sign();
+    const sign = () => { const w = api("sign", Number(el.dataset.sign), typed("skater-name")); writeSave(); weekScreen(w); };
     render(`<h2>Sign ${esc(s.name)}?</h2>
-      <p>${esc(now.name)} will retire for good. Her record stays in the club. The signing fee is ${esc(s.fee)}.</p>
-      <button class="btn primary" id="yes">Yes, sign ${esc(s.name)}</button><button class="btn" id="no">No, keep ${esc(now.name)}</button>`);
+      <p>${retired ? "" : `${esc(now.name)} will retire for good. Her record stays in the club. `}The signing fee is ${esc(s.fee)}.</p>
+      <div class="card">${nameField("skater-name", "Her name", s.name)}</div>
+      <button class="btn primary" id="yes">Yes, sign her</button><button class="btn" id="no">${retired ? "Back to all three" : `No, keep ${esc(now.name)}`}</button>`);
     on("yes", sign);
-    on("no", () => scoutScreen());
+    on("no", () => scoutScreen(retired));
   });
 }
 

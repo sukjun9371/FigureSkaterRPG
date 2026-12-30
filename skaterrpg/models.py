@@ -85,6 +85,15 @@ class Rules:
 ATTRIBUTES = ("jumping", "spinning", "skating_skills", "footwork", "musicality", "artistry", "stamina", "mentality")
 
 
+LONGEST_NAME = 24
+
+
+def clean_name(text: str | None, otherwise: str) -> str:
+    """A name the player typed, tidied up; `otherwise` if nothing is left of it."""
+    printable = "".join(c if c.isprintable() else " " for c in text or "")
+    return " ".join(printable.split())[:LONGEST_NAME].strip() or otherwise
+
+
 SEGMENT_NAMES = {"short": "Short Program", "free": "Free Skating"}
 
 

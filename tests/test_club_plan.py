@@ -308,7 +308,7 @@ def test_the_terminal_asks_again_after_a_candidate_it_cannot_pay(monkeypatch):
     career = signed_club(funds=100)
     scouting.retire(career, CALENDAR)
     fees = [x["fee"] for x in look(career)]
-    answers = iter([str(fees.index(max(fees)) + 1), str(fees.index(min(fees)) + 1)])
+    answers = iter([str(fees.index(max(fees)) + 1), "", str(fees.index(min(fees)) + 1), "Mina Seo"])
 
     def answer(*_):
         try:
@@ -320,7 +320,7 @@ def test_the_terminal_asks_again_after_a_candidate_it_cannot_pay(monkeypatch):
     monkeypatch.setattr(career_menu, "save_career", lambda c: None)
     with pytest.raises(Done):
         career_menu.CareerScreens(career, random.Random(1)).run()
-    assert not career.retired and career.club.funds == 0
+    assert not career.retired and career.club.funds == 0 and career.skater.name == "Mina Seo"
 
 
 # ---------------------------------------------------------------- how seasons are named (no years)

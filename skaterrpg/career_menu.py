@@ -26,6 +26,7 @@ from .scoresheet import SEGMENT_NAMES
 from .scoring import bonus_positions
 from .training import can_train_attribute, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
 from .ui import (
+    ask_name,
     choose,
     choose_category,
     describe_planned,
@@ -397,7 +398,8 @@ class CareerScreens:
             return False
         if not c.retired and choose(f"{self.skater.name} will retire for good. Sure?", ["Yes, sign her", "No"]) == 1:
             return False
-        for line in scouting.sign(c, pick, self.calendar, self.rules, self.rng):
+        name = ask_name("Her name", found[pick]["skater"]["name"])
+        for line in scouting.sign(c, pick, self.calendar, self.rules, self.rng, name):
             print(f"\n*** {line} ***")
         save_career(c)
         return True

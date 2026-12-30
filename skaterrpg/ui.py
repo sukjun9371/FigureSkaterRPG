@@ -13,7 +13,7 @@ from .competition_categories import CATEGORY_LABELS, eligible_categories
 from .condition import condition_modifier
 from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
-from .models import ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
+from .models import clean_name, ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
 from .rivals import record_event
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
@@ -39,6 +39,10 @@ def choose(prompt: str, options: list[str]) -> int:
         if answer.isdigit() and 1 <= int(answer) <= len(options):
             return int(answer) - 1
         print("  Please type one of the numbers above.")
+
+
+def ask_name(what: str, now: str) -> str:
+    return clean_name(input(f"{what} [Enter keeps {now}]: "), now)
 
 
 def confirm(prompt: str) -> bool:
