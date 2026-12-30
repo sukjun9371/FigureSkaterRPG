@@ -85,6 +85,9 @@ class Rules:
 ATTRIBUTES = ("jumping", "spinning", "skating_skills", "footwork", "musicality", "artistry", "stamina", "mentality")
 
 
+SEGMENT_NAMES = {"short": "Short Program", "free": "Free Skating"}
+
+
 @dataclass
 class Program:
     segment: str  # "short" or "free"
@@ -92,6 +95,10 @@ class Program:
     choreo_quality: int = 50  # 0-100, who built the program
     familiarity: int = 50  # 0-100, how well the skater knows it
     gaps: list = field(default_factory=list)  # empty places, [row, place id]; see layout.py
+    choreo_limit: int = 0  # how far the quality can still grow, see choreography.py (0: not set yet)
+    choreo_tier: str = ""  # commissioning tier, "" for the program she came with
+    refreshed: int = 0  # season of the last refresh
+    costume: int | None = None  # index into Skater.costumes
 
 
 @dataclass
@@ -103,6 +110,7 @@ class Skater:
     potential: dict[str, int] = field(default_factory=dict)  # per-attribute development ceiling
     limit_raised: dict[str, float] = field(default_factory=dict)  # how much training has raised each potential
     reputation: int = 0  # 0-100, see reputation.py
+    costumes: list[dict] = field(default_factory=list)  # {"tier", "colour"}
     composure: int = 50  # "Nerves" in the design doc: higher = calmer
     competitive_judgment: int = 50  # AI decision quality; never changes execution or interactive choices
     energy: int = 100  # 0-100 readiness to train/compete; training uses it, rest restores it

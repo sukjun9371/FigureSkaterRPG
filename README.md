@@ -43,7 +43,8 @@ by 15-16 most skaters have most triples. Finally she gets starter programs built
 
 As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the
-odds; it never guarantees a star. Club reputation itself isn't in the game yet.
+odds; it never guarantees a star. Club reputation grows at
+the end of each season.
 
 A season has 28 weeks. Weeks 1-7 are the **off-season**. The game saves every week to
 `saves/career.json`.
@@ -70,7 +71,7 @@ The weeks and all these numbers are in `data/calendar.json`. The Grand Prix rule
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
 | Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
-| Program run-through | familiarity +7 for one program; energy -5 |
+| Program run-through | familiarity up to +8 for one program, less when she knows it well; polishes the choreography; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
@@ -88,7 +89,13 @@ build, and in season you juggle training, rest and events.
 day when nothing works, and about one week in five brings a small surprise.
 
 **Club money** pays the entry fees, and the top six of each competition win prize money. The
-Club Cup, Regionals and Nationals are free to enter, so she can always compete.
+Club Cup, Regionals and Nationals are free to enter, so she can always compete. Spend the rest on:
+
+- **Training upgrades** (Club): six areas, five levels, up to 20% more from each session. Permanent.
+- **Choreography** (Programs): new choreography per program, or a yearly refresh of the one she has.
+- **Costumes** (Programs): mostly for the look.
+- **The next skater** (Club, off-season): three candidates a season. Signing one ends your
+  skater's career; the club keeps its money, upgrades and reputation.
 
 **Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
 to each component mark. **Career record** shows her medals, best scores, achievements and
@@ -297,7 +304,7 @@ skaterrpg/
     events.json     competitions: who may enter, how, level and strength of the field
     rivals.json     how rivals are generated, return, develop and retire
     calendar.json   the season: length, off-season, competition weeks, qualification numbers
-    club.json       starting funds, entry fees and prize money
+    club.json       fees, prizes, upgrades, choreography, costumes, reputation, candidates
     names.json      made-up names for opponents
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
@@ -309,7 +316,9 @@ skaterrpg/
   competition.py    one event: the field, both segments and the standings
   judging.py        what each element counts for: +REP, no value, program limits
   layout.py         the fixed places of a program, and what each one takes
-  club.py           the club: money, entry fees, prizes
+  club.py           the club: money, entry fees, prizes, training upgrades, reputation
+  choreography.py   choreography, familiarity and costumes of each program
+  scouting.py       candidates, signing and former skaters
   records.py        career record: medals, best scores, achievements, seasons
   reputation.py     how reputation is earned and what it adds to the components
   week_events.py    small surprises between weeks
@@ -370,8 +379,8 @@ An executor is anything with an `attempt(task)` method.
   `+REP`, 80% of its base value; elements beyond the program's limits get `*`, no value.
   The program editor shows this before she skates, the score sheet afterwards. The full
   list and the sources are in `docs/COMPETITION_CATEGORIES_SPEC.md`, section 5.5.
-- **Components** (all rise with reputation): Composition (choreography quality, familiarity, musicality), Presentation
-  (artistry, musicality and composure, lower after falls), Skating Skills. Marks are 0.25
+- **Components** (all rise with reputation): Composition (choreography quality, musicality), Presentation
+  (artistry, musicality, familiarity and composure, lower after falls), Skating Skills. Marks are 0.25
   to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free); Novice x 1.7.
 - **Falls** cost 1, 1, 2, 2, then 3 each in Senior, 1 each in Junior, nothing in Novice.
 - **Rivals** (`rivals.py`) have their own talent, age and career, independent of your
@@ -391,9 +400,8 @@ and [docs/COMPETITION_EXECUTION_SPEC.md](docs/COMPETITION_EXECUTION_SPEC.md).
 Planning happens in Markdown in `docs/` and the code is built from it: start with
 [docs/README.md](docs/README.md).
 
-Ideas: money and
-coaches, injuries from overtraining, skill loss when an element isn't practised, more
-skaters (the club), and a Pygame front end with graphics and two-key chords.
+Ideas: coaches, injuries from overtraining, skill loss when an element isn't practised, several
+skaters at once, and a Pygame front end with graphics and two-key chords.
 
 
 ## Current design work

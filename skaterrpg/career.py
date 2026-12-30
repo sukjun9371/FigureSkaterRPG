@@ -17,7 +17,7 @@ lowering anything the skater already has.
     version 6  rivals: the opponents she has met
     version 7  eight attributes, two training sessions a week
     version 8  reputation, and limits that training can raise
-    version 9  the club and its money
+    version 9  the club: money, upgrades, reputation; choreography limits and costumes
 """
 
 from __future__ import annotations
@@ -28,11 +28,14 @@ import random
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .club import Club, new_club, settle
+from .choreography import after_competition, quality_limit
+from .club import Club, new_club, season_reputation, settle
 from .condition import roll_condition
-from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
+from .competition_categories import (CATEGORIES, DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, season_id,
+                                     segments_for_category, validate_category_choice)
 from .data_loader import load_events, load_rules, skater_from_dict, skater_to_dict
 from .models import Rules, Skater
+from .records import career_record
 from .reputation import fade, from_history, reputation_gain
 from .rivals import Rival, new_season, rival_to_dict
 from .training import weekly_recovery
@@ -73,6 +76,8 @@ class Career:
     def __post_init__(self) -> None:
         if self.club is None:
             self.club = new_club(self.skater.club)
+        for program in self.skater.programs.values():
+            quality_limit(program)  # older programs get their limit once, here
 
     # -- calendar
 
@@ -120,6 +125,17 @@ class Career:
         news = [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
         return news + (settle(self.club, event_id, event.name, place, self.season, self.week) if event else [])
 
+    def program_mileage(self, place: int, rules: Rules, rng: random.Random) -> list[str]:
+        """The programs she just competed with are more familiar now."""
+        gains = [(s, after_competition(self.skater.programs[s], place <= 3, rules, rng)) for s in segments_for_category(self.category)]
+        return ["Familiarity from competing: " + ", ".join(f"{s} +{g}" for s, g in gains) + "."] if any(g for _, g in gains) else []
+
+    def _club_season(self) -> list[str]:
+        """The club's reputation after the season that ends now. Returns news lines."""
+        before = self.club.reputation
+        self.club.reputation = club_reputation(before, self.history, self.season, self.season_start_year)
+        return [f"{self.club.name}: club reputation {before} -> {self.club.reputation}."]
+
     def season_results(self, season: int | None = None) -> list[dict]:
         season = self.season if season is None else season
         return [h for h in self.history if h["season"] == season]
@@ -137,6 +153,7 @@ class Career:
         self.sessions = []
         self.week += 1
         if self.week > calendar["season_weeks"]:
+            news += self._club_season()
             self.season += 1
             self.week = 1
             self.skater.age += 1
@@ -186,6 +203,18 @@ class Career:
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
 
 
+def club_reputation(reputation: int, history: list[dict], season: int, start_year: int) -> int:
+    """The club's reputation after `season` (which began in start_year) of this career."""
+    events = {e.id: e for e in load_events()}
+    done = [h for h in history if h["season"] <= season]
+    results = [h for h in done if h["season"] == season]
+    rank = lambda n: max((CATEGORIES.index(h.get("category", "senior")) for h in done if h["season"] == n), default=None)  # noqa: E731
+    now, last = rank(season), rank(season - 1)
+    achieved = career_record(done, season, start_year, events)["achievements"]
+    milestones = sum(a["season"] == season_id(start_year) for a in achieved)
+    return season_reputation(reputation, results, milestones, now is not None and last is not None and now > last, events)
+
+
 # ---------------------------------------------------------------- save upgrades
 
 
@@ -218,7 +247,11 @@ def migrate_save(data: dict) -> dict:
         data["skater"]["reputation"] = from_history(data["history"], data["season"], {e.id: e for e in load_events()}, load_rules())
         version = 8
     if version < 9:  # an earlier career starts with a new club's funds
-        data["club"] = asdict(new_club(data["skater"].get("club", "")))
+        club = new_club(data["skater"].get("club", ""))
+        for season in range(1, data["season"]):  # her finished seasons count for its reputation
+            start = data["season_start_year"] - data["season"] + season
+            club.reputation = club_reputation(club.reputation, data["history"], season, start)
+        data["club"] = asdict(club)
     data["version"] = SAVE_VERSION
     return data
 

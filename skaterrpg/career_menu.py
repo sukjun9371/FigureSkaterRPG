@@ -11,10 +11,12 @@ import random
 from . import season_plan
 from .capability import can_practise
 from .career import Career, save_career
-from .club import can_enter, club_view, entry_fee, money
+from . import choreography, scouting
+from .choreography import carry_over
+from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
                                      season_id, segments_for_category)
-from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
+from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules, skater_from_dict
 from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
 from .models import ElementDef, Program, Rules, Skater
 from .programs import program_warnings
@@ -66,7 +68,7 @@ class CareerScreens:
         self.career.choose_category(choose_category(s))
         s.programs = programs_for_category(s, self.catalog, self.rules, self.career.category, self.season)
         for segment, program in s.programs.items():
-            program.familiarity, program.choreo_quality = old[segment].familiarity, old[segment].choreo_quality
+            carry_over(old[segment], program)
 
     # ------------------------------------------------------------ main loop
 
@@ -125,7 +127,8 @@ class CareerScreens:
             "Season plan and results",
             "Rivals",
             "Career record",
-            "Club money",
+            "Club: money, upgrades, recruiting",
+            "Choreography and costumes",
             "Save and quit",
         ]
         done, total = len(self.career.sessions), t["sessions_per_week"]
@@ -152,7 +155,9 @@ class CareerScreens:
         elif pick == 8:
             self.show_record()
         elif pick == 9:
-            self.show_club()
+            self.club_menu()
+        elif pick == 10:
+            self.prepare_program()
         else:
             return None
         return False
@@ -181,9 +186,10 @@ class CareerScreens:
             place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
                                                  self.career.category, self.season, self.career.rivals,
                                                  self.career.week, self.career.season)
+            mileage = self.career.program_mileage(place, self.rules, self.rng)
             news = self.career.record(event_id, place, size, total)
             competition_energy(self.skater, self.rules)
-            for line in news + season_plan.after_competition(self.career, event_id, self.calendar, self.events):
+            for line in news + mileage + season_plan.after_competition(self.career, event_id, self.calendar, self.events):
                 print(f"\n*** {line} ***")
             pause()
             return True
@@ -227,7 +233,8 @@ class CareerScreens:
             print(f"\nShe can't train {element.code} now: {why}.")
             pause()
             return False
-        return self.session_done(train_element(self.skater, element, self.catalog, self.rules, self.rng))
+        return self.session_done(train_element(self.skater, element, self.catalog, self.rules, self.rng,
+                                               training_boost(self.career.club, element.stat)))
 
     def attribute_menu(self) -> bool:
         s, sessions = self.skater, self.rules.training["attributes"]
@@ -239,7 +246,7 @@ class CareerScreens:
         if not can_train_attribute(s, names[pick], self.rules):
             print("\nShe has gone as far as she can there.")
             return False
-        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng))
+        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng, training_boost(self.career.club, names[pick])))
 
     def session_done(self, report: str) -> bool:
         """Show and note a training session. True when the week is used up."""
@@ -317,9 +324,101 @@ class CareerScreens:
 
     # ------------------------------------------------------------ club
 
+    def club_menu(self) -> None:
+        """Money, training upgrades and the search for the next skater."""
+        c = self.career
+        while True:
+            print(f"\n{c.club.name.upper()}   funds {money(c.club.funds)}   club reputation {c.club.reputation} of 100")
+            pick = choose("Club", ["Income and expenses", "Training upgrades", "Look for a new skater", "Former skaters", "Back"])
+            try:
+                if pick == 0:
+                    self.show_club()
+                elif pick == 1:
+                    self.upgrade_menu()
+                elif pick == 2:
+                    if self.recruit_menu():
+                        return
+                elif pick == 3:
+                    self.show_alumni()
+                else:
+                    return
+            except ValueError as problem:
+                print(f"  ! {problem}")
+
+    def upgrade_menu(self) -> None:
+        c = self.career
+        while True:
+            rows = club_view(c.club)["upgrades"]
+            options = [f"{r['label']:<22} {r['level_name']} (+{r['bonus']}%)" + (f"   next: {r['next_name']} (+{r['next_bonus']}%) for {r['cost']}"
+                       if r["cost"] else "   top level") for r in rows]
+            print(f"\nTraining upgrades   funds {money(c.club.funds)}")
+            pick = choose("Buy", options + ["Back"])
+            if pick == len(rows):
+                return
+            print("  " + buy_upgrade(c.club, rows[pick]["id"], c.season, c.week))
+
+    def recruit_menu(self) -> bool:
+        """True when a new skater was signed."""
+        c = self.career
+        found = scouting.candidates(c, self.catalog, self.rules, self.calendar, load_names(), self.rng)
+        for i, x in enumerate(found, 1):
+            s = skater_from_dict(x["skater"])
+            print(f"\n  {i}. {s.name}, {s.age}   signing fee {money(x['fee'])}\n     {s.blurb}")
+            print("     " + "  ".join(f"{k.replace('_', ' ')} {s.stat(k)}/{s.potential_of(k)}" for k in s.stats))
+        pick = choose("Sign", [x["skater"]["name"] for x in found] + ["Nobody"])
+        if pick == len(found):
+            return False
+        if choose(f"{self.skater.name} will retire for good. Sure?", ["Yes, sign her", "No"]) == 1:
+            return False
+        for line in scouting.sign(c, pick, self.calendar, self.rules, self.rng):
+            print(f"\n*** {line} ***")
+        save_career(c)
+        return True
+
+    def show_alumni(self) -> None:
+        rows = scouting.alumni_view(self.career)
+        print("\nFORMER SKATERS" if rows else "\nNo former skaters yet.")
+        for a in rows:
+            gold, silver, bronze = a["record"]["medals"]
+            best = ", ".join(f"{b['category']} {b['total']:.2f}" for b in a["record"]["best"])
+            print(f"  {a['name']}, retired at {a['age']}   gold {gold}, silver {silver}, bronze {bronze}   best: {best or '-'}")
+        pause()
+
+    def prepare_program(self) -> None:
+        """Choreography and costume of one program."""
+        c, s = self.career, self.skater
+        program = s.programs[self.pick_segment("Which program?")]
+        while True:
+            v = choreography.preparation_view(c.club, s, program, c.season, c.is_off_season(self.calendar))
+            worn = next((w["text"] for w in v["wardrobe"] if w["index"] == v["costume"]), "practice dress")
+            print(f"\n{v['name'].upper()}   choreography {v['quality']} (can grow to {v['limit']})   familiarity {v['familiarity']}"
+                  f"   costume: {worn}   funds {v['funds']}")
+            if not v["preseason"]:
+                print("  New choreography costs more during the season.")
+            options = [f"New {t['label']} choreography (quality {t['low']}-{t['high']}, familiarity starts over): {t['cost']}" for t in v["tiers"]]
+            pick = choose("Choice", options + [f"Refresh this choreography: {v['refresh']['cost']} {v['refresh']['why']}", "Buy a costume",
+                                               "Change costume", "Back"])
+            n = len(options)
+            try:
+                if pick < n:
+                    print("  " + choreography.commission(c.club, program, v["tiers"][pick]["id"], c.season, c.week, v["preseason"], self.rng))
+                elif pick == n:
+                    print("  " + choreography.refresh(c.club, program, c.season, c.week))
+                elif pick == n + 1:
+                    tier = v["costume_tiers"][choose("Costume", [f"{t['label']}: {t['cost']}" for t in v["costume_tiers"]])]["id"]
+                    colour = v["colours"][choose("Colour", [x["name"] for x in v["colours"]])]["name"]
+                    print("  " + choreography.buy_costume(c.club, s, program, tier, colour, c.season, c.week))
+                elif pick == n + 2:
+                    index = choose("Wear", [w["text"] for w in v["wardrobe"]] + ["Practice dress"])
+                    choreography.wear(s, program, index if index < len(v["wardrobe"]) else None)
+                else:
+                    return
+            except ValueError as problem:
+                print(f"  ! {problem}")
+
     def show_club(self) -> None:
         v = club_view(self.career.club)
-        print(f"\n{v['name'].upper()}   funds {v['funds']}")
+        print(f"\nINCOME AND EXPENSES   funds {v['funds']}")
         if not v["seasons"]:
             print("  No income or expenses yet.")
         for s in v["seasons"]:

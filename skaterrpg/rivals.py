@@ -131,7 +131,7 @@ def to_skater(rival: Rival, catalog: dict[str, ElementDef], rules: Rules, catego
     quick_training(skater, rival.weeks, catalog, rules)
     skater.programs = programs_for_category(skater, catalog, rules, category, season)
     for program in skater.programs.values():
-        program.choreo_quality = rival.choreo
+        program.choreo_quality = rival.choreo + r["choreo_by_level"][rival.level]
         program.familiarity = min(100, round(r["familiarity_start"] + r["familiarity_per_week"] * week))
     return skater
 

@@ -63,7 +63,7 @@ def test_program_components_from_stats_and_falls():
     skater = Skater("Test", 20, "Club", {"skating_skills": 70, "artistry": 60, "musicality": 60}, composure=50)
     program = Program("short", [], choreo_quality=60, familiarity=70)
     clean = scoring.program_components(skater, program, falls=0, rules=load_rules())
-    assert clean == {"Composition": 6.25, "Presentation": 6.0, "Skating Skills": 7.0}
+    assert clean == {"Composition": 6.0, "Presentation": 6.0, "Skating Skills": 7.0}
     one_fall = scoring.program_components(skater, program, falls=1, rules=load_rules())
     assert one_fall["Presentation"] < clean["Presentation"]
     assert one_fall["Composition"] == clean["Composition"]

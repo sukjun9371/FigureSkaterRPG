@@ -54,7 +54,10 @@
       {"name": "Slow session", "rest": "A restless night", "chance": 21, "factor": 0.6, "rest_factor": 0.7},
       {"name": "Nothing worked", "rest": "She could not switch off", "chance": 7, "factor": 0.1, "rest_factor": 0.3}
     ],
-    "run_through_familiarity": 7,
+    "run_through_familiarity": 8,
+    "familiarity_room": 40,
+    "competition_familiarity": 4,
+    "podium_familiarity": 2,
     "edit_familiarity_loss": 5,
     "min_familiarity": 20
   },
@@ -92,8 +95,8 @@
   "_mentality_comment": "Mentality helps her recover from a mistake: a bad landing's penalty on the next jump (combo_flow) shrinks by combo_relief per point above neutral, and grows below it. PROVISIONAL.",
   "mentality": {"neutral": 50, "combo_relief": 0.008},
   "_components_comment": "What makes up the Composition and Presentation marks (Skating Skills is that attribute alone). PROVISIONAL.",
-  "composition": {"choreography": 0.4, "familiarity": 0.3, "musicality": 0.3},
-  "presentation": {"artistry": 0.45, "musicality": 0.45, "composure": 0.1},
+  "composition": {"choreography": 0.6, "musicality": 0.4},
+  "presentation": {"artistry": 0.4, "musicality": 0.35, "familiarity": 0.15, "composure": 0.1},
   "_reputation_comment": "Reputation 0-100 (reputation.py): at 100 it adds component_bonus to each of the three component marks. A placing earns level_points (Local, Regional, National, International) x its share (podium places, top_half, others) x how far she still is from the limit, which is the lower one of level_limit and category_limit. She keeps season_keep of it into a new season. PROVISIONAL.",
   "reputation": {
     "component_bonus": 1.0,

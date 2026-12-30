@@ -237,3 +237,11 @@ details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .item.result { grid-template-columns: 34px 1fr auto; cursor: default; }
 .item.money { grid-template-columns: 1fr auto; cursor: default; }
 .gain { color: var(--good); }
+.ledger { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.buy { min-height: 44px; padding: 8px 4px; font-weight: 700; }
+.buy:disabled { color: var(--muted); opacity: 0.6; }
+.swatch { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+.costume { display: flex; align-items: center; gap: 10px; }
+.colours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.colours button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 0.85rem; text-align: left; }
+.chips.wrap { flex-wrap: wrap; }

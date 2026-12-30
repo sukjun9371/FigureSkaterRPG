@@ -26,5 +26,57 @@
     "gp_final": {"fee": 700, "prize": "senior_series"},
     "world_juniors": {"fee": 500, "prize": "junior_world"},
     "worlds": {"fee": 800, "prize": "senior_world"}
+  },
+  "_upgrades_comment": "Training areas (D24). A session belongs to the area of the attribute it works on; its multiplier scales everything the session gives, but not how far training can raise a limit, run-throughs or rest. costs: level 2 to 5, times the area's price.",
+  "upgrades": {
+    "levels": ["Basic", "Developing", "Established", "Advanced", "Elite"],
+    "multipliers": [1.0, 1.05, 1.1, 1.15, 1.2],
+    "costs": [400, 900, 1800, 3200],
+    "areas": {
+      "jump": {"label": "Jump training", "about": "Jumps and the Jumping attribute", "price": 1.25, "attributes": ["jumping"]},
+      "spin": {"label": "Spin training", "about": "Spins and the Spinning attribute", "price": 1.0, "attributes": ["spinning"]},
+      "skating": {"label": "Skating development", "about": "Skating skills, footwork and step sequences", "price": 1.0, "attributes": ["skating_skills", "footwork"]},
+      "artistic": {"label": "Artistic development", "about": "Musicality, artistry and choreographic elements", "price": 1.0, "attributes": ["musicality", "artistry"]},
+      "physical": {"label": "Physical conditioning", "about": "Fitness (Stamina)", "price": 0.75, "attributes": ["stamina"]},
+      "mental": {"label": "Mental coaching", "about": "Mentality and composure", "price": 0.75, "attributes": ["mentality"]}
+    }
+  },
+  "_choreography_comment": "Choreography (D25). quality: range by tier; exceptional_chance: how often exceptional_bonus comes on top. growth_room: how far practice, competitions (growth_share of what is left each time) and a yearly refresh (refresh_share) can still raise it, never past best_quality. Commissioning after the off-season costs mid_season_factor. Keeping a program is free.",
+  "choreography": {
+    "tiers": {
+      "basic": {"label": "Basic", "cost": 300, "quality": [45, 58]},
+      "professional": {"label": "Professional", "cost": 1000, "quality": [58, 71]},
+      "elite": {"label": "Elite", "cost": 2500, "quality": [70, 83]}
+    },
+    "exceptional_chance": 0.08, "exceptional_bonus": 7,
+    "best_quality": 97, "growth_room": 12, "growth_share": 0.05,
+    "refresh_cost": 200, "refresh_share": 0.35,
+    "mid_season_factor": 1.5, "new_familiarity": 20
+  },
+  "_costumes_comment": "presentation: added to the Presentation mark, kept tiny on purpose (D25 point 7).",
+  "costumes": {
+    "tiers": {
+      "simple": {"label": "Simple", "cost": 100, "presentation": 0.0},
+      "custom": {"label": "Custom", "cost": 400, "presentation": 0.05},
+      "designer": {"label": "Designer", "cost": 1000, "presentation": 0.1}
+    },
+    "colours": {"Midnight blue": "#1f3568", "Ice blue": "#9cc7e6", "Crimson": "#a61c3c", "Rose": "#e59ab0", "Emerald": "#1c7a55", "Violet": "#6b4aa0", "Gold": "#cfa03a", "Black": "#20232a", "White": "#f3f4f6"}
+  },
+  "_reputation_comment": "Club reputation 0-100 (D23), worked out at the end of a season: reputation x season_keep, plus the season's gain x (1 - reputation/100). Results are sorted by worth (level_points by tier x placing share x category_factor) and weighted by result_weights. steady_bonus: at least steady_results results, steady_share of them in the top half.",
+  "reputation": {
+    "season_keep": 0.95,
+    "level_points": [2, 5, 9, 14],
+    "podium": [1.0, 0.8, 0.65], "top_half": 0.3,
+    "category_factor": {"novice": 0.6, "junior": 0.8, "senior": 1.0},
+    "result_weights": [1.0, 0.4, 0.25, 0.15, 0.1, 0.05],
+    "steady_results": 4, "steady_share": 0.75, "steady_bonus": 2,
+    "milestone_bonus": 0.5, "milestone_most": 2, "category_bonus": 1
+  },
+  "_scouting_comment": "Recruits (scouting.py). oldest_by_reputation: [club reputation needed, oldest age on offer]. talent_per_year: average potential lost per year over talent_age, since late starters have less room left. The club's reputation also raises talent (rules.json, reputation_bonus).",
+  "scouting": {
+    "candidates": 3, "youngest": 8, "age_gap": 2,
+    "oldest_by_reputation": [[0, 13], [20, 15], [40, 17], [60, 19]],
+    "talent_age": 12, "talent_per_year": 0.7,
+    "base_fee": 200, "fee_per_talent": 60, "talent_from": 64, "fee_per_year": 60
   }
 }

@@ -1,10 +1,10 @@
 # Club Management — Design Specification
 
-*Status: High-level design agreed. Built so far: money (step 1 of section 8), see D28. Where D27 and D28 differ from older text, they take precedence.*
+*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D32. Amounts and formulas are provisional. Where D27 to D32 differ from older text, they take precedence.*
 *Last updated: 2026-12-30.*
 *Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
 
-This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28) says what is.
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D32) says what is.
 
 ## 1. Goals and principles
 
@@ -30,7 +30,7 @@ Club reputation represents the club's prestige and credibility in the skating co
 
 It is distinct from skater reputation:
 - Skater reputation already exists on the skater, is earned from individual competition results, and currently fades by 8% each season.
-- Club reputation is a new club-owned value and is not implemented.
+- Club reputation is a separate club-owned value (as built: D31).
 - Club reputation is intended to influence recruitment quality and opportunities, not directly add points to the skater's PCS.
 
 Use a 0–100 scale.
@@ -47,7 +47,7 @@ Use a hybrid evaluation:
 - Meaningful career milestones and category advancement may contribute a smaller development bonus.
 - Participation alone should not be a meaningful source of reputation.
 
-The precise formula, result weights, milestone values, and treatment of a season with no results remain open. Avoid allowing repeated low-level participation to become an easy reputation-farming strategy.
+The precise formula, result weights, milestone values, and treatment of a season with no results have a provisional answer in D31. Avoid allowing repeated low-level participation to become an easy reputation-farming strategy.
 
 The initial decay assumption is **5% per season**. The formula and exact ordering/rounding of seasonal gains and decay must be explicit when implemented.
 
@@ -61,7 +61,7 @@ The existing recruitment configuration already includes a potential bonus: mean 
 
 ## 3. Recruitment
 
-Recruitment gameplay is future work, but its intended shape is agreed.
+As built: D32.
 
 ### 3.1 Candidate window
 - Provide **three candidates** in a recruitment window.
@@ -265,7 +265,7 @@ Agreed future direction:
 - Choreography quality primarily influences Composition.
 - Familiarity primarily supports execution consistency and Presentation.
 
-The current scoring implementation instead includes familiarity directly in Composition. This is a known design-to-code difference to resolve when the program system is implemented. Do not claim the future direction is already implemented or finalize new PCS weights in this documentation-only phase.
+The scoring code follows this since D30. The PCS weights stay provisional.
 
 ## 7. Future TODO: multiple skaters
 
@@ -294,7 +294,8 @@ Split implementation into small playable PRs. Keep values in data files and mark
 ## 9. Open questions
 
 The high-level direction is agreed, but these details are not finalized:
-- Currency name. Starting funds, entry fees and prizes have provisional values (D28).
+These have a provisional answer in the code (D28 to D32) and need the owner's confirmation or playtesting:
+- Currency name, starting funds, entry fees and prizes.
 - Exact seasonal club-reputation formula, weights, rounding, and gain/decay ordering.
 - Whether career milestones or category advancement contribute to club reputation, and by how much.
 - Final recruitment-potential formula, candidate availability thresholds, candidate age distributions, and signing-fee scale.
@@ -302,8 +303,10 @@ The high-level direction is agreed, but these details are not finalized:
 - Exact mapping of primary and secondary training gains to each upgrade.
 - Choreography quality ranges, commissioning costs, quality ceiling, diminishing-return curve, and familiarity gains.
 - Costume price/quality tiers and any limited scoring relevance.
+
+Still open, nothing built:
 - How program preparation should influence Musicality and the broader artistry model; intentionally deferred.
-- Final PCS treatment of familiarity and program quality, to be reconciled with current scoring code.
+- Music selection, paid extra searches and several skaters at once.
 
 Do not treat an open question as a finalized rule.
 
@@ -345,7 +348,7 @@ Do not treat an open question as a finalized rule.
 5. Retaining a program carries familiarity over between seasons. New choreography resets familiarity to a low value.
 6. New choreography can be commissioned preseason or mid-season; mid-season commissioning costs more. Costume changes can occur mid-season without resetting familiarity.
 7. Costumes are separate for SP and FS but can be reused. Costume quality is primarily presentation/customization and must not create a large direct scoring advantage.
-8. Detailed music selection and broader artistry design are deferred. Choreography quality should primarily influence Composition; familiarity should primarily support execution consistency and Presentation. Current scoring code does not yet match this direction.
+8. Detailed music selection and broader artistry design are deferred. Choreography quality should primarily influence Composition; familiarity should primarily support execution consistency and Presentation. (Matched by the scoring code since D30.)
 
 ### D26. Multiple-skater support deferred (2026-12-30)
 
@@ -376,5 +379,44 @@ All amounts are PROVISIONAL, in `data/club.json`; the rules are in `skaterrpg/cl
 | World Juniors | World Junior Championships | 2,500 | 1,700 | 1,200 | 700 | 500 | 300 |
 | Worlds | World Championships | 5,000 | 3,500 | 2,500 | 1,500 | 1,000 | 600 |
 
-5. **Measured** over nine simulated careers of 5 seasons that entered every event: a weak player slowly used up most of the starting funds (once she had to skip an event), a middling one ended with $600 to $3,300, and a strong one earned up to $4,000 a season. The amounts need another look once training upgrades give the money a use.
-6. **Not built yet:** training upgrades, choreography, costumes, club reputation, retirement and recruiting.
+5. **Measured** over nine simulated careers of 5 seasons that entered every event: a weak player slowly used up most of the starting funds (once she had to skip an event), a middling one ended with $600 to $3,300, and a strong one earned up to $4,000 a season. D32 point 6 has the numbers with something to spend it on.
+
+### D29. Training upgrades, as built (2026-12-30)
+
+PROVISIONAL numbers in `data/club.json` ("upgrades"); rules in `skaterrpg/club.py`.
+
+1. **Which upgrade counts:** a session belongs to the area of the attribute it works on. A jump session is Jump Training, step sequences are Skating Development, choreographic sequences and Musicality are Artistic Development. The multiplier applies to everything the session gives, side gains included.
+2. **Not multiplied:** how far training raises a limit, run-throughs and rest. The chance of a breakthrough does not change either.
+3. **Prices for levels 2 to 5:** $400, $900, $1,800, $3,200 for spins, skating and artistry; a quarter more for jumps, a quarter less for physical and mental.
+
+### D30. Programs, choreography and costumes, as built (2026-12-30)
+
+PROVISIONAL numbers in `data/club.json` ("choreography", "costumes"); rules in `skaterrpg/choreography.py`.
+
+1. **New choreography:** Basic $300 (quality 45 to 58), Professional $1,000 (58 to 71), Elite $2,500 (70 to 83). One in twelve or so is exceptional, 7 points better. Familiarity starts at 20. The elements stay. It costs half as much again once the off-season is over.
+2. **Keeping a program is free.** Its quality can still grow by up to 12 points, less and less: a little with each run-through and competition, and by about a third of what is left with a refresh ($200, once a season, familiarity stays). Nothing goes past 97.
+3. **Familiarity:** a run-through gives 8 points and a competition 4 (6 on the podium), less in the last 40 points before 100.
+4. **Components:** Composition is 60% choreography and 40% Musicality. Presentation is 40% Artistry, 35% Musicality, 15% familiarity and 10% Composure. This replaces the shares in D21 of the athlete spec. Rivals at higher levels have better choreography too.
+5. **Costumes:** Simple $100, Custom $400, Designer $1,000, in nine colours. They add 0, 0.05 and 0.1 to Presentation before rounding. She owns them, and both programs can wear any of them.
+
+### D31. Club reputation, as built (2026-12-30)
+
+PROVISIONAL numbers in `data/club.json` ("reputation"). Worked out when the season ends, in this order:
+
+1. The old reputation fades by 5%.
+2. Each result is worth points by event level (2, 5, 9, 14), place (win 1, second 0.8, third 0.65, top half 0.3, otherwise nothing) and category (Novice 0.6, Junior 0.8, Senior 1).
+3. The best result counts in full, the next ones 40%, 25%, 15%, 10% and 5%.
+4. Four or more results with three quarters of them in the top half add 2. New achievements add 0.5 each, at most 2, and moving up a category adds 1. These come only on top of a result that counted.
+5. The gain is smaller the closer the club is to 100, then everything is rounded once.
+6. An older career gets the reputation its finished seasons would have earned.
+
+### D32. Recruiting, as built (2026-12-30)
+
+PROVISIONAL numbers in `data/club.json` ("scouting"); rules in `skaterrpg/scouting.py`.
+
+1. **When:** in the off-season, three candidates per season. They stay the same until the season ends. One signing per season.
+2. **Who:** the normal recruit model with different ages, from 8 up to 13 for an unknown club, 15 from reputation 20, 17 from 40 and 19 from 60. Reputation raises the average potential by up to 15. Over age 12, potential is a little lower per year.
+3. **Signing fee:** more for potential and age. In 45 simulated candidates per level: average potential 69 and fee $670 at reputation 0, 75 and $1,070 at 30, 82 and $1,630 at 90.
+4. **Retiring:** signing somebody ends the current career for good, after a confirmation. Her record stays with the club under former skaters. The new skater starts with her own category, plan and rivals.
+5. **Not decided by the owner:** whether a skater can also retire without a successor, and whether age forces her to stop. Today she can only be replaced.
+6. **Measured** over twelve simulated careers of 6 seasons that entered every event, half of them buying upgrades and choreography. Club reputation after five seasons: weak player 19 to 31, middling 43 to 47, strong 53 to 63. Players who bought things ended with less money: weak $490 to $1,090, middling $500 to $1,950, strong $8,200 to $10,800. A strong player still has money left over, so prizes at the top or prices of the last levels may need another look.
