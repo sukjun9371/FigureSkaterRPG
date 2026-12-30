@@ -17,7 +17,7 @@ from .competition_categories import recommended_category
 from .condition import roll_condition
 from .data_loader import load_club_rules, load_events, skater_from_dict
 from .models import ElementDef, Rules, Skater
-from .records import career_record
+from .records import career_record, season_label
 from .recruitment import generate_skater
 
 
@@ -91,7 +91,7 @@ def retire(career: Career, calendar: dict) -> str:
 def alumna(career: Career) -> dict:
     """What the club remembers of the skater who leaves."""
     s = career.skater
-    return {"name": s.name, "age": s.age, "season": career.season, "start_year": career.season_start_year, "reputation": s.reputation,
+    return {"name": s.name, "age": s.age, "season": career.season, "levels": career.all_levels(), "reputation": s.reputation,
             "history": career.history}
 
 
@@ -107,7 +107,7 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
     club.book(career.season, career.week, f"Signing fee: {new.name}", -pick["fee"])
     club.alumni.append(alumna(career))
     club.candidates = []
-    career.skater, career.history = new, []
+    career.skater, career.history, career.levels = new, [], {}
     already, career.retired = career.retired, False
     career.plan, career.earned, career.sessions, career.plan_ready = {}, {}, [], False
     career.rivals, career.retired_rivals = [], []  # they were hers
@@ -119,8 +119,13 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
 def alumni_view(career: Career) -> list[dict]:
     """Former skaters, latest first, each with her whole record."""
     events = {e.id: e for e in load_events()}
+
+    def label(a: dict):
+        levels = {int(n): x for n, x in a["levels"].items()}
+        return lambda n: season_label(a["age"], a["season"], levels, n)
+
     return [{"name": a["name"], "age": a["age"], "reputation": a["reputation"],
-             "record": {**career_record(a["history"], a["season"], a["start_year"], events), "reputation": a["reputation"]}}
+             "record": {**career_record(a["history"], label(a), events), "reputation": a["reputation"]}}
             for a in reversed(career.club.alumni)]
 
 

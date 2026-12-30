@@ -53,7 +53,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
 | PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, skater reputation, variable sessions and week events (D21), career record with achievements | Merged |
 | PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Documentation only |
-| PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D33) | In review |
+| PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -335,7 +335,7 @@ Open, as of PR #9:
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Club management** is built for one skater at a time (club D28 to D33), with provisional amounts. Not built: music, paid extra searches, several skaters. A strong player still earns more than there is to buy.
+- [ ] **Club management** is built for one skater at a time (club D28 to D34), with provisional amounts. Not built: music, paid extra searches, several skaters. A strong player still earns more than there is to buy.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome); the career is saved only in that one browser; first load

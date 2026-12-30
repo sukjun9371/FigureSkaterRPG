@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> None:
     saved = load_career()
     options = ["New career"]
     if saved:
-        options.append(f"Continue career  ({saved.skater.name}, season {saved.season} week {saved.week})")
+        options.append(f"Continue career  ({saved.skater.name}, {saved.season_label()}, week {saved.week})")
     options.append("Quick competition")
     pick = options[choose("Start", options)]
 

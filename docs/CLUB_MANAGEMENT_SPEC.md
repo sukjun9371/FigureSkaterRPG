@@ -1,10 +1,10 @@
 # Club Management — Design Specification
 
-*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D33. Amounts and formulas are provisional. Where D27 to D33 differ from older text, they take precedence.*
+*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D34. Amounts and formulas are provisional. Where D27 to D34 differ from older text, they take precedence.*
 *Last updated: 2026-12-30.*
 *Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
 
-This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D33) says what is.
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D34) says what is.
 
 ## 1. Goals and principles
 
@@ -294,7 +294,7 @@ Split implementation into small playable PRs. Keep values in data files and mark
 ## 9. Open questions
 
 The high-level direction is agreed, but these details are not finalized:
-These have a provisional answer in the code (D28 to D33) and need the owner's confirmation or playtesting:
+These have a provisional answer in the code (D28 to D34) and need the owner's confirmation or playtesting:
 - Currency name, starting funds, entry fees and prizes.
 - Exact seasonal club-reputation formula, weights, rounding, and gain/decay ordering.
 - Whether career milestones or category advancement contribute to club reputation, and by how much.
@@ -429,3 +429,7 @@ Owner's decision, built in `skaterrpg/scouting.py`.
 2. **Farewell:** a screen with her medals, best scores, achievements and seasons. The record stays with the club.
 3. **Next skater:** the club then has to sign one of the three candidates before the game goes on. Signing a candidate directly (D32) still works too.
 4. **Age never forces her to stop**, and does not lower her skills yet (step 6 of the athlete spec).
+
+### D34. Seasons without calendar years (2026-12-30)
+
+Owner's decision. No screen shows a season year such as 2026-27. A season is named by the skater's age and how many seasons she has been at that level: "Age 18 · Senior season 3". The club's money table adds the name for seasons of former skaters. Inside the game the year still counts up, because the ISU rules (required jumps and spins) change by season.

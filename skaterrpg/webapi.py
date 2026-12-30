@@ -94,7 +94,8 @@ class WebGame:
         """One line about a saved career, for the start screen."""
         try:
             data = json.loads(text)
-            return {"name": data["skater"]["name"], "season": data["season"], "week": data["week"]}
+            saved = Career.from_dict(data)
+            return {"name": saved.skater.name, "season": saved.season_label(), "week": saved.week}
         except (ValueError, KeyError, TypeError):
             return None
 
@@ -183,7 +184,7 @@ class WebGame:
         nxt = c.next_competition(self.calendar)
         t = self.rules.training
         return {
-            "retired": c.retired, "season": c.season, "season_label": season_id(c.season_start_year), "week": c.week, "weeks": self.calendar["season_weeks"],
+            "retired": c.retired, "season": c.season, "season_label": c.season_label(), "week": c.week, "weeks": self.calendar["season_weeks"],
             "category": c.category, "category_locked": c.category_locked, "plan_ready": c.plan_ready,
             "invitations": [self.events[e].name for e, state in c.plan.items() if state == "invited"],
             "category_options": category_view(c.skater.age, c.season_start_year)["eligible"],
@@ -244,7 +245,7 @@ class WebGame:
 
     def plan_view(self, message: str = "") -> dict:
         c = self.career
-        return {"season": self.season, "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
+        return {"season": c.season_label(), "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
                 "off_season_until": self.calendar["off_season_until"], "events": self.calendar_view(),
                 "competitions": sum(row["entered"] for row in self.calendar_view()), **self._funds_view()}
 
@@ -257,7 +258,7 @@ class WebGame:
         c = self.career
         view = club_view(c.club)
         for s in view["seasons"]:
-            s["label"] = season_id(c.season_start_year - c.season + s["season"])
+            s["label"] = c.season_label(s["season"])
         return {**view, **self._funds_view(), "scouting_closed": scouting.search_state(c, self.calendar), "skater": self.skater.name,
                 "alumni": scouting.alumni_view(c)}
 
@@ -352,7 +353,7 @@ class WebGame:
     def record(self) -> dict:
         """Medals, best scores, achievements and results of every season."""
         c = self.career
-        return {**career_record(c.history, c.season, c.season_start_year, self.events), "reputation": self.skater.reputation}
+        return {**career_record(c.history, c.season_label, self.events), "reputation": self.skater.reputation}
 
     # ------------------------------------------------------------ programs
 

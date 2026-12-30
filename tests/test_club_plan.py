@@ -162,7 +162,7 @@ def test_the_club_is_judged_at_the_season_end():
     career.record("nationals", 1, 16, 200.0)
     assert career.club.reputation == 0
     career.week = CALENDAR["season_weeks"]
-    expected = club_reputation(0, career.history, 1, career.season_start_year)
+    expected = club_reputation(0, career.history, 1)
     news = career.finish_week(CALENDAR, RULES, random.Random(0))
     assert career.club.reputation == expected > 0 and any("club reputation" in line for line in news)
 
@@ -321,3 +321,41 @@ def test_the_terminal_asks_again_after_a_candidate_it_cannot_pay(monkeypatch):
     with pytest.raises(Done):
         career_menu.CareerScreens(career, random.Random(1)).run()
     assert not career.retired and career.club.funds == 0
+
+
+# ---------------------------------------------------------------- how seasons are named (no years)
+
+
+def test_seasons_are_named_by_age_and_level():
+    from skaterrpg.career import migrate_save
+
+    career = signed_club()
+    career.skater.age, career.category = 16, "junior"
+    for category in ("junior", "senior", "senior"):
+        career.week = CALENDAR["season_weeks"]
+        career.finish_week(CALENDAR, RULES, random.Random(0))
+        career.choose_category(category)
+    assert career.season_label() == "Age 19 · Senior season 2"
+    assert career.season_label(2) == "Age 17 · Junior season 2"
+    data = json.loads(json.dumps(career.to_dict()))
+    assert Career.from_dict(json.loads(json.dumps(data))).season_label(1) == "Age 16 · Junior season 1"
+
+    old = {**data, "version": 8, "history": [{**result("club_cup", 3, 8, "junior"), "week": 9, "total": 90.0}]}  # an older save: worked out from her results
+    del old["levels"], old["club"]
+    assert migrate_save(old)["levels"] == {1: "junior", 2: "junior", 3: "junior"}
+
+    name = career.skater.name
+    look(career)
+    scouting.sign(career, 0, CALENDAR, RULES, random.Random(0))
+    assert career.season_label().endswith("season 1") and career.season_label(3) == f"{name} · Age 18 · Senior season 1"
+
+
+def test_no_screen_shows_a_calendar_year():
+    import re
+
+    game = WebGame(3)
+    game.roll_recruit(16)
+    game.take_recruit("career", "junior")
+    game.career.record("nationals", 1, 16, 180.0)
+    screens = [game.week(), game.plan_view(), game.club(), game.record(), game.farewell(), game.summary(game.save())]
+    assert not re.search(r"20[23]\d-\d\d", json.dumps(screens))

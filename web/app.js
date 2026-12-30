@@ -136,7 +136,7 @@ function startScreen() {
     <h1 class="brand">Figure Skater RPG</h1>
     <p class="muted">Coach a skater from childhood to the podium.</p>
     <div class="stack">
-      ${summary ? `<button class="btn primary" id="continue">Continue career<small>${esc(summary.name)} · season ${summary.season}, week ${summary.week}</small></button>` : ""}
+      ${summary ? `<button class="btn primary" id="continue">Continue career<small>${esc(summary.name)} · ${esc(summary.season)}, week ${summary.week}</small></button>` : ""}
       <button class="btn ${summary ? "" : "primary"}" id="new">New career<small>Recruit a skater and train her week by week</small></button>
       <button class="btn" id="quick">Quick competition<small>One event with a random skater, nothing saved</small></button>
     </div>
@@ -179,7 +179,7 @@ function showRecruit(mode, age) {
     <div class="topbar"><button class="link" id="back">‹ Age</button><h3>Recruit</h3></div>
     <div id="recruit-card">${card()}</div>
     <div class="card">
-      <h3>Choose competition category · ${esc(s.category_options.season)}</h3>
+      <h3>Choose competition category</h3>
       <p class="small muted">Eligibility is based on age on July 1. Your choice is locked for the season.</p>
       <div class="chips" id="category-choices">
         ${choices.map(c => `<button class="chip" data-category="${c.id}" aria-pressed="${c.id === selectedCategory}">${esc(c.label)}</button>`).join("")}
@@ -218,7 +218,7 @@ function eventScreen(events, category) {
 // Category is selected once per season, using age on July 1.
 function categorySelectionScreen(w) {
   render(`
-    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · Season setup</h3></div>
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>Age ${w.skater.age} · Season setup</h3></div>
     <h2>Choose her competition category</h2>
     <p class="muted">Select one age-eligible category; this choice stays locked until next season.</p>
     <div class="stack">
@@ -254,10 +254,11 @@ function weekScreen(w) {
         <button class="btn" id="run-free">Run-through FS<small>Familiarity about +${w.run_through_gain}</small></button>
       </div>`;
   render(`
-    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · ${esc(title(w.category))} · week ${w.week} of ${w.weeks}</h3></div>
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>Week ${w.week} of ${w.weeks}</h3></div>
     ${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
     <div class="card">
-      <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
+      <h2>${esc(s.name)}</h2>
+      <p><b>${esc(w.season_label)}</b></p>
       <div class="stat"><span>Energy</span><span class="meter"><span class="cur" style="width:${s.energy}%;background:${energyColor}"></span></span><span class="mono small">${s.energy}</span></div>
       <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"} · Club funds <b>${esc(w.funds)}</b></p>
       <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No competitions entered. See Season plan."}</p>
@@ -373,7 +374,7 @@ function calendarScreen(v = api("plan_view")) {
     ? `<button class="link" data-answer="yes" data-id="${r.id}">Accept</button><button class="link" data-answer="no" data-id="${r.id}">Decline</button>`
     : r.can_change ? `<button class="link" data-plan="${r.chosen ? "remove" : "add"}" data-id="${r.id}">${r.chosen ? "Remove" : "Add"}</button>` : result(r);
   render(`
-    <div class="topbar">${v.ready ? `<button class="link" id="back">‹ Week</button>` : `<button class="link" id="menu">‹ Menu</button>`}<h3>${esc(v.season)} · ${esc(title(v.category))}</h3></div>
+    <div class="topbar">${v.ready ? `<button class="link" id="back">‹ Week</button>` : `<button class="link" id="menu">‹ Menu</button>`}<h3>${esc(v.season)}</h3></div>
     <h2>Season plan</h2>
     <p class="muted small">${v.ready ? "" : "Choose her competitions. You can change this later, until the week before each event. "}A week with a competition has no training. Goals have to be earned.</p>
     <div class="card"><p class="small">Club funds <b>${esc(v.funds)}</b> · entry fees of this plan <b>${esc(v.planned_fees)}</b></p>
@@ -527,11 +528,11 @@ function recordBody(r) {
     <div class="card">
       <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
       <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation} of 100</p>
-      ${r.best.map(b => `<p class="small">Best ${esc(b.category)} score: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}, ${esc(b.season)}</span></p>`).join("")}
+      ${r.best.map(b => `<p class="small">Best ${esc(b.category)} score: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
     </div>
     <h3>Achievements</h3>
-    <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}, ${esc(a.season)}</span></p>`).join("")}</div>
-    ${r.seasons.map(s => `<h3>${esc(s.label)} · ${esc(s.category)}</h3>
+    <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
+    ${r.seasons.map(s => `<h3>${esc(s.label)}</h3>
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
         <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
         <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`
@@ -556,7 +557,7 @@ function programScreen(segment, back) {
       ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>
     <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
-    ${p.rule_spec ? '<details class="card"><summary>' + esc(p.season) + ' rules</summary><p>' +
+    ${p.rule_spec ? '<details class="card"><summary>Program rules</summary><p>' +
       (p.rule_spec.duration_seconds !== undefined ? 'Duration: ' + Math.floor(p.rule_spec.duration_seconds / 60) + ':' + String(p.rule_spec.duration_seconds % 60).padStart(2, '0') + ' ± ' + (p.rule_spec.duration_tolerance_seconds || 0) + 's<br>' : '') +
       (p.rule_spec.max_jump_elements !== undefined ? 'Jump elements: max ' + p.rule_spec.max_jump_elements + '<br>' : '') +
       (p.rule_spec.requires_axel ? 'Axel-type jump required<br>' : '') +

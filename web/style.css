@@ -245,3 +245,4 @@ details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .colours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .colours button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 0.85rem; text-align: left; }
 .chips.wrap { flex-wrap: wrap; }
+.topbar .link { white-space: nowrap; }

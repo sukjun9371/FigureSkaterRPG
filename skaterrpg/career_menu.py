@@ -107,7 +107,7 @@ class CareerScreens:
         c, s = self.career, self.skater
         phase = "Off-season" if c.is_off_season(self.calendar) else "Season"
         print("\n" + "=" * 68)
-        print(f"  SEASON {c.season}  -  WEEK {c.week} of {self.calendar['season_weeks']}   {phase}   {CATEGORY_LABELS[c.category]}")
+        print(f"  {c.season_label()}  -  WEEK {c.week} of {self.calendar['season_weeks']}   {phase}")
         print(f"  {s.name}   Energy {s.energy}   Stamina {s.stat('stamina')}   Condition {s.condition}   Club {money(c.club.funds)}")
         nxt = c.next_competition(self.calendar)
         if nxt:
@@ -266,7 +266,7 @@ class CareerScreens:
         c = self.career
         while True:
             rows = season_plan.season_view(c, self.calendar, self.events)
-            print(f"\nSEASON {c.season} PLAN   {self.season}   {CATEGORY_LABELS[c.category]}")
+            print(f"\nSEASON PLAN   {c.season_label()}")
             for r in rows:
                 line = f"  Week {r['week']:>2}: {r['name']:<40}"
                 if r["place"]:
@@ -312,7 +312,7 @@ class CareerScreens:
 
     def show_record(self) -> None:
         c = self.career
-        r = career_record(c.history, c.season, c.season_start_year, self.events)
+        r = career_record(c.history, c.season_label, self.events)
         gold, silver, bronze = r["medals"]
         print(f"\nCAREER RECORD   {r['competitions']} competitions   gold {gold}, silver {silver}, bronze {bronze}"
               f"   reputation {self.skater.reputation}")
@@ -323,7 +323,7 @@ class CareerScreens:
         for a in r["achievements"]:
             print(f"    {a['label']:<32} {a['event']} ({a['season']})")
         for s in r["seasons"]:
-            print(f"\n  {s['label']}  {s['category']}")
+            print(f"\n  {s['label']}")
             for x in s["results"]:
                 print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}")
         pause()
@@ -444,7 +444,7 @@ class CareerScreens:
         if not v["seasons"]:
             print("  No income or expenses yet.")
         for s in v["seasons"]:
-            print(f"\n  Season {s['season']}: income {s['income']}, expenses {s['expenses']}, balance {s['balance']}")
+            print(f"\n  {self.career.season_label(s['season'])}: income {s['income']}, expenses {s['expenses']}, balance {s['balance']}")
             for r in s["rows"]:
                 print(f"    week {r['week']:>2}  {r['amount']:>8}  {r['text']}")
         pause()
