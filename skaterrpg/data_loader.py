@@ -56,6 +56,11 @@ def load_events(path: Path | None = None) -> list[Event]:
     return [Event(**{**e, "categories": tuple(e.get("categories", ("novice", "junior", "senior")))}) for e in data["events"]]
 
 
+def load_hosts() -> dict[str, list[str]]:
+    """Names a series can draw from, by the entry of its events ("gp", "jgp")."""
+    return _read_json(DATA_DIR / "events.json")["hosts"]
+
+
 def load_names(path: Path | None = None) -> dict[str, list[str]]:
     data = _read_json(path or DATA_DIR / "names.json")
     for key in [k for k in data if k.startswith("_")]:

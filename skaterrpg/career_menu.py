@@ -16,7 +16,7 @@ from .choreography import carry_over
 from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
                                      planned_base, season_id, segments_for_category)
-from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules, skater_from_dict
+from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
 from .models import ElementDef, Program, Rules, Skater
 from .programs import program_warnings
@@ -47,7 +47,6 @@ class CareerScreens:
         self.rules: Rules = load_rules()
         self.catalog: dict[str, ElementDef] = load_catalog()
         self.calendar = load_calendar()
-        self.events = {e.id: e for e in load_events()}
 
     @property
     def skater(self) -> Skater:
@@ -69,6 +68,10 @@ class CareerScreens:
         s.programs = programs_for_category(s, self.catalog, self.rules, self.career.category, self.season)
         for segment, program in s.programs.items():
             carry_over(old[segment], program)
+
+    @property
+    def events(self) -> dict:
+        return self.career.events()
 
     # ------------------------------------------------------------ main loop
 

@@ -210,6 +210,10 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 - Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
 - Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
 
+### Grand Prix hosts (owner's request, built 2026-12-30)
+
+The two Senior and the two Junior Grand Prix events get their hosts at random each season, from the lists in `data/events.json` ("hosts"; six Senior, eight Junior). The two events of a series never have the same host. Only the name changes: weeks, field strength, fees and prizes stay. Results keep the name of the event as it was.
+
 ## 5. Program requirements — design baseline
 
 The game should use a simplified ISU-inspired rule model. The following values are the current design baseline from the planning discussion, not a claim that every detail has been fully source-verified for every season. Before implementation, validate the complete rule tables against the official ISU communications/rules applicable to the selected season and encode season-dependent requirements as data.

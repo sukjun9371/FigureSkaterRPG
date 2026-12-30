@@ -34,7 +34,8 @@ from .condition import roll_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category,
                                      segments_for_category, validate_category_choice)
 from .data_loader import load_events, load_rules, skater_from_dict, skater_to_dict
-from .models import Rules, Skater
+from .hosts import season_events
+from .models import Event, Rules, Skater
 from .records import career_record, season_label
 from .reputation import fade, from_history, reputation_gain
 from .rivals import Rival, new_season, rival_to_dict
@@ -113,6 +114,10 @@ class Career:
     def all_levels(self) -> dict[int, str]:
         return {**self.levels, self.season: self.category}
 
+    def events(self) -> dict[str, Event]:
+        """This season's events by id, with their hosts."""
+        return season_events(self.skater.name, self.season)
+
     def season_label(self, number: int | None = None) -> str:
         """Her age and season at her level; seasons before her carry the name of the skater who had them."""
         number = self.season if number is None else number
@@ -133,9 +138,9 @@ class Career:
             self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
         self.history.append(
             {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total,
-             "category": self.category}
+             "category": self.category, "name": self.events()[event_id].name if event_id in self.events() else event_id}
         )
-        event = {e.id: e for e in load_events()}.get(event_id)
+        event = self.events().get(event_id)
         gain = reputation_gain(self.skater.reputation, event, self.category, place, field_size, load_rules()) if event else 0
         self.skater.reputation += gain
         news = [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []

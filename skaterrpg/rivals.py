@@ -219,7 +219,7 @@ def record_event(pool: list[Rival], placed: list[Rival | None], event: Event, se
             continue
         if rival.id not in known:
             pool.append(rival)
-        rival.results.append({"season": season, "event": event.id, "place": place})
+        rival.results.append({"season": season, "event": event.id, "name": event.name, "place": place})
         if place < mine:
             rival.wins += 1
         else:
@@ -276,7 +276,7 @@ def rival_view(rival: Rival, events: dict[str, Event], retired: bool = False) ->
     """What the player knows about her: only the events they shared."""
     best = min(rival.results, key=lambda x: x["place"], default=None)
     last = rival.results[-1] if rival.results else None
-    line = lambda x: {"event": events[x["event"]].name if x["event"] in events else x["event"], "place": x["place"], "season": x["season"]}  # noqa: E731
+    line = lambda x: {"event": x.get("name") or (events[x["event"]].name if x["event"] in events else x["event"]), "place": x["place"], "season": x["season"]}  # noqa: E731
     return {"id": rival.id, "name": rival.name, "club": rival.club, "age": rival.age, "category": rival.category,
             "met": rival.met, "ahead": rival.losses, "behind": rival.wins, "retired": retired,
             "best": line(best) if best else None, "last": line(last) if last else None}

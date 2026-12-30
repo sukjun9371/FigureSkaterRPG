@@ -327,6 +327,7 @@ skaterrpg/
   records.py        career record: medals, best scores, achievements, seasons
   reputation.py     how reputation is earned and what it adds to the components
   week_events.py    small surprises between weeks
+  hosts.py          the Grand Prix hosts of each season
   rivals.py         opponents with their own careers: fields, comebacks, development
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls

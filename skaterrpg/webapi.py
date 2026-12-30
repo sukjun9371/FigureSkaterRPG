@@ -40,7 +40,8 @@ from .competition_categories import (
     segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
 from .condition import condition_modifier, roll_condition
-from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules, skater_from_dict
+from .hosts import season_events
+from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
 from .layout import choices, most_jumps, move_row, program_rows, set_row
 from .minigame import (
@@ -67,7 +68,6 @@ class WebGame:
         self.catalog = load_catalog()
         self.rules = load_rules()
         self.calendar = load_calendar()
-        self.events = {e.id: e for e in load_events()}
         self.names = load_names()
         self.career: Career | None = None
         self.recruit: Skater | None = None
@@ -145,6 +145,11 @@ class WebGame:
                                                                for e in self.events.values() if self.quick_category in e.categories]}
 
     # ------------------------------------------------------------ views
+
+    @property
+    def events(self) -> dict:
+        """This season's events by id."""
+        return self.career.events() if self.quick is None else season_events(self.quick.name, 0)
 
     @property
     def skater(self) -> Skater:

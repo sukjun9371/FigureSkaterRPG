@@ -1,5 +1,10 @@
 {
   "_comment": "Event names are kept here so they are easy to swap. Real-sounding names are fine for private play; replace trademarked names before sharing the game publicly. categories: who may enter. entry: how (season_plan.py): open = register; jgp_qualifier = register, the result earns Junior Grand Prix events; regional = register, the result qualifies for Nationals; nationals = needs Regionals (or a podium at a recognized event); worlds = federation selection from Nationals; jgp / gp = Grand Prix series; jgp_final / gp_final = top of the series standings. recognized: a podium here replaces Regionals. tier: 0 Local, 1 Regional, 2 National, 3 International. strength: average talent of new opponents (rivals.py). PROVISIONAL: recognized, field sizes, tier, strength.",
+  "_hosts_comment": "Each season the events of a series get different names from this list (hosts.py), by their entry. Names in the events below are only used for seasons skated before there were random hosts.",
+  "hosts": {
+    "gp": ["Grand Prix: Skate America", "Grand Prix: Skate Canada", "Grand Prix: France", "Grand Prix: NHK Trophy", "Grand Prix: Cup of China", "Grand Prix: Finlandia Trophy"],
+    "jgp": ["Junior Grand Prix: Riga", "Junior Grand Prix: Gdansk", "Junior Grand Prix: Bangkok", "Junior Grand Prix: Ankara", "Junior Grand Prix: Budapest", "Junior Grand Prix: Ljubljana", "Junior Grand Prix: Yokohama", "Junior Grand Prix: Ostrava"]
+  },
   "events": [
     {"id": "jgp_qualifier", "name": "Junior Grand Prix National Qualifier", "level": "National", "field_size": 12, "tier": 2, "strength": 69, "categories": ["junior"], "entry": "jgp_qualifier"},
     {"id": "club_cup", "name": "Autumn Club Cup", "level": "Local", "field_size": 8, "tier": 0, "strength": 61},

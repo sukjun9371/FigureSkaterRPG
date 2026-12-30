@@ -33,7 +33,7 @@ def _reached(m: dict, h: dict, events: dict[str, Event]) -> bool:
 
 def career_record(history: list[dict], label: Callable[[int], str], events: dict[str, Event]) -> dict:
     """Everything the record screens show. label: names a season by its number."""
-    name = lambda h: events[h["event"]].name if h["event"] in events else h["event"]  # noqa: E731
+    name = lambda h: h.get("name") or (events[h["event"]].name if h["event"] in events else h["event"])  # noqa: E731
     best: dict[str, dict] = {}
     seasons: dict[int, dict] = {}
     for h in history:
