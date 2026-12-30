@@ -1,27 +1,33 @@
 {
-  "_comment": "One season. Weeks up to off_season_until have no competitions. A competition week has no training.",
+  "_comment": "One season. Weeks up to off_season_until have no competitions. A week with a competition she has entered has no training; every other week is a training week. childhood_competition_weeks: used only when a new skater's childhood is simulated (keeps the D9 pacing).",
   "season_weeks": 28,
-  "off_season_until": 10,
+  "off_season_until": 7,
+  "childhood_competition_weeks": [12, 15, 19, 23, 27],
   "competitions": [
-    {
-      "week": 12,
-      "event": "club_cup"
-    },
-    {
-      "week": 15,
-      "event": "regional"
-    },
-    {
-      "week": 19,
-      "event": "grand_prix"
-    },
-    {
-      "week": 23,
-      "event": "nationals"
-    },
-    {
-      "week": 27,
-      "event": "worlds"
-    }
-  ]
+    {"week": 8, "event": "jgp_qualifier"},
+    {"week": 10, "event": "club_cup"},
+    {"week": 11, "event": "jgp_1"},
+    {"week": 12, "event": "autumn_classic"},
+    {"week": 13, "event": "regional"},
+    {"week": 15, "event": "jgp_2"},
+    {"week": 16, "event": "grand_prix"},
+    {"week": 18, "event": "grand_prix_2"},
+    {"week": 20, "event": "jgp_final"},
+    {"week": 20, "event": "gp_final"},
+    {"week": 22, "event": "nationals"},
+    {"week": 24, "event": "winter_open"},
+    {"week": 26, "event": "world_juniors"},
+    {"week": 27, "event": "worlds"}
+  ],
+  "_qualification_comment": "PROVISIONAL numbers for the open questions in COMPETITION_CATEGORIES_SPEC.md section 8. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. selection_quota: Nationals places sent to Worlds. gp_invitations: sent at the start of 'week' to skaters with at least min_points (their best 'results' results of this and last season; each place below 1st keeps 'place_factor' of the points), in ranking order, one event each until all slots of the whole series are full, then a second. The other candidates are drawn at random. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
+  "qualification": {
+    "jgp_assignments": [[2, 2], [5, 1]],
+    "nationals_from_regionals": 6,
+    "selection_quota": {"world_juniors": 2, "worlds": 2},
+    "gp_invitations": {"week": 14, "min_points": 300, "results": 3, "place_factor": 0.88, "candidates": 60, "candidate_mean": 650, "candidate_spread": 300},
+    "series_points": [15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    "series_events": 6,
+    "series_slots": 12,
+    "final_size": 6
+  }
 }

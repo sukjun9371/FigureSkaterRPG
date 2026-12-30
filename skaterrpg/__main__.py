@@ -61,9 +61,10 @@ def quick_competition(args, rng: random.Random) -> None:
         category = "senior"
     else:
         skater = pick_skater(rules, rng)
+        category = choose_category(skater)
+        events = [e for e in events if category in e.categories]
         print("\nWhich competition?")
         event = events[choose("Event", [f"{e.name}  ({e.level})" for e in events])]
-        category = choose_category(skater)
     season = season_id(DEFAULT_SEASON_START_YEAR)
     skater.programs = programs_for_category(skater, catalog, rules, category, season)
     show_skater(skater, rules)

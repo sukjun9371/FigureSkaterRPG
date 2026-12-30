@@ -132,7 +132,7 @@ def simulate_childhood(
     skater: Skater, seasons: int, catalog: dict[str, ElementDef], rules: Rules, calendar: dict, rng: random.Random
 ) -> None:
     """Play `seasons` years of weekly training on the real calendar."""
-    competition_weeks = {c["week"] for c in calendar["competitions"]}
+    competition_weeks = set(calendar["childhood_competition_weeks"])
     floor = rules.recruitment["rest_below_energy"]
     costs = rules.training["energy"]
     for _ in range(seasons):

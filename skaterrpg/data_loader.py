@@ -52,12 +52,13 @@ def load_rules(path: Path | None = None) -> Rules:
 
 def load_events(path: Path | None = None) -> list[Event]:
     data = _read_json(path or DATA_DIR / "events.json")
-    return [Event(**e) for e in data["events"]]
+    return [Event(**{**e, "categories": tuple(e.get("categories", ("novice", "junior", "senior")))}) for e in data["events"]]
 
 
 def load_names(path: Path | None = None) -> dict[str, list[str]]:
     data = _read_json(path or DATA_DIR / "names.json")
-    data.pop("_comment", None)
+    for key in [k for k in data if k.startswith("_")]:
+        data.pop(key)
     return data
 
 
@@ -90,5 +91,6 @@ def load_skaters(path: Path) -> list[Skater]:
 
 def load_calendar(path: Path | None = None) -> dict:
     data = _read_json(path or DATA_DIR / "calendar.json")
-    data.pop("_comment", None)
+    for key in [k for k in data if k.startswith("_")]:
+        data.pop(key)
     return data

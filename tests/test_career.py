@@ -226,6 +226,8 @@ def test_calendar_and_competition_weeks():
     calendar = load_calendar()
     career = Career(load_skater())
     assert career.is_off_season(calendar) and career.can_train(calendar)
+    assert career.next_competition(calendar) is None  # nothing entered yet
+    career.plan["regional"] = "registered"
     week, event = career.next_competition(calendar)
     assert week > calendar["off_season_until"]
     career.week = week

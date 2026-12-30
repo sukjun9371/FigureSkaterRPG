@@ -45,8 +45,24 @@ As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the
 odds; it never guarantees a star. Club reputation itself isn't in the game yet.
 
-A season has 28 weeks. Weeks 1-10 are the **off-season**; competitions are in weeks 12,
-15, 19, 23 and 27 (`data/calendar.json`). The game saves every week to `saves/career.json`.
+A season has 28 weeks. Weeks 1-7 are the **off-season**. The game saves every week to
+`saves/career.json`.
+
+**Season plan.** At the start of each season you choose her competitions. A week with a
+competition she has entered has no training; any other week is a training week. You can
+change the plan until the week before each event.
+
+| Event | Who | How she gets in |
+|---|---|---|
+| Autumn Club Cup, Autumn Classic, Winter Open | everyone | register |
+| Regional Championships | everyone | register; the top 6 go to Nationals |
+| National Championships | everyone | from Regionals, or a podium this season at the Autumn Classic or a Grand Prix event |
+| Junior Grand Prix (2 events) | Junior | from the national qualifier: top 2 earn two events, top 5 one |
+| Grand Prix (2 events) | Senior | by invitation in week 14, from her best results this season and last |
+| Junior and Senior Grand Prix Final | Junior / Senior | top 6 of the series standings |
+| World Juniors / World Championships | Junior / Senior | the top 2 at Nationals are selected |
+
+The weeks and all these numbers are in `data/calendar.json` and are provisional.
 
 **Each week she does one thing:**
 
@@ -267,7 +283,7 @@ skaterrpg/
     elements.csv    every element: base value, key count, key layout, stat, difficulty
     rules.json      tunable numbers: keys, GOE, PCS, falls, timer, capability, training
     events.json     competitions and their typical winning totals
-    calendar.json   the season: length, off-season, which week each competition is
+    calendar.json   the season: length, off-season, competition weeks, qualification numbers
     names.json      made-up names for opponents
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
@@ -282,6 +298,7 @@ skaterrpg/
   scoresheet.py     turns results into the printed score sheet
   capability.py     talent, limits, training status, unlocking (ladders)
   training.py       one week: train an element, fitness, run-through, rest; energy
+  season_plan.py    which competitions she enters and earns: qualification, invitations, selection
   career.py         seasons, weeks, the calendar, results history, save/load, save upgrades
   __main__.py       start menu: new career, continue, quick competition
   career_menu.py    career screens: week menu, training, program editor, calendar

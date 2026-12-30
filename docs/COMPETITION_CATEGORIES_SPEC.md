@@ -1,6 +1,6 @@
 # Competition Categories and Program Rules Specification
 
-*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, and the Junior Short Program layout are implemented (2026-12-30). The competition calendar and qualification in section 4 are not built yet.*
+*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, and the Junior Short Program layout are implemented (2026-12-30). Section 4 (season plan, qualification, Grand Prix, selection) is built with provisional numbers, see section 4.9.*
 *Last updated: 2026-12-29.*
 *Scope: Women's singles; Novice, Junior, and Senior categories.*
 
@@ -181,6 +181,26 @@ Keep these values distinct in the data model:
 5. **Junior Grand Prix assignment entitlement:** zero, one, or two assignments earned through the Junior Grand Prix National Qualifier; this is distinct from Senior invitation qualification points and Grand Prix series points.
 
 Do not use raw TES/PCS totals as a substitute for series placement points or national selection decisions.
+
+### 4.9 As built (2026-12-30)
+
+Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `data/calendar.json`. Everything in the "Value" column is a **placeholder for an open question in section 8**, not a decision.
+
+| Rule | Value |
+|---|---|
+| Junior Grand Prix qualifier | field of 12; 1st–2nd: two events; 3rd–5th: one; lower: none |
+| Regionals to Nationals | top 6 |
+| Recognized events (podium replaces Regionals) | Autumn Classic, both Junior Grand Prix events, both Grand Prix events; same season and category only |
+| Grand Prix invitations | week 14; at least 300 ranking points from her best 3 results this season and last; other candidates drawn at random; 72 series slots filled one event each, then a second |
+| Series points | 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1; ties go to the better best place |
+| Unfinished second assignment | adds no points; it is not scored as a last place |
+| Finals | top 6 |
+| World and World Junior selection | top 2 at Nationals; no discretionary replacements |
+| Registration and invitation deadline | the week before the event |
+
+- The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
+- Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
+- Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
 
 ## 5. Program requirements — design baseline
 
