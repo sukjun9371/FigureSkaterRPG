@@ -95,6 +95,15 @@ The season plan should distinguish a selected objective, a submitted registratio
 
 The player may revise the plan only within configurable registration deadlines. After a deadline, changes require an explicit withdrawal or late-entry rule rather than silently changing the original plan. Event dates and deadlines must be checked for schedule conflicts. The season plan should not automatically enter the skater into every available event.
 
+**New invitations and newly available opportunities may be handled flexibly after the season begins.** The season plan is not a one-time lock on all participation:
+
+- When a new invitation is offered after season planning, the player receives a decision prompt and may accept or decline it within the invitation's response deadline.
+- Accepting a new invitation adds the event to the active season plan and must re-check category eligibility, assignment limits, schedule conflicts, and any event-specific conditions.
+- Declining an invitation does not automatically withdraw the skater from other events or invalidate the original season plan.
+- The same principle may apply to newly opened direct-entry opportunities or late-entry windows when the event explicitly permits them.
+- This flexibility does not allow the player to bypass qualification, earn an assignment without the required result, self-enter an invitation-only event, or register for a Grand Prix Final without qualifying.
+- The player must be able to review the updated season plan after an invitation is accepted or declined.
+
 ### 4.3 Regional qualification and same-level podium exemption
 
 The player may select a championship pathway during season planning, but selection does not guarantee entry. Regional qualification is normally required before a skater can advance through the applicable national championship pathway.
@@ -339,6 +348,7 @@ The program validator must return structured rule violations or warnings rather 
 
 21. Competition entry is category-aware: Grand Prix is available to Junior and Senior through separate pathways, World Junior Championships is Junior-only, and World Championships is Senior-only.
 21a. At season start, the player selects a competition plan; direct registrations, championship targets, Junior qualifier entry, later Senior GP invitations, and automatic Grand Prix Final qualification are represented as distinct entry states.
+21b. New invitations and explicitly permitted late-entry opportunities may be accepted after season start; acceptance updates the plan and revalidates eligibility, limits, and schedule conflicts without bypassing qualification or invitation rules.
 22. Senior Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
 22a. Junior Grand Prix assignment entitlement is determined by a national qualifying competition held before the series and awards zero, one, or two assignments based on the result.
 23. A Senior skater receives no more than two Grand Prix assignments per season.
