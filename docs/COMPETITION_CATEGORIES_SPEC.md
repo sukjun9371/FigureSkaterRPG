@@ -1,6 +1,6 @@
 # Competition Categories and Program Rules Specification
 
-*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, are now explicit design baselines for the next scoring/rule implementation pass.*
+*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, and the Junior Short Program layout are implemented (2026-12-30). Section 4 (season plan, qualification, Grand Prix, selection) is built with provisional numbers, see section 4.9.*
 *Last updated: 2026-12-29.*
 *Scope: Women's singles; Novice, Junior, and Senior categories.*
 
@@ -182,6 +182,27 @@ Keep these values distinct in the data model:
 
 Do not use raw TES/PCS totals as a substitute for series placement points or national selection decisions.
 
+### 4.9 As built (2026-12-30)
+
+Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `data/calendar.json`. Rows marked **decided** are the owner's decisions (2026-12-30) and replace older text in sections 4.4, 4.5, and 8. Everything else in the "Value" column is a **placeholder for an open question in section 8**.
+
+| Rule | Value |
+|---|---|
+| Junior Grand Prix qualifier (**decided**) | 1st–4th: two events; 5th–8th: one; lower: none (field of 12 is a placeholder) |
+| Regionals to Nationals | top 6 |
+| Recognized events (podium replaces Regionals) | Autumn Classic, both Junior Grand Prix events, both Grand Prix events; same season and category only |
+| Senior Grand Prix invitations (**decided**) | a total score of 180 or more, **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
+| Series points | 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1; ties go to the better best place |
+| Unfinished second assignment | adds no points; it is not scored as a last place |
+| Finals | top 6 |
+| World and World Junior selection | top 2 at Nationals; no discretionary replacements |
+| Registration and invitation deadline | the week before the event |
+
+- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events, sent in week 14.
+- The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
+- Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
+- Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
+
 ## 5. Program requirements — design baseline
 
 The game should use a simplified ISU-inspired rule model. The following values are the current design baseline from the planning discussion, not a claim that every detail has been fully source-verified for every season. Before implementation, validate the complete rule tables against the official ISU communications/rules applicable to the selected season and encode season-dependent requirements as data.
@@ -269,6 +290,8 @@ The 2026–27 jump-element and combination/sequence limits above follow the ISU 
 
 ### 5.4 Second-half jump bonus — Junior and Senior
 
+**Game rule (owner, 2026-12-30):** no start times or midpoint. The last 1 (Short Program) or last 3 (Free Skate) jump elements always get the bonus. The timing points below describe the ISU rule and are not used in the game; see section 6.1 of [COMPETITION_EXECUTION_SPEC.md](COMPETITION_EXECUTION_SPEC.md).
+
 For the 2026–27 Junior and Senior singles baseline, apply the ISU second-half factor to jump elements as follows:
 
 - Multiply the **Base Value only** by **1.1**; do not multiply GOE.
@@ -282,6 +305,16 @@ For the 2026–27 Junior and Senior singles baseline, apply the ISU second-half 
 The Novice category uses a separate rule baseline and must not inherit the Junior/Senior 1.1 rule automatically. Its applicable bonus treatment must be verified and represented separately before implementation.
 
 Rule source: [ISU 2026 Sports Rules — Single & Pair Skating and Ice Dance, Rule 353](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-FS---Pair-Sports-Rules-FINAL-20260513-1778685370-9916.pdf); [ISU Technical Panel Handbook, Single Skating 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf).
+
+### 5.5 As built (2026-12-30)
+
+- Checked against the ISU Technical Panel Handbook, Single Skating 2026–27: six jump elements, the combination and sequence limits, the Junior solo Lutz, flying camel, and layback or sit spin.
+- A group counts as a **sequence** when a later jump is an Axel (`3F+2A`). Eulers are not in the element catalog, so none can occur.
+- **Free Skate repetition** (same handbook): no jump more than twice, at most two different triples or quads repeated, and one type of jump at most three times. The 80% base value for a repeated jump outside a combination is not built.
+- **Junior Short Program:** 3 jump elements (solo Axel, solo prescribed jump, one two-jump combination without that solo jump), 3 spins, and 1 step sequence. The combination spin must be CCoSp, with no flying entry (D17).
+- **Not enforced:** the handbook also sets minimum rotations (double Axel; double or triple Lutz). A single Axel or single Lutz is accepted for now so young Juniors have a usable program.
+- **Later seasons:** any season without its own table uses the latest earlier one and is labelled as carried over.
+- The choreographic spin is not in the element catalog, so the third Free Skate spin is still a normal spin.
 
 ## 6. Rule data and validation architecture
 
@@ -297,7 +330,7 @@ The data model should be able to represent:
 - Maximum counts by element type.
 - Jump-element count, Axel requirement, and jump difficulty restrictions.
 - Combination and sequence limits, including the maximum number of groups, permitted combination/sequence mix, jumps per group, and Euler restrictions.
-- Second-half bonus factor, prescribed-time midpoint, eligible jump-element count, and whether the rule applies to the category/segment.
+- Second-half bonus factor, eligible jump-element count, and whether the rule applies to the category/segment.
 - Jump repetition rules.
 - Spin count, spin-type requirements, and level limits.
 - Step-sequence and choreographic-sequence limits.
@@ -344,12 +377,12 @@ The program validator must return structured rule violations or warnings rather 
 17. Detailed rule values are traceable to the official season source used to validate them.
 18. Junior and Senior Free Skate generation and validation enforce six jump-element slots and the 2026–27 limit of up to two combinations, or one combination without an Euler plus one sequence.
 19. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
-20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
+20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), multiplying Base Value only (no midpoint, see section 5.4).
 
 21. Competition entry is category-aware: Grand Prix is available to Junior and Senior through separate pathways, World Junior Championships is Junior-only, and World Championships is Senior-only.
 21a. At season start, the player selects a competition plan; direct registrations, championship targets, Junior qualifier entry, later Senior GP invitations, and automatic Grand Prix Final qualification are represented as distinct entry states.
 21b. New invitations and explicitly permitted late-entry opportunities may be accepted after season start; acceptance updates the plan and revalidates eligibility, limits, and schedule conflicts without bypassing qualification or invitation rules.
-22. Senior Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
+22. Senior Grand Prix invitations go to skaters with a configurable minimum total score or a configurable place at the previous Senior Worlds (section 4.9).
 22a. Junior Grand Prix assignment entitlement is determined by a national qualifying competition held before the series and awards zero, one, or two assignments based on the result.
 23. A Senior skater receives no more than two Grand Prix assignments per season.
 24. Grand Prix event placement awards separate series points; cumulative series standings determine qualification for a six-skater Grand Prix Final.
@@ -372,9 +405,8 @@ Do not silently treat these as settled:
 - Complete Senior/Junior/Novice spin requirements and technical-level constraints.
 - Exact scoring treatment for invalid elements and rule violations.
 - Novice second-half bonus applicability and any separate novice bonus-point system.
-- Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
-- Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, and field size.
-- Senior Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
+- Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).
+- Senior Grand Prix invitation timing (who is invited is decided, section 4.9).
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.
 - Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
 - Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.

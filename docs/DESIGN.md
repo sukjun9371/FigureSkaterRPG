@@ -48,6 +48,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #8: web version | 2026-12-28 | Play in the browser on a phone: 6-button pad, all screens; Python rules run in the browser (Pyodide); GitHub Pages | Merged |
 | PR #9-#11: docs | 2026-12-28 | Design doc refresh, Energy wording, competition category and execution specs | Merged |
 | PR #12: competition systems | 2026-12-28 | Novice/Junior/Senior categories, q / < / << calls, pops, post-performance rule review, opponents skated through the same engine | Merged |
+| PR #13: docs | 2026-12-30 | Season planning, qualification, two sessions a week, eight attributes, rivals (design only); `CLAUDE.md` | Merged |
+| PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version. Season plan: events by category, qualification, Grand Prix, Worlds selection | Merged |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -223,9 +225,9 @@ A fall is always -5.
 - **Program editing:** replace, add, remove or move elements; build 2-3 jump
   combinations. Each change costs 5 familiarity (minimum 20). Anything can be put in,
   even unlearned elements, with warnings before skating.
-- **Season:** 28 weeks. Weeks 1-10 off-season (training only). Competitions in week 12
-  (Club Cup), 15 (Regional), 19 (Grand Prix), 23 (Nationals), 27 (Worlds). After week 28
-  a new season starts and she turns a year older.
+- **Season:** 28 weeks. Weeks 1-7 off-season. The player picks competitions in a season
+  plan; which events exist depends on her category, and the big ones must be earned
+  (`season_plan.py`, numbers in `calendar.json`, all provisional).
 - **Saving:** automatic every week to `saves/career.json`.
 
 ### 3.7 Skaters: random recruits (no presets)
@@ -332,8 +334,9 @@ Open, as of PR #9:
       attributes can grow through training (D10 point 5).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Opponents** are varied copies of the player's skater and don't come back; see
-      `RIVAL_SIMULATION_SPEC.md`. No qualification for bigger events yet.
+- [ ] **Opponents** are varied copies of the player's skater and don't come back, and a
+      World Championships field is no stronger than a club field; see
+      `RIVAL_SIMULATION_SPEC.md`.
 - [ ] **Club reputation** exists only as a recruiting knob (D12); the club itself isn't built.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Layout rules not checked yet:** an Axel in the free skate, the short program's

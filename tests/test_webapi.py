@@ -47,7 +47,11 @@ def test_recruit_and_start_a_career():
     assert recruit["age"] == 12 and len(recruit["stats"]) == 6
     week = j(game.take_recruit("career"))
     assert (week["season"], week["week"]) == (1, 1) and week["skater"]["name"] == recruit["name"]
-    assert week["next"]["week"] > week["week"]
+    assert week["next"] is None and not week["plan_ready"]  # nothing entered until she has a season plan
+    plan = j(game.plan_set("club_cup", True))
+    assert plan["competitions"] == 1
+    week = j(game.plan_confirm())
+    assert week["plan_ready"] and week["next"]["week"] > week["week"]
 
 
 def test_a_training_week_moves_time_on():
@@ -67,7 +71,7 @@ def test_views_for_capabilities_calendar_and_programs():
     game, week = career_game()
     caps = j(game.capabilities())
     assert len(caps["jumps"]) == 6 and all(len(r["cells"]) == 4 for r in caps["jumps"])
-    assert len(j(game.calendar_view())) == 5
+    assert {r["id"] for r in j(game.calendar_view())} >= {"club_cup", "regional", "nationals"}
     segment = "free" if week["category"] == "novice" else "short"
     prog = j(game.program(segment))
     assert prog["problems"] == []
@@ -87,7 +91,8 @@ def test_program_edits_and_familiarity():
 
 def test_a_whole_career_competition_through_json():
     game, _ = career_game()
-    game.career.week = next(c["week"] for c in game.calendar["competitions"])
+    game.plan_set("club_cup", True)
+    game.career.week = next(c["week"] for c in game.calendar["competitions"] if c["event"] == "club_cup")
     done, seen = play(game, game.start_competition())
     assert seen[0]["type"] == "element" and "segment_start" in seen[0]
     assert {"element", "attempt", "element_done", "segment_done"} <= {v["type"] for v in seen}
@@ -98,7 +103,8 @@ def test_a_whole_career_competition_through_json():
 
 def test_plan_b_and_tag_on_through_json():
     game, _ = career_game(age=17, seed=4)
-    game.career.week = next(c["week"] for c in game.calendar["competitions"])
+    game.plan_set("club_cup", True)
+    game.career.week = next(c["week"] for c in game.calendar["competitions"] if c["event"] == "club_cup")
     # one mistake on the first jump of every combination, skip the rest, tag on whenever offered
     first_jump = lambda req: 1 if req["j"] == 0 and len(state["planned"]) > 1 and not req["tag_on"] else 0
     state = {"planned": []}

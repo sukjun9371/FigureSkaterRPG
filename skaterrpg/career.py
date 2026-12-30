@@ -1,8 +1,9 @@
 """A career: one skater moving week by week through seasons.
 
-The calendar (data/calendar.json) says which weeks have competitions. Weeks
-up to "off_season_until" are the off-season (training only). In a competition
-week she competes (or withdraws and rests) and cannot train.
+The calendar (data/calendar.json) says when competitions are; the season plan
+(season_plan.py) says which of them she is in. Weeks up to "off_season_until"
+are the off-season (training only). In a week with a competition she has
+entered she competes (or withdraws and rests) and cannot train.
 
 Saved as JSON in saves/career.json (ignored by git). Every save carries a
 format version; older saves are upgraded on load (migrate_save) without
@@ -10,6 +11,9 @@ lowering anything the skater already has.
 
     version 1  (no "version" field) fatigue, stats only
     version 2  energy replaces fatigue (energy = 100 - fatigue), per-attribute potential
+    version 3  competition category and season year
+    version 4  Competitive Judgment
+    version 5  season plan: chosen competitions and what her results have earned
 """
 
 from __future__ import annotations
@@ -27,7 +31,10 @@ from .models import Rules, Skater
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 4
+SAVE_VERSION = 5
+
+# States of a season-plan entry (season_plan.py) that mean she competes that week.
+ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
 
 # Potentials of the three preset skaters that version-1 saves could hold. The
 # presets are gone from the game, but their saves still upgrade with them.
@@ -47,19 +54,23 @@ class Career:
     category: str = "senior"
     season_start_year: int = DEFAULT_SEASON_START_YEAR
     category_locked: bool = True
+    plan: dict[str, str] = field(default_factory=dict)  # event id -> state, see season_plan.py
+    earned: dict = field(default_factory=dict)  # what results have given her this season
+    plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
 
     # -- calendar
 
     def competition_this_week(self, calendar: dict) -> str | None:
-        """Event id if this week has a competition."""
+        """Event id if she is entered in a competition this week."""
         for comp in calendar["competitions"]:
-            if comp["week"] == self.week:
+            if comp["week"] == self.week and self.plan.get(comp["event"]) in ENTERED:
                 return comp["event"]
         return None
 
     def next_competition(self, calendar: dict) -> tuple[int, str] | None:
-        """(week, event id) of the next competition this season, this week included."""
-        upcoming = [c for c in calendar["competitions"] if c["week"] >= self.week]
+        """(week, event id) of the next competition she is entered in, this week included."""
+        upcoming = [c for c in calendar["competitions"]
+                    if c["week"] >= self.week and self.plan.get(c["event"]) in ENTERED]
         if not upcoming:
             return None
         first = min(upcoming, key=lambda c: c["week"])
@@ -83,7 +94,8 @@ class Career:
         if self.skater.competitive_judgment < 90:
             self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
         self.history.append(
-            {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total}
+            {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total,
+             "category": self.category}
         )
 
     def season_results(self, season: int | None = None) -> list[dict]:
@@ -101,6 +113,7 @@ class Career:
             self.week = 1
             self.skater.age += 1
             self.season_start_year += 1
+            self.plan, self.earned, self.plan_ready = {}, {}, False
             self.category_locked = False  # player chooses again at the new season boundary
             news.append(f"Season {self.season - 1} is over. {self.skater.name} is now {self.skater.age}.")
         roll_condition(self.skater, rules, rng)
@@ -117,6 +130,9 @@ class Career:
             "category": self.category,
             "season_start_year": self.season_start_year,
             "category_locked": self.category_locked,
+            "plan": self.plan,
+            "earned": self.earned,
+            "plan_ready": self.plan_ready,
             "skater": skater_to_dict(self.skater),
         }
 
@@ -125,7 +141,8 @@ class Career:
         data = migrate_save(data)
         return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
                    history=data["history"], category=data["category"],
-                   season_start_year=data["season_start_year"], category_locked=data["category_locked"])
+                   season_start_year=data["season_start_year"], category_locked=data["category_locked"],
+                   plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"])
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -145,6 +162,9 @@ def migrate_save(data: dict) -> dict:
         version = 3
     if version < 4:
         _v3_to_v4(data)
+        version = 4
+    if version < 5:
+        _v4_to_v5(data)
     data["version"] = SAVE_VERSION
     return data
 
@@ -176,6 +196,16 @@ def _v2_to_v3(data: dict) -> None:
 def _v3_to_v4(data: dict) -> None:
     """Add the AI-only decision-quality attribute to older skater saves."""
     data["skater"].setdefault("competitive_judgment", 50)
+
+
+def _v4_to_v5(data: dict) -> None:
+    """Add the season plan. The player chooses it when the save is opened. A
+    season already under way keeps Nationals open, since there was no
+    Regionals rule when it started."""
+    data.setdefault("plan", {})
+    data.setdefault("earned", {"nationals": True} if data["week"] > 1 else {})
+    data.setdefault("plan_ready", False)
+
 
 def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:
     chosen = validate_category_choice(category or recommended_category(skater.age), skater.age)

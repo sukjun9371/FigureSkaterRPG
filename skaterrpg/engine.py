@@ -173,6 +173,7 @@ class ComboPlan:
         self.used: list[ElementDef] = []
         self.used_tasks: list[ElementTask] = []
         self.tagged_on = False
+        self.bonus = False  # counts for the second-half factor
         self.planned = [self._task(j, 0) for j in range(len(self.parts))]
 
     # -- building tasks
@@ -383,9 +384,10 @@ def attempt_element(
 # ---------------------------------------------------------------- make-up (tag-on) rules
 
 
-def _skated_code(executed: str) -> str:
-    """'3Lz<+3T' -> '3Lz+3T' (marks removed, for rule checks)."""
-    return executed.replace("<<", "").replace("<", "").replace("q", "")
+def skated_code(executed: str) -> str:
+    """'3Lz<+3Tq' -> '3Lz+3T' (rotation calls removed, for rule checks). Only
+    marks at the end of a code: the q in StSq4 is part of its name."""
+    return "+".join(part.rstrip("<").removesuffix("q") for part in executed.split("+"))
 
 
 def makeup_options(
@@ -416,12 +418,14 @@ def score_element(
     catalog: dict[str, ElementDef],
     rules: Rules,
     rng: random.Random,
+    factor: float = 1.0,
 ) -> ExecutedElement:
     """Turn the attempts into a score sheet line.
 
     In a combination each jump keeps its own mark: an under-rotated or fallen
     jump gets "<" and loses base value. Jumps never reached after a fall are
-    left out. GOE follows the worst jump.
+    left out. GOE follows the worst jump. `factor` is the second-half bonus: it
+    multiplies the base value of what was actually performed and called.
     """
     outcome = max((a.outcome for a in attempts), key=OUTCOME_ORDER.index)
     speed_ratio = sum(a.speed_ratio for a in attempts) / len(attempts)
@@ -473,7 +477,7 @@ def score_element(
 
     quality = (skater.stat(parts[0].stat) + skater.stat("artistry")) / 2
     goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng)
-    bv, gv, score = scoring.element_score(base_values, goe, rules.goe_step)
+    bv, gv, score = scoring.element_score(base_values, goe, rules.goe_step, factor)
     return ExecutedElement(number, planned, executed, info, outcome, bv, goe, gv, score, execution=execution_details)
 
 
@@ -486,9 +490,14 @@ def skate_program(
     catalog: dict[str, ElementDef],
     rules: Rules,
     rng: random.Random,
+    segment_rules: dict | None = None,
 ):
     """Skate every element of the program, step by step (a generator; see
-    the requests above). Returns the scored SegmentResult."""
+    the requests above). Returns the scored SegmentResult.
+
+    segment_rules (competition_categories.get_segment_rules) gives the
+    second-half bonus; without it there is no bonus."""
+    bonus = scoring.bonus_positions(program.elements, catalog, segment_rules)
     elements: list[ExecutedElement] = []
     n = len(program.elements)
     owed: list[ElementDef] = []  # jumps missed from combinations that ended short, one per combination
@@ -497,17 +506,20 @@ def skate_program(
         makeup, offered = [], None
         if owed and len(parts) == 1 and parts[0].is_jump:
             # Offer the most valuable missed jump that can still legally be tagged on.
-            done = [_skated_code(e.executed) for e in elements]
+            done = [skated_code(e.executed) for e in elements]
             for jump in sorted(owed, key=lambda e: e.base_value, reverse=True):
                 makeup = makeup_options(jump, parts[0], done, program.elements[i + 1:], program.segment, catalog, rules)
                 if makeup:
                     offered = jump
                     break
         plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng)
+        plan.bonus = i in bonus
         attempts = yield from element_steps(plan)
         done_parts = plan.used[: len(attempts)]
         consistency = min(t.consistency for t in plan.used_tasks[: len(attempts)])  # of the jumps actually done
-        executed = score_element(i + 1, planned, done_parts, attempts, consistency, skater, catalog, rules, rng)
+        executed = score_element(i + 1, planned, done_parts, attempts, consistency, skater, catalog, rules, rng,
+                                 segment_rules["second_half_bonus"]["factor"] if plan.bonus else 1.0)
+        executed.bonus = plan.bonus
         elements.append(executed)
         if plan.tagged_on and len(attempts) == len(plan.parts):
             owed.remove(offered)  # made up
@@ -535,9 +547,10 @@ def perform_program(
     executor: Executor,
     rng: random.Random,
     on_element: Callable[[ExecutedElement], None] | None = None,
+    segment_rules: dict | None = None,
 ) -> SegmentResult:
     """Skate every element of the program with an executor and return the scored segment."""
-    steps = skate_program(skater, program, catalog, rules, rng)
+    steps = skate_program(skater, program, catalog, rules, rng, segment_rules)
     try:
         request = next(steps)
         while True:

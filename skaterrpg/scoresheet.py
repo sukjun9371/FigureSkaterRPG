@@ -24,12 +24,13 @@ def format_segment(result: SegmentResult, event_name: str) -> str:
     ]
     for e in result.elements:
         lines.append(
-            f"{e.number:>2}  {e.executed:<16}{e.info:<6}{e.base_value:>7.2f}{e.goe:>+6d}"
+            f"{e.number:>2}  {e.executed:<16}{e.info:<6}{e.base_value:>7.2f}{'x' if e.bonus else ' '}{e.goe:>+5d}"
             f"{_signed(e.goe_value):>9}{e.score:>9.2f}"
         )
     base_total = sum(e.base_value for e in result.elements)
     lines += [
         "-" * 68,
+        *(["x = second-half bonus, base value x 1.1"] if any(e.bonus for e in result.elements) else []),
         f"{'Base value total':<24}{base_total:>7.2f}{'TES':>15}{result.tes:>9.2f}",
         "",
         f"Program components (x{result.pcs_factor:.2f})",

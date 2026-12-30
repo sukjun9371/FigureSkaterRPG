@@ -17,9 +17,10 @@ import random
 
 from .career import SAVE_PATH, load_career, new_career, save_career
 from .career_menu import CareerScreens
+from .competition_categories import DEFAULT_SEASON_START_YEAR, programs_for_category, season_id
 from .data_loader import load_catalog, load_events, load_names, load_rules
 from .recruitment import generate_skater
-from .ui import choose, pause, pick_executor, run_competition, show_capabilities, show_skater
+from .ui import choose, choose_category, pause, pick_executor, run_competition, show_capabilities, show_skater
 
 
 def ask_age(rules, rng: random.Random) -> int:
@@ -57,13 +58,18 @@ def quick_competition(args, rng: random.Random) -> None:
     if args.event:
         skater = generate_skater(17, rng, catalog=catalog, rules=rules)
         event = next(e for e in events if e.id == args.event)
+        category = "senior"
     else:
         skater = pick_skater(rules, rng)
+        category = choose_category(skater)
+        events = [e for e in events if category in e.categories]
         print("\nWhich competition?")
         event = events[choose("Event", [f"{e.name}  ({e.level})" for e in events])]
+    season = season_id(DEFAULT_SEASON_START_YEAR)
+    skater.programs = programs_for_category(skater, catalog, rules, category, season)
     show_skater(skater, rules)
     executor = pick_executor(rules, rng, True if args.auto else None, args.no_live)
-    run_competition(skater, event, catalog, rules, executor, load_names(), rng)
+    run_competition(skater, event, catalog, rules, executor, load_names(), rng, category, season)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -99,7 +105,10 @@ def main(argv: list[str] | None = None) -> None:
         if saved and choose("This replaces your saved career. Sure?", ["Yes, start over", "No"]) == 1:
             return main(argv)
         rules = load_rules()
-        career = new_career(pick_skater(rules, rng), rules, rng)
+        skater = pick_skater(rules, rng)
+        career = new_career(skater, rules, rng, choose_category(skater))
+        skater.programs = programs_for_category(skater, load_catalog(), rules, career.category,
+                                                season_id(career.season_start_year))
         save_career(career)
         print(f"\nCareer started. Saved to {SAVE_PATH}")
     CareerScreens(career, rng, True if args.auto else None, args.no_live).run()

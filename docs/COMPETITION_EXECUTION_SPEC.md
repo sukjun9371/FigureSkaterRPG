@@ -1,10 +1,10 @@
 # Competition Execution and Competitive Judgment Specification
 
-*Status: Core jump-execution and Plan B implementation exists. The second-half jump bonus is not implemented and is a documented next-step requirement; scoring details remain subject to season-rule validation.*
+*Status: Core jump-execution and Plan B implementation exists. The second-half jump bonus is implemented (section 6.1); other scoring details remain subject to season-rule validation.*
 *Last updated: 2026-12-29.*
 *Scope: Women's singles competition, jump execution outcomes, Plan B decisions, and AI Competitive Judgment.*
 
-This document formalizes the agreed design for jump execution, scoring integration, and AI tactical decision-making. Core execution and Plan B behavior have been implemented, but the second-half jump bonus remains an outstanding scoring requirement. Probability formulas and balance values remain configurable and subject to simulation. Competition category eligibility, season selection, and category-specific program requirements are defined separately in [COMPETITION_CATEGORIES_SPEC.md](COMPETITION_CATEGORIES_SPEC.md); this document's rule-evaluation architecture must consume those category/season rules.
+This document formalizes the agreed design for jump execution, scoring integration, and AI tactical decision-making. Core execution and Plan B behavior have been implemented, as has the second-half jump bonus. Probability formulas and balance values remain configurable and subject to simulation. Competition category eligibility, season selection, and category-specific program requirements are defined separately in [COMPETITION_CATEGORIES_SPEC.md](COMPETITION_CATEGORIES_SPEC.md); this document's rule-evaluation architecture must consume those category/season rules.
 
 ## 1. Goals and principles
 
@@ -204,7 +204,7 @@ A more difficult jump already offers a higher base value and usually carries gre
 
 Exact numerical base values, GOE adjustments, fall deductions, and season-specific rule tables belong in the scoring/rules data and must be validated against the simplified rule set selected for the game. This document does not freeze those numbers.
 
-### 6.1 Second-half jump bonus (outstanding implementation requirement)
+### 6.1 Second-half jump bonus (implemented 2026-12-30)
 
 For the 2026–27 Junior and Senior women's singles baseline, implement the ISU second-half factor for jump elements:
 
@@ -217,6 +217,8 @@ For the 2026–27 Junior and Senior women's singles baseline, implement the ISU 
 - Use the element's start time to determine whether it began in the second half. Do not use landing/completion time.
 - Apply the factor to the executed/scored element after its actual execution and rule status are known. Do not award it simply because the planned element was scheduled in the second half.
 - Keep Novice behavior separate until its applicable rule/bonus system is verified; do not automatically apply the Junior/Senior 1.1 factor to Novice.
+
+**Game rule, decided by the owner on 2026-12-30; replaces the timing details above and in the required tests:** the game does not track start times or a midpoint. The bonus always goes to a fixed number of jump elements: the **last 1** in the Short Program and the **last 3** in the Free Skate, wherever they come in the program. Everything else stands: Base Value only, rounded to two decimals, a combination or sequence counts as one, and Novice has no bonus. Rule 353 names no exception for pops, falls, or rotation calls, so the factor applies to the reduced base value of what was performed. The game gives no element "no value" yet, so invalid elements do not come up.
 
 The exact interaction with pop, fall, rotation calls, and invalid-element status must follow the applicable season's official scoring rules. Implement these cases explicitly and test them; do not infer eligibility solely from the generic `Outcome` enum.
 
@@ -254,10 +256,10 @@ The design is correctly implemented when all of the following are true:
 12. Competitive Judgment changes AI decision quality only; it does not change the available options, execution probabilities, or scores.
 13. High Competitive Judgment improves AI decisions on average but does not guarantee optimal decisions.
 14. The same execution-probability model is used for player and AI skaters; the difference is who chooses the tactic.
-15. Eligible Junior/Senior Short Program jump elements receive a 1.1 Base Value factor only for the last jump element started in the second half; GOE is unchanged.
-16. Eligible Junior/Senior Free Skate jump elements receive a 1.1 Base Value factor only for the last three jump elements started in the second half; combinations and sequences each count as one element.
-17. The midpoint is based on prescribed program duration, not the ±10-second tolerance: 1:20 SP, 1:45 Junior FS, 2:00 Senior FS for the current baseline.
-18. Bonus assignment uses actual element start time and the executed/scored element; Novice does not inherit this rule without separate verification.
+15. Eligible Junior/Senior Short Program jump elements receive a 1.1 Base Value factor only for the last jump element; GOE is unchanged.
+16. Eligible Junior/Senior Free Skate jump elements receive a 1.1 Base Value factor only for the last three jump elements; combinations and sequences each count as one element.
+17. No start times or midpoint: the last 1 (SP) or last 3 (FS) jump elements always get the factor (game rule, section 6.1).
+18. The factor applies to the executed/scored element; Novice does not inherit this rule without separate verification.
 
 ## 9. Open questions — do not silently decide
 
@@ -267,7 +269,7 @@ The following are intentionally unresolved:
 - How the interactive key mini-game maps to pop, rotation calls, and fall, versus how simulated execution resolves those outcomes.
 - Whether and how jump family/edge flaws affect the execution outcome model (edge calls are separately tracked in the athlete-development decisions).
 - Exact GOE treatment for pop, `q`, `<`, and `<<`, and their interaction with a fall.
-- Exact second-half bonus eligibility interactions for pops, falls, rotation calls, and invalid elements; these must be resolved from the applicable official season rules before coding.
+- Second-half bonus for invalid elements, once the game can give an element no value (pops, falls, and rotation calls: see section 6.1).
 - Exact base values and season-specific scoring/rule data.
 - Which Plan B states trigger a prompt and the exact physically possible options in each state; retain existing triggers unless separately redesigned.
 - How Competitive Judgment numerically affects AI decision quality (evaluation error, consistency, or another mechanism).
@@ -280,7 +282,7 @@ The following are intentionally unresolved:
 2. Introduce explicit execution outcome terminology and a structured executed-jump record without changing probability balance.
 3. Separate intentional Plan B difficulty reduction from technical downgrade calls and pop outcomes.
 4. Implement and test the rotation-call and fall scoring paths using the selected simplified rule data.
-5. Implement the Junior/Senior second-half Base Value factor from section 6.1, including timer-position tracking and category-specific midpoint tests.
+5. Implement the Junior/Senior second-half Base Value factor from section 6.1.
 6. Refactor Plan B option generation to represent physical feasibility only; move legality evaluation to the executed-program rule evaluator.
 7. Implement the mastery-driven outcome distribution, starting with provisional configurable values and simulation tests.
 8. Add Competitive Judgment to AI decision selection only; keep execution probability calculation independent.

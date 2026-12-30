@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -234,6 +234,7 @@ function categorySelectionScreen(w) {
 
 function weekScreen(w) {
   if (!w.category_locked) return categorySelectionScreen(w);
+  if (!w.plan_ready) return calendarScreen();
   const s = w.skater;
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
   const news = [w.report, ...w.news].filter(Boolean);
@@ -256,14 +257,16 @@ function weekScreen(w) {
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
       <div class="stat"><span>Energy</span><span class="meter"><span class="cur" style="width:${s.energy}%;background:${energyColor}"></span></span><span class="mono small">${s.energy}</span></div>
       <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"}</p>
-      <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No more competitions this season."}</p>
+      <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No competitions entered. See Season plan."}</p>
     </div>
     ${w.low_energy ? `<div class="banner warn">She is low on energy: a bad week is likely and she'll skate worse. Consider resting.</div>` : ""}
+    ${w.rule_problems.length ? `<div class="banner warn">Her programs don't match this season's rules yet. See Programs.</div>` : ""}
+    ${w.invitations.length ? `<div class="banner">Invitation waiting: ${w.invitations.map(esc).join(", ")}. Answer in the season plan.</div>` : ""}
     <div class="stack">${actions}</div>
     <div class="grid2">
       <button class="btn" id="programs">Programs</button>
       <button class="btn" id="caps">Capabilities</button>
-      <button class="btn" id="calendar">Calendar</button>
+      <button class="btn" id="calendar">Season plan</button>
       <button class="btn" id="skater">Her profile</button>
     </div>`);
   const done = r => { writeSave(); weekScreen(r); };
@@ -277,7 +280,7 @@ function weekScreen(w) {
   on("compete", () => checkPrograms());
   on("programs", () => programScreen("short", "week"));
   on("caps", capabilityScreen);
-  on("calendar", calendarScreen);
+  on("calendar", () => calendarScreen());
   on("skater", () => {
     render(`<div class="topbar"><button class="link" id="back">‹ Week</button><h3>Profile</h3></div>${skaterCard(api("skater_view", null))}`);
     on("back", backToWeek);
@@ -339,16 +342,27 @@ function capabilityScreen() {
   on("back", backToWeek);
 }
 
-function calendarScreen() {
-  const rows = api("calendar_view");
+function calendarScreen(v = api("plan_view")) {
+  const result = r => r.place ? `${r.place}/${r.of}` : "";
+  const button = r => r.state === "invited" && !r.now && !r.past
+    ? `<button class="link" data-answer="yes" data-id="${r.id}">Accept</button><button class="link" data-answer="no" data-id="${r.id}">Decline</button>`
+    : r.can_change ? `<button class="link" data-plan="${r.chosen ? "remove" : "add"}" data-id="${r.id}">${r.chosen ? "Remove" : "Add"}</button>` : result(r);
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Season calendar</h3></div>
-    <p class="small muted">Weeks 1–10 are the off-season: training only.</p>
-    <div class="list">${rows.map(r => `
-      <div class="item" style="cursor:default"><span class="code">Wk ${r.week}</span>
-        <span>${esc(r.name)}<br><span class="why">${esc(r.level)}</span></span>
-        <span class="pct">${r.state === "result" ? `${r.place}/${r.of}` : r.state === "now" ? "now" : r.state === "withdrew" ? "—" : ""}</span></div>`).join("")}</div>`);
+    <div class="topbar">${v.ready ? `<button class="link" id="back">‹ Week</button>` : `<button class="link" id="menu">‹ Menu</button>`}<h3>${esc(v.season)} · ${esc(title(v.category))}</h3></div>
+    <h2>Season plan</h2>
+    <p class="muted small">${v.ready ? "" : "Choose her competitions. You can change this later, until the week before each event. "}A week with a competition has no training. Goals have to be earned.</p>
+    ${v.message ? `<div class="banner warn">${esc(v.message)}</div>` : ""}
+    <div class="list">${v.events.map(r => `
+      <div class="item plan${r.past && !r.place ? " off" : ""}" style="cursor:default"><span class="code">Wk ${r.week}</span>
+        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}`}</span></span>
+        <span class="row">${button(r)}</span></div>`).join("")}</div>
+    ${v.ready ? "" : `<button class="btn primary" id="confirm">Start the season<small>${v.competitions} competition${v.competitions === 1 ? "" : "s"} entered</small></button>`}`);
+  const show = r => { writeSave(); const y = window.scrollY; calendarScreen(r); window.scrollTo(0, y); };
   on("back", backToWeek);
+  on("menu", startScreen);
+  on("confirm", () => { const w = api("plan_confirm"); writeSave(); weekScreen(w); });
+  onAll("[data-plan]", el => show(api("plan_set", el.dataset.id, el.dataset.plan === "add")));
+  onAll("[data-answer]", el => show(api("plan_answer", el.dataset.id, el.dataset.answer === "yes")));
 }
 
 // ------------------------------------------------------------------ program editor
@@ -370,6 +384,8 @@ function programScreen(segment, back) {
       (p.rule_spec.max_combinations !== undefined ? 'Combinations/sequences: max ' + p.rule_spec.max_combinations + '<br>' : '') +
       (p.rule_spec.max_jumps_per_combination !== undefined ? 'Jumps per combination: max ' + p.rule_spec.max_jumps_per_combination + '<br>' : '') +
       (p.rule_spec.max_step_sequences !== undefined ? 'Step sequences: max ' + p.rule_spec.max_step_sequences + '<br>' : '') +
+      (p.rule_spec.max_three_jump_combinations !== undefined ? 'With three jumps: max ' + p.rule_spec.max_three_jump_combinations + '<br>' : '') +
+      (p.rule_spec.second_half_bonus ? 'Second-half bonus: base value ×' + p.rule_spec.second_half_bonus.factor + ' for the last ' + (p.rule_spec.second_half_bonus.jump_elements === 1 ? 'jump element' : p.rule_spec.second_half_bonus.jump_elements + ' jump elements') + '<br>' : '') +
       (p.rule_spec.max_choreographic_sequences !== undefined ? 'Choreographic sequences: max ' + p.rule_spec.max_choreographic_sequences + '<br>' : '') +
       (p.rule_spec.solo_jump ? 'Prescribed solo jump: ' + p.rule_spec.solo_jump + '<br>' : '') +
       (p.rule_spec.flying_spin ? 'Prescribed flying spin: ' + p.rule_spec.flying_spin + '<br>' : '') +
@@ -385,7 +401,7 @@ function programScreen(segment, back) {
     <div class="list">${p.elements.map((e, i) => `
       <div class="item" style="cursor:default">
         <span class="code">${i + 1}. </span>
-        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span></span>
+        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}</span>
         <span class="row">
           <button class="link" data-act="up" data-i="${i}" aria-label="Move up">↑</button>
           <button class="link" data-act="down" data-i="${i}" aria-label="Move down">↓</button>
@@ -514,7 +530,7 @@ const Competition = {
           <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
         <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
         <div class="parts" id="parts"></div>
-        <div class="feedback" id="feedback">${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
+        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
         <div class="overlay" id="overlay" hidden></div>
       </section>
       <div class="thumbs"><span>Left thumb</span><span>Right thumb</span></div>
@@ -729,11 +745,11 @@ const Competition = {
   // -- after a segment
   sheet(v) {
     const rows = v.elements.map(e => {
-      const details = (e.execution || []).map(x => {
+      const details = (e.execution || []).filter(x => x.rotation_call || x.popped || x.fell || x.intended !== x.performed).map(x => {
         const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
         return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
       }).join(" / ");
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
@@ -743,7 +759,7 @@ const Competition = {
       ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Post-performance rule review</b><br>${v.rule_violations.map(esc).join("<br>")}<p class="small">These findings do not alter the score already earned.</p></div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
-        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table></div>
+        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus: base value ×1.1, GOE unchanged</p>` : ""}</div>
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
         <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${deds}</table></div>
       ${this.standings(v.standings, v.segment)}
@@ -766,6 +782,7 @@ const Competition = {
       <h3>${esc(v.event)}</h3>
       <h2>${v.place === 1 ? "Gold!" : v.place <= 3 ? "On the podium!" : "Final placing"}</h2>
       <div class="card"><p class="el-code">${v.place} <span class="muted small">of ${v.of}</span></p><p class="mono">Total ${v.total.toFixed(2)}</p></div>
+      ${v.earned && v.earned.length ? `<div class="banner">${v.earned.map(esc).join("<br>")}</div>` : ""}
       ${this.standings(v.standings, "free")}
       <button class="btn primary" id="back">${this.mode === "career" ? "Back to the week" : "Back to the start"}</button>`);
     on("back", () => (this.mode === "career" ? weekScreen(v.week) : startScreen()));

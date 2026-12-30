@@ -226,6 +226,8 @@ def test_calendar_and_competition_weeks():
     calendar = load_calendar()
     career = Career(load_skater())
     assert career.is_off_season(calendar) and career.can_train(calendar)
+    assert career.next_competition(calendar) is None  # nothing entered yet
+    career.plan["regional"] = "registered"
     week, event = career.next_competition(calendar)
     assert week > calendar["off_season_until"]
     career.week = week
@@ -315,7 +317,7 @@ def test_saves_from_a_newer_game_are_refused():
 
 def test_standard_programs_from_the_pacing_target_are_legal():  # D9
     short = Program("short", ["3Lz+3T", "3F", "2A", "LSp4", "FCSp4", "StSq3", "CCoSp4"])
-    free = Program("free", ["3Lz+3T", "3F", "3Lo", "3Lz+2T+2Lo", "2A+3T", "3S", "2A",
+    free = Program("free", ["3Lz+3T", "3F", "3Lo", "3Lz+2T+2Lo", "3S", "2A",
                             "FCSp4", "CCoSp4", "FCCoSp4", "StSq3", "ChSq1"])
     assert validate_program(short, CATALOG, RULES) == []
     assert validate_program(free, CATALOG, RULES) == []
