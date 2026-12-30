@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "program_clock.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -354,8 +354,6 @@ function calendarScreen() {
 
 // ------------------------------------------------------------------ program editor
 
-const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
 function programScreen(segment, back) {
   let p = api("program", segment);
   if (!p.available_segments.includes(segment)) { segment = p.available_segments[0]; p = api("program", segment); }
@@ -374,7 +372,7 @@ function programScreen(segment, back) {
       (p.rule_spec.max_jumps_per_combination !== undefined ? 'Jumps per combination: max ' + p.rule_spec.max_jumps_per_combination + '<br>' : '') +
       (p.rule_spec.max_step_sequences !== undefined ? 'Step sequences: max ' + p.rule_spec.max_step_sequences + '<br>' : '') +
       (p.rule_spec.max_three_jump_combinations !== undefined ? 'With three jumps: max ' + p.rule_spec.max_three_jump_combinations + '<br>' : '') +
-      (p.rule_spec.second_half_bonus ? 'Second half (from ' + clock(p.rule_spec.duration_seconds / 2) + '): base value ×' + p.rule_spec.second_half_bonus.factor + ' for the last ' + (p.rule_spec.second_half_bonus.jump_elements === 1 ? 'jump element' : p.rule_spec.second_half_bonus.jump_elements + ' jump elements') + '<br>' : '') +
+      (p.rule_spec.second_half_bonus ? 'Second-half bonus: base value ×' + p.rule_spec.second_half_bonus.factor + ' for the last ' + (p.rule_spec.second_half_bonus.jump_elements === 1 ? 'jump element' : p.rule_spec.second_half_bonus.jump_elements + ' jump elements') + '<br>' : '') +
       (p.rule_spec.max_choreographic_sequences !== undefined ? 'Choreographic sequences: max ' + p.rule_spec.max_choreographic_sequences + '<br>' : '') +
       (p.rule_spec.solo_jump ? 'Prescribed solo jump: ' + p.rule_spec.solo_jump + '<br>' : '') +
       (p.rule_spec.flying_spin ? 'Prescribed flying spin: ' + p.rule_spec.flying_spin + '<br>' : '') +
@@ -390,7 +388,7 @@ function programScreen(segment, back) {
     <div class="list">${p.elements.map((e, i) => `
       <div class="item" style="cursor:default">
         <span class="code">${i + 1}. </span>
-        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.start === null ? "" : clock(e.start) + " · "}${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}</span>
+        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}</span>
         <span class="row">
           <button class="link" data-act="up" data-i="${i}" aria-label="Move up">↑</button>
           <button class="link" data-act="down" data-i="${i}" aria-label="Move down">↓</button>
@@ -519,7 +517,7 @@ const Competition = {
           <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
         <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
         <div class="parts" id="parts"></div>
-        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second half: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
+        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
         <div class="overlay" id="overlay" hidden></div>
       </section>
       <div class="thumbs"><span>Left thumb</span><span>Right thumb</span></div>

@@ -16,7 +16,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable
 
-from .models import Program, Skater
+from .models import ElementDef, Program, Skater
 
 
 def round2(value: float) -> float:
@@ -48,6 +48,19 @@ def element_score(base_values: list[float], goe: int, goe_step: float = 0.10,
     total_bv = round2(round2(sum(base_values)) * factor)
     gv = goe_value(goe, max(base_values), goe_step)
     return total_bv, gv, round2(total_bv + gv)
+
+
+def bonus_positions(elements: list[str], catalog: dict[str, ElementDef], segment_rules: dict | None) -> set[int]:
+    """Positions of the planned elements that get the second-half bonus: always
+    the last jump elements, as many as the segment's rules say (Junior and
+    Senior: one in the short program, three in the free skate). A combination
+    is one jump element. No bonus rule (Novice): none.
+    """
+    bonus = (segment_rules or {}).get("second_half_bonus")
+    if not bonus:
+        return set()
+    jumps = [i for i, entry in enumerate(elements) if catalog[entry.split("+")[0]].is_jump]
+    return set(jumps[-bonus["jump_elements"]:])
 
 
 def total_element_score(scores: Iterable[float]) -> float:

@@ -44,10 +44,10 @@ from .minigame import (
     outcome_label,
 )
 from .models import ElementType, Outcome, Skater
-from .program_clock import program_clock
 from .programs import program_warnings
 from .recruitment import generate_skater
 from .scoresheet import SEGMENT_NAMES
+from .scoring import bonus_positions
 from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
 
 KINDS = {"jump": ElementType.JUMP, "spin": ElementType.SPIN, "step": ElementType.STEP, "choreo": ElementType.CHOREO}
@@ -241,12 +241,12 @@ class WebGame:
         s, p = self.skater, self.skater.programs[segment]
         rows = []
         spec = get_segment_rules(self.current_category, self.season, segment)
-        starts, bonus = program_clock(p.elements, self.catalog, self.rules, spec)
+        bonus = bonus_positions(p.elements, self.catalog, spec)
         for i, code in enumerate(p.elements):
             parts = parse_element(code, self.catalog)
             rows.append({"code": code, "training": [training(s, x) for x in parts],
                          "status": [status(s, x, self.catalog, self.rules) for x in parts],
-                         "start": starts[i], "bonus": i in bonus})
+                         "bonus": i in bonus})
         return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows, "category": self.current_category,
                 "available_segments": list(segments_for_category(self.current_category)),
                 "season": self.season,

@@ -14,9 +14,9 @@ from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program
                                      season_id, segments_for_category)
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
 from .models import ElementDef, ElementType, Program, Rules, Skater
-from .program_clock import program_clock
 from .programs import program_warnings
 from .scoresheet import SEGMENT_NAMES
+from .scoring import bonus_positions
 from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
 from .ui import (
     choose,
@@ -254,12 +254,11 @@ class CareerScreens:
     def show_program(self, program: Program) -> None:
         print(f"\n{SEGMENT_NAMES[program.segment].upper()}   familiarity {program.familiarity}   "
               f"choreography {program.choreo_quality}")
-        starts, bonus = program_clock(program.elements, self.catalog, self.rules,
-                                      get_segment_rules(self.career.category, self.season, program.segment))
+        bonus = bonus_positions(program.elements, self.catalog,
+                                get_segment_rules(self.career.category, self.season, program.segment))
         for i, code in enumerate(program.elements):
-            clock = "" if starts[i] is None else f"{int(starts[i] // 60)}:{int(starts[i] % 60):02d}  "
-            print(f"  {i + 1:>2}. {clock}{describe_planned(code, self.skater, self.catalog, self.rules)}"
-                  f"{'   x1.1 second half' if i in bonus else ''}")
+            print(f"  {i + 1:>2}. {describe_planned(code, self.skater, self.catalog, self.rules)}"
+                  f"{'   x1.1 bonus' if i in bonus else ''}")
         for problem in program_problems(program, self.catalog, self.rules, self.career.category, self.season):
             print(f"  ! Rule: {problem}")
         for warning in program_warnings(program, self.skater, self.catalog, self.rules):

@@ -275,7 +275,6 @@ skaterrpg/
   condition.py      condition of the week
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
-  program_clock.py  when each element starts, and which jumps get the second-half bonus
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
   competition.py    simulated AI opponents and the standings
   competition_categories.py  category eligibility, season rules, and post-performance validation
@@ -325,10 +324,10 @@ An executor is anything with an `attempt(task)` method.
   separate and does not automatically reduce base value or add a rotation-call symbol.
   Jumps never reached after a fall score nothing.
 - **Second-half bonus** (Junior and Senior): base value x 1.1, GOE unchanged, for the last
-  jump element started in the second half of the short program and the last three in the
-  free skate. A combination is one element. The program editor shows each element's start
-  time and which jumps get the bonus; the score sheet marks them with `x`. Late jumps in
-  the free skate also cost stamina, so moving a hard jump back is a trade-off.
+  jump element of the short program and the last three of the free skate, wherever they
+  come in the program. A combination is one element. The program editor shows which jumps
+  get the bonus and the score sheet marks them with `x`, so putting your most valuable
+  jumps last pays off.
 - **Components**: Composition (choreography quality and familiarity), Presentation
   (artistry and composure, lower after falls), Skating Skills (skating). Marks are 0.25
   to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), currently using the senior women's factors for all categories pending category-specific scoring verification.

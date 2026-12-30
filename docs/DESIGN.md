@@ -49,7 +49,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #9-#11: docs | 2026-12-28 | Design doc refresh, Energy wording, competition category and execution specs | Merged |
 | PR #12: competition systems | 2026-12-28 | Novice/Junior/Senior categories, q / < / << calls, pops, post-performance rule review, opponents skated through the same engine | Merged |
 | PR #13: docs | 2026-12-30 | Season planning, qualification, two sessions a week, eight attributes, rivals (design only); `CLAUDE.md` | Merged |
-| PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus, element start times, Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version | Merged |
+| PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version | Merged |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).

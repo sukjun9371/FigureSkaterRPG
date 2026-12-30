@@ -54,7 +54,8 @@ def validate_category_choice(category: str, age_on_july_1: int) -> str:
 
 
 # Second-half jump bonus, ISU Sports Rules 2026, Rule 353 1.h)iii): base value
-# (never GOE) x 1.1 for the last jump element(s) started in the second half.
+# (never GOE) x 1.1. Simplified by design: always the last jump element of the
+# short program and the last three of the free skate, whenever they start.
 # Novice has no entry: its own rule is not verified yet.
 BONUS_SHORT = {"factor": 1.1, "jump_elements": 1}
 BONUS_FREE = {"factor": 1.1, "jump_elements": 3}
@@ -313,14 +314,10 @@ ONE_POSITION_SPIN_FAMILIES = ("LSp", "CSp", "SSp")
 
 def programs_for_category(skater, catalog: dict, rules, category: str, season: str) -> dict:
     """Fresh short and free programs for a category and season from what she can
-    do now, with the late jumps placed to earn the second-half bonus."""
-    from .program_clock import arrange_for_bonus
+    do now."""
     from .programs import build_programs
 
-    programs = adapt_programs_for_category(build_programs(skater, catalog, rules), skater, catalog, category, season)
-    for segment, program in programs.items():
-        program.elements = arrange_for_bonus(program.elements, catalog, rules, get_segment_rules(category, season, segment))
-    return programs
+    return adapt_programs_for_category(build_programs(skater, catalog, rules), skater, catalog, category, season)
 
 
 def program_problems(program, catalog: dict, rules, category: str, season: str) -> list[str]:

@@ -68,8 +68,6 @@
   "combo_flow": {"clean": 5, "shaky": -15, "under-rotated": -30},
   "_plan_b_comment": "Plan B: after a shaky or under-rotated jump in a combination, choose to go for the next jump, double it (one rotation less) or skip it; a combination that ends short (skip or fall) can be made up by tagging the missing jump onto a later solo jump that lands clean, if the program stays legal. decide_seconds = time to choose (the timer keeps running); no answer = go for it / no tag-on. PROVISIONAL.",
   "plan_b": {"decide_seconds": 3.0},
-  "_program_timing_comment": "Seconds each kind of element takes; extra_jump is added per further jump in a combination. The rest of the program is shared equally between elements. Decides which jumps start in the second half (program_clock.py). PROVISIONAL.",
-  "program_timing": {"jump": 4, "extra_jump": 2, "spin": 12, "step": 30, "choreo": 20},
   "_program_rules_comment": "2026-27 baseline. Simplified senior women's layout. spin_groups: each spin must fill a different group (short: one of each; free: three different spins covering all three). max_combo_jumps: most jumps in one combination; max_three_jump_combos: how many may have three.",
   "program_rules": {
     "short": {

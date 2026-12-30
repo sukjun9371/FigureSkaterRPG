@@ -26,7 +26,6 @@ from . import scoring
 from .condition import condition_modifier
 from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, time_limit
 from .jump_execution import resolve_jump_execution
-from .program_clock import program_clock
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
 
 
@@ -174,7 +173,6 @@ class ComboPlan:
         self.used: list[ElementDef] = []
         self.used_tasks: list[ElementTask] = []
         self.tagged_on = False
-        self.start: float | None = None  # seconds into the program
         self.bonus = False  # counts for the second-half factor
         self.planned = [self._task(j, 0) for j in range(len(self.parts))]
 
@@ -497,9 +495,9 @@ def skate_program(
     """Skate every element of the program, step by step (a generator; see
     the requests above). Returns the scored SegmentResult.
 
-    segment_rules (competition_categories.get_segment_rules) gives the length
-    of the program and the second-half bonus; without it there is no bonus."""
-    starts, bonus = program_clock(program.elements, catalog, rules, segment_rules)
+    segment_rules (competition_categories.get_segment_rules) gives the
+    second-half bonus; without it there is no bonus."""
+    bonus = scoring.bonus_positions(program.elements, catalog, segment_rules)
     elements: list[ExecutedElement] = []
     n = len(program.elements)
     owed: list[ElementDef] = []  # jumps missed from combinations that ended short, one per combination
@@ -515,13 +513,13 @@ def skate_program(
                     offered = jump
                     break
         plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng)
-        plan.start, plan.bonus = starts[i], i in bonus
+        plan.bonus = i in bonus
         attempts = yield from element_steps(plan)
         done_parts = plan.used[: len(attempts)]
         consistency = min(t.consistency for t in plan.used_tasks[: len(attempts)])  # of the jumps actually done
         executed = score_element(i + 1, planned, done_parts, attempts, consistency, skater, catalog, rules, rng,
                                  segment_rules["second_half_bonus"]["factor"] if plan.bonus else 1.0)
-        executed.start, executed.bonus = plan.start, plan.bonus
+        executed.bonus = plan.bonus
         elements.append(executed)
         if plan.tagged_on and len(attempts) == len(plan.parts):
             owed.remove(offered)  # made up

@@ -269,6 +269,8 @@ The 2026–27 jump-element and combination/sequence limits above follow the ISU 
 
 ### 5.4 Second-half jump bonus — Junior and Senior
 
+**Game rule (owner, 2026-12-30):** no start times or midpoint. The last 1 (Short Program) or last 3 (Free Skate) jump elements always get the bonus. The timing points below describe the ISU rule and are not used in the game; see section 6.1 of [COMPETITION_EXECUTION_SPEC.md](COMPETITION_EXECUTION_SPEC.md).
+
 For the 2026–27 Junior and Senior singles baseline, apply the ISU second-half factor to jump elements as follows:
 
 - Multiply the **Base Value only** by **1.1**; do not multiply GOE.
@@ -307,7 +309,7 @@ The data model should be able to represent:
 - Maximum counts by element type.
 - Jump-element count, Axel requirement, and jump difficulty restrictions.
 - Combination and sequence limits, including the maximum number of groups, permitted combination/sequence mix, jumps per group, and Euler restrictions.
-- Second-half bonus factor, prescribed-time midpoint, eligible jump-element count, and whether the rule applies to the category/segment.
+- Second-half bonus factor, eligible jump-element count, and whether the rule applies to the category/segment.
 - Jump repetition rules.
 - Spin count, spin-type requirements, and level limits.
 - Step-sequence and choreographic-sequence limits.
@@ -354,7 +356,7 @@ The program validator must return structured rule violations or warnings rather 
 17. Detailed rule values are traceable to the official season source used to validate them.
 18. Junior and Senior Free Skate generation and validation enforce six jump-element slots and the 2026–27 limit of up to two combinations, or one combination without an Euler plus one sequence.
 19. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
-20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
+20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), multiplying Base Value only (no midpoint, see section 5.4).
 
 21. Competition entry is category-aware: Grand Prix is available to Junior and Senior through separate pathways, World Junior Championships is Junior-only, and World Championships is Senior-only.
 21a. At season start, the player selects a competition plan; direct registrations, championship targets, Junior qualifier entry, later Senior GP invitations, and automatic Grand Prix Final qualification are represented as distinct entry states.
