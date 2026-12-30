@@ -5,9 +5,12 @@
     ceiling    the most she can ever train an element to. Elements harder
                than her talent get a lower ceiling:
                    100 - (difficulty - talent) x ceiling_slope
+               The rare jumps (3A and quads) are out of reach for nearly
+               everyone, see in_reach
     training   her training % for the element (Skater.consistency)
     status     mastered (85+), learned (50+), learning (1-49), new (0), or
-               locked: the rung below on the ladder is not learned yet
+               locked: the rung below on the ladder is not learned yet, or a
+               rare jump that is out of her reach
 
 Ladders: jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level
 (Base, 1, 2, 3, 4). Anyone who can do a 3T can do a 2T, so a lower rung is
@@ -36,10 +39,24 @@ def talent(skater: Skater, element: ElementDef, rules: Rules) -> int:
     return value
 
 
+def in_reach(skater: Skater, element: ElementDef, rules: Rules) -> bool:
+    """False for a rare jump she can never learn. It takes exceptional jumping
+    potential, or a natural gift (a strength in that jump) with good potential."""
+    need = rules.capability["rare_jumps"].get(element.code)
+    if need is None:
+        return True
+    potential = skater.potential_of(element.stat)
+    gifted = element.family in skater.strengths and potential >= need["gifted"]
+    return gifted or (potential >= need["potential"] and element.family not in skater.weaknesses)
+
+
 def ceiling(skater: Skater, element: ElementDef, rules: Rules) -> int:
     cap = rules.capability
     gap = max(0, element.difficulty - talent(skater, element, rules))
-    return max(cap["min_ceiling"], min(100, 100 - gap * cap["ceiling_slope"]))
+    top = max(cap["min_ceiling"], min(100, 100 - gap * cap["ceiling_slope"]))
+    if not in_reach(skater, element, rules):
+        return min(top, training(skater, element))  # an older save keeps what she had
+    return top
 
 
 def ladder(element: ElementDef, catalog: dict[str, ElementDef]) -> list[ElementDef]:
@@ -64,13 +81,16 @@ def status(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], 
     if value > 0:
         return LEARNING
     below = prerequisite(element, catalog)
-    if below is not None and training(skater, below) < cap["learned"]:
+    if not in_reach(skater, element, rules) or (below is not None and training(skater, below) < cap["learned"]):
         return LOCKED
     return NEW
 
 
 def can_train(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> tuple[bool, str]:
     """(True, "") if she can train it this week, else (False, reason)."""
+    if training(skater, element) == 0 and not in_reach(skater, element, rules):
+        need = rules.capability["rare_jumps"][element.code]
+        return False, f"needs a rare talent: {element.stat} potential {need['potential']}+, or a gift for this jump and {need['gifted']}+"
     if status(skater, element, catalog, rules) == LOCKED:
         below = prerequisite(element, catalog)
         return False, f"locked: learn {below.code} first (needs {rules.capability['learned']}%)"

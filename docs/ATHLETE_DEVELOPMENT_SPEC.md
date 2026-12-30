@@ -440,7 +440,7 @@ Skaters should be busy: easy elements are mastered in weeks, and each rotation o
 | Axels | 1A 64, 2A 36, 3A 18 | between the neighbouring rotations (1A is 1.5 rotations, and so on) |
 | Spin / step levels Base, 1, 2, 3, 4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 weeks |
 
-The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
+Replaced for the 3A and quads by D39: only rare talents can learn them, and more slowly.
 
 Talent shifts these: a more talented skater is faster, a weakness slower and may hit a limit below 100.
 
@@ -566,3 +566,13 @@ rest and attribute sessions should vary too. Replaces D20 points 4 and 5 where t
 6. **Week events:** about one week in five has a small surprise (a cold, a good weekend, a visiting coach), from `data/week_events.json`. None is a lasting setback.
 7. **Pacing** still meets D9 (at 13: all singles and doubles, 2.3 of 5 triples, 3.1 of 4 spins at level 4). In the simulated childhood, 12% of the sessions go to other things and 15% of the rest to attributes. Thirty sessions on the three component attributes now give about +17 PCS at age 13 (was +7), +8 at 17 (was +6) and +5 at 19 (was +2).
 8. **Save format 8:** her past results count for reputation; everything else is kept.
+
+### D39. The 3A and quads are for rare talents (2026-12-30)
+
+Owner's request: only a few skaters, with high jumping ability or a natural gift for that jump, should be able to learn a 3A or more. This replaces the limits of about 55% (3A) and 40% (quads) an average skater had. All numbers PROVISIONAL, in `rules.json` (`rare_jumps`, `jump_gain_by_code`, `jump_gain_by_rotation`).
+
+1. **Who can learn it:** Jumping potential 90+ for the 3A and 94+ for quads (not with a weakness in that jump), or a strength in that jump with potential 72+ (3A) or 80+ (quads). Everyone else sees the jump as locked, with the reason.
+2. **How rare:** of average recruits about 4% can learn a 3A (was 57%) and 1-2% each quad. For a club with reputation 100 it is about 24% and 10-12%.
+3. **Learning is about half as fast:** base gain 7 for the 3A (was 13.5) and 5 for quads (was 9).
+4. **Rivals follow the same rule:** about 3% of the skaters at Worlds have a 3A (was 81%), so the best fields score lower.
+5. **Older careers:** a skater who already trained one of these jumps without the talent keeps what she has, but it no longer grows.

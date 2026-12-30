@@ -445,3 +445,7 @@ Owner's decision, replaces the age choice in D35. A new career (and a quick comp
 ### D37. Naming (2026-12-30)
 
 Owner's request for a little customization. The player can change the skater's name and the club's name when a career starts, and the name of every skater the club signs later. An empty field keeps the generated name. Names are at most 24 characters and cannot be changed afterwards, because the season's Grand Prix hosts are drawn from the skater's name.
+
+### D38. Starting ages center on 10 to 14 (2026-12-30)
+
+Owner's request. The three skaters of a new career are still 6 to 19 and never the same age, but about 80% of them are 10 to 14 (`first_age_weights` in `rules.json`, PROVISIONAL). The off-season search keeps its own ages, because a club's reputation opens older ones.

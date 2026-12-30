@@ -68,7 +68,24 @@ def test_talent_sets_the_ceiling():
     assert ceiling(jumper, CATALOG["3A"], RULES) > ceiling(weak, CATALOG["3A"], RULES)
     assert ceiling(jumper, CATALOG["2T"], RULES) == 100
     weak.weaknesses = ["A"]
-    assert ceiling(weak, CATALOG["3A"], RULES) == RULES.capability["min_ceiling"]
+    assert ceiling(weak, CATALOG["3Lz"], RULES) < 100 and ceiling(weak, CATALOG["3A"], RULES) == 0
+
+
+def test_only_rare_talents_can_learn_the_3a_and_quads():
+    def jumper(potential, strengths=(), weaknesses=(), **trained):
+        return blank_skater(potential={**load_skater().potential, "jumping": potential}, strengths=list(strengths),
+                            weaknesses=list(weaknesses), consistency={"2A": 100, "3T": 100, **trained})
+
+    def can(skater, code):
+        return can_train(skater, CATALOG[code], CATALOG, RULES)[0]
+
+    assert not can(jumper(80), "3A") and can(jumper(90), "3A") and can(jumper(74, ["A"]), "3A")
+    assert not can(jumper(65, ["A"]), "3A") and not can(jumper(90, (), ["A"]), "3A")
+    assert not can(jumper(90), "4T") and can(jumper(94), "4T") and can(jumper(82, ["T"]), "4T") and not can(jumper(82, ["A"]), "4T")
+    assert status(jumper(80), CATALOG["3A"], CATALOG, RULES) == LOCKED
+    assert "rare talent" in can_train(jumper(80), CATALOG["3A"], CATALOG, RULES)[1]
+    older = jumper(80, **{"3A": 60})  # trained before this rule: she keeps it, but it no longer grows
+    assert status(older, CATALOG["3A"], CATALOG, RULES) == LEARNED and ceiling(older, CATALOG["3A"], RULES) == 60 and not can(older, "3A")
 
 
 # ---------------------------------------------------------------- landing beyond capability
@@ -124,10 +141,10 @@ def test_more_talent_learns_faster():
 
 
 def test_training_never_passes_the_ceiling():
-    skater = blank_skater(consistency={"2A": 90})
+    skater = blank_skater(consistency={"2A": 90}, strengths=["A"], potential={**load_skater().potential, "jumping": 75})
     top = ceiling(skater, CATALOG["3A"], RULES)
     rng = random.Random(3)
-    for _ in range(80):
+    for _ in range(200):
         skater.energy = 100
         if not can_train(skater, CATALOG["3A"], CATALOG, RULES)[0]:
             break
@@ -168,7 +185,8 @@ def test_energy_does_not_change_training_gains_for_now():  # D7
 
 def test_more_rotations_learn_slower():
     def gain(code):
-        return element_gain(blank_skater(consistency={code: 20}), CATALOG[code], RULES, random.Random(5))
+        talented = {**load_skater().potential, "jumping": 95}
+        return element_gain(blank_skater(consistency={code: 20}, potential=talented), CATALOG[code], RULES, random.Random(5))
 
     assert gain("1Lo") > gain("2Lo") > gain("3Lo")
     assert gain("1Lo") > gain("1A") > gain("2Lo")  # Axels sit between rotations: 1A is 1.5

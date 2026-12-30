@@ -230,12 +230,16 @@ def generate_skater(
 def first_candidates(rng: random.Random, catalog: dict[str, ElementDef] | None = None, rules: Rules | None = None,
                      calendar: dict | None = None, names: dict[str, list[str]] | None = None) -> list[Skater]:
     """The skaters to choose from for a new career, as many as the club's
-    off-season search shows, each of a random age; no two are the same age."""
+    off-season search shows, each of a random age, mostly 10-14 (first_age_weights);
+    no two are the same age."""
     rules, r = rules or load_rules(), load_club_rules()["scouting"]
-    low, high = rules.recruitment["ages"]
-    ages = sorted(rng.sample(range(low, high + 1), r["candidates"]))
+    weights = {int(age): w for age, w in rules.recruitment["first_age_weights"].items()}
+    ages: list[int] = []
+    while len(ages) < r["candidates"]:
+        ages.append(rng.choices(list(weights), list(weights.values()))[0])
+        del weights[ages[-1]]
     found: list[Skater] = []
-    for one in ages:
+    for one in sorted(ages):
         skater = generate_skater(one, rng, catalog=catalog, rules=rules, calendar=calendar, names=names)
         while any(skater.name == x.name for x in found):
             skater = generate_skater(one, rng, catalog=catalog, rules=rules, calendar=calendar, names=names)

@@ -55,7 +55,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Merged with #18 |
 | PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34); seasons named by age and level; changing the free skate after the short; random Grand Prix hosts, earlier invitations | Merged |
 | PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | Merged |
-| PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | In review |
+| PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
+| PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -190,7 +191,9 @@ A fall is always -5.
   (since step 2); only stamina is trained directly so far.
 - **Limit (ceiling)** = `100 - (difficulty - talent) x 3` (minimum 10). Each element has
   a difficulty 0-100 in `elements.csv` (e.g. 3T 52, 3Lz 67, 3A 85, 4T 90).
-  Example: Mira (jumping 70) can reach only 55% on the 3A and about 40% on quads.
+- **Rare jumps (athlete D39):** the 3A and quads can only be learned with exceptional Jumping
+  potential (3A 90+, quads 94+), or with a strength in that jump and good potential (3A 72+,
+  quads 80+). For everyone else they are locked. About 1 in 25 recruits can ever learn a 3A.
 
 ### 3.6 Training weeks, energy and the season (career)
 
@@ -221,11 +224,11 @@ A fall is always -5.
   | Double jump | 36 | about 6 |
   | 2A | 27 | about 8 |
   | Triple jump | 18 | about 13 |
-  | 3A | 13.5 | about 17 |
-  | Quad jump | 9 | about 27 |
+  | 3A | 7 | about 33 |
+  | Quad jump | 5 | about 47 |
   | Spin / step: Base, L1, L2, L3, L4 | 105, 60, 46, 37, 37 | 1, 4, 5, 6, 6 |
 
-  The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
+  The 3A and quads assume a skater with the rare talent to learn them.
 
 - **Program editing:** replace, add, remove or move elements; build 2-3 jump
   combinations. Each change costs 5 familiarity (minimum 20). Anything can be put in,

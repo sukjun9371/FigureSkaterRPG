@@ -34,7 +34,7 @@ On Windows use `py -m skaterrpg` if `python` is not found.
 
 ## Career mode
 
-**Recruit a random skater.** A new career starts with three skaters of random ages (6-19).
+**Recruit a random skater.** A new career starts with three skaters of random ages (6-19, mostly 10-14).
 The game generates each one: a potential for each attribute (around 70 on average), strengths and
 weaknesses, composure, and the age she started skating (mostly around 6). Then it
 **plays out her childhood with the real training rules**, so what she can do fits her
