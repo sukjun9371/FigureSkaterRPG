@@ -145,7 +145,7 @@ def test_worlds_need_nationals():
 # ---------------------------------------------------------------- Junior Grand Prix
 
 
-@pytest.mark.parametrize("place, assigned", [(1, 2), (2, 2), (3, 1), (5, 1), (6, 0)])
+@pytest.mark.parametrize("place, assigned", [(1, 2), (4, 2), (5, 1), (8, 1), (9, 0)])
 def test_the_qualifier_gives_zero_one_or_two_events(place, assigned):
     c = career("junior", "jgp_qualifier")
     result(c, "jgp_qualifier", place)
@@ -183,19 +183,21 @@ def test_an_unanswered_invitation_expires():
     assert c.competition_this_week(CAL) is None
 
 
-def test_only_this_season_and_last_count_for_ranking():
+@pytest.mark.parametrize("season, event, place, total, invited", [
+    (3, "club_cup", 8, 180.0, True),  # the score alone is enough, at any event
+    (2, "nationals", 9, 180.0, True),
+    (3, "club_cup", 1, 179.99, False),
+    (1, "worlds", 1, 220.0, False),  # two seasons ago
+    (2, "worlds", 12, 150.0, True),  # the place alone is enough
+    (2, "worlds", 13, 150.0, False),
+    (2, "world_juniors", 1, 170.0, False),  # Senior Worlds only
+])
+def test_who_gets_grand_prix_invitations(season, event, place, total, invited):
     c = career(season=3)
-    old = {"season": 1, "week": 27, "event": "worlds", "place": 1, "of": 24, "total": 220.0}
-    c.history = [old]
-    assert sp.ranking_points(c, CAL, EVENTS) == 0
-    c.history = [{**old, "season": 2}]
-    assert sp.ranking_points(c, CAL, EVENTS) == EVENTS["worlds"].ranking_points
-
-
-def test_allocation_fills_the_series_by_ranking():
-    assert sp.allocate_invitations([9] * 4, 6) == [2, 2, 1, 1]
-    assert sp.allocate_invitations([9] * 8, 6) == [1, 1, 1, 1, 1, 1, 0, 0]
-    assert sp.allocate_invitations([9] * 2, 72) == [2, 2]
+    c.history = [{"season": season, "week": 10, "event": event, "place": place, "of": 24, "total": total}]
+    c.week = CAL["qualification"]["gp_invitations"]["week"]
+    sp.advance(c, CAL, EVENTS, random.Random(0))
+    assert list(c.plan.values()).count("invited") == (2 if invited else 0)
 
 
 def test_series_standings():

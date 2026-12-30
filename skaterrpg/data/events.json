@@ -1,19 +1,19 @@
 {
-  "_comment": "Event names are kept here so they are easy to swap. Real-sounding names are fine for private play; replace trademarked names before sharing the game publicly. categories: who may enter. entry: how (season_plan.py): open = register; jgp_qualifier = register, the result earns Junior Grand Prix events; regional = register, the result qualifies for Nationals; nationals = needs Regionals (or a podium at a recognized event); worlds = federation selection from Nationals; jgp / gp = Grand Prix series; jgp_final / gp_final = top of the series standings. recognized: a podium here replaces Regionals. ranking_points: what a win is worth toward Senior Grand Prix invitations. winning_total is a typical winner's combined score. PROVISIONAL: recognized, ranking_points, field sizes of the newer events.",
+  "_comment": "Event names are kept here so they are easy to swap. Real-sounding names are fine for private play; replace trademarked names before sharing the game publicly. categories: who may enter. entry: how (season_plan.py): open = register; jgp_qualifier = register, the result earns Junior Grand Prix events; regional = register, the result qualifies for Nationals; nationals = needs Regionals (or a podium at a recognized event); worlds = federation selection from Nationals; jgp / gp = Grand Prix series; jgp_final / gp_final = top of the series standings. recognized: a podium here replaces Regionals. winning_total is a typical winner's combined score. PROVISIONAL: recognized, field sizes of the newer events.",
   "events": [
-    {"id": "jgp_qualifier", "name": "Junior Grand Prix National Qualifier", "level": "National", "winning_total": 160, "field_size": 12, "categories": ["junior"], "entry": "jgp_qualifier", "ranking_points": 100},
-    {"id": "club_cup", "name": "Autumn Club Cup", "level": "Local", "winning_total": 60, "field_size": 8, "ranking_points": 100},
-    {"id": "jgp_1", "name": "Junior Grand Prix: Riga", "level": "International series", "winning_total": 180, "field_size": 12, "categories": ["junior"], "entry": "jgp", "recognized": true, "ranking_points": 250},
-    {"id": "autumn_classic", "name": "Autumn Classic", "level": "Regional open", "winning_total": 150, "field_size": 10, "recognized": true, "ranking_points": 300},
-    {"id": "regional", "name": "Regional Championships", "level": "Regional", "winning_total": 110, "field_size": 12, "entry": "regional", "ranking_points": 150},
-    {"id": "jgp_2", "name": "Junior Grand Prix: Gdansk", "level": "International series", "winning_total": 180, "field_size": 12, "categories": ["junior"], "entry": "jgp", "recognized": true, "ranking_points": 250},
-    {"id": "grand_prix", "name": "Grand Prix: Skate Canada", "level": "International series", "winning_total": 210, "field_size": 12, "categories": ["senior"], "entry": "gp", "recognized": true, "ranking_points": 500},
-    {"id": "grand_prix_2", "name": "Grand Prix: Sapporo", "level": "International series", "winning_total": 210, "field_size": 12, "categories": ["senior"], "entry": "gp", "recognized": true, "ranking_points": 500},
-    {"id": "jgp_final", "name": "Junior Grand Prix Final", "level": "International series", "winning_total": 195, "field_size": 6, "categories": ["junior"], "entry": "jgp_final", "ranking_points": 350},
-    {"id": "gp_final", "name": "Grand Prix Final", "level": "International series", "winning_total": 220, "field_size": 6, "categories": ["senior"], "entry": "gp_final", "ranking_points": 700},
-    {"id": "nationals", "name": "National Championships", "level": "National", "winning_total": 180, "field_size": 16, "entry": "nationals", "ranking_points": 400},
-    {"id": "winter_open", "name": "Winter Open", "level": "Local", "winning_total": 120, "field_size": 10, "ranking_points": 200},
-    {"id": "world_juniors", "name": "World Junior Championships", "level": "World", "winning_total": 200, "field_size": 24, "categories": ["junior"], "entry": "worlds", "ranking_points": 500},
-    {"id": "worlds", "name": "World Championships", "level": "World", "winning_total": 225, "field_size": 24, "categories": ["senior"], "entry": "worlds", "ranking_points": 900}
+    {"id": "jgp_qualifier", "name": "Junior Grand Prix National Qualifier", "level": "National", "winning_total": 160, "field_size": 12, "categories": ["junior"], "entry": "jgp_qualifier"},
+    {"id": "club_cup", "name": "Autumn Club Cup", "level": "Local", "winning_total": 60, "field_size": 8},
+    {"id": "jgp_1", "name": "Junior Grand Prix: Riga", "level": "International series", "winning_total": 180, "field_size": 12, "categories": ["junior"], "entry": "jgp", "recognized": true},
+    {"id": "autumn_classic", "name": "Autumn Classic", "level": "Regional open", "winning_total": 150, "field_size": 10, "recognized": true},
+    {"id": "regional", "name": "Regional Championships", "level": "Regional", "winning_total": 110, "field_size": 12, "entry": "regional"},
+    {"id": "jgp_2", "name": "Junior Grand Prix: Gdansk", "level": "International series", "winning_total": 180, "field_size": 12, "categories": ["junior"], "entry": "jgp", "recognized": true},
+    {"id": "grand_prix", "name": "Grand Prix: Skate Canada", "level": "International series", "winning_total": 210, "field_size": 12, "categories": ["senior"], "entry": "gp", "recognized": true},
+    {"id": "grand_prix_2", "name": "Grand Prix: Sapporo", "level": "International series", "winning_total": 210, "field_size": 12, "categories": ["senior"], "entry": "gp", "recognized": true},
+    {"id": "jgp_final", "name": "Junior Grand Prix Final", "level": "International series", "winning_total": 195, "field_size": 6, "categories": ["junior"], "entry": "jgp_final"},
+    {"id": "gp_final", "name": "Grand Prix Final", "level": "International series", "winning_total": 220, "field_size": 6, "categories": ["senior"], "entry": "gp_final"},
+    {"id": "nationals", "name": "National Championships", "level": "National", "winning_total": 180, "field_size": 16, "entry": "nationals"},
+    {"id": "winter_open", "name": "Winter Open", "level": "Local", "winning_total": 120, "field_size": 10},
+    {"id": "world_juniors", "name": "World Junior Championships", "level": "World", "winning_total": 200, "field_size": 24, "categories": ["junior"], "entry": "worlds"},
+    {"id": "worlds", "name": "World Championships", "level": "World", "winning_total": 225, "field_size": 24, "categories": ["senior"], "entry": "worlds"}
   ]
 }

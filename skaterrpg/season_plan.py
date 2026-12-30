@@ -68,7 +68,8 @@ def how_to_enter(event: Event, calendar: dict) -> str:
         "nationals": f"Goal. Needs a top {q['nationals_from_regionals']} at Regionals, or a podium at a recognized event",
         "worlds": f"Goal. The federation sends the top {q['selection_quota'].get(event.id, 0)} from Nationals",
         "jgp": "Earned at the Junior Grand Prix National Qualifier",
-        "gp": "By invitation, from her results this season and last",
+        "gp": f"By invitation in week {q['gp_invitations']['week']}: a total of {q['gp_invitations']['min_total']}+ this season or last, "
+              f"or top {q['gp_invitations']['worlds_place']} at last season's Worlds",
         "jgp_final": f"Top {q['final_size']} of the Junior Grand Prix standings",
         "gp_final": f"Top {q['final_size']} of the Grand Prix standings",
     }[event.entry]
@@ -201,7 +202,7 @@ def advance(career: Career, calendar: dict, events: dict[str, Event], rng: rando
             career.plan[event.id] = "missed"
             news.append(f"She did not qualify for the {event.name}.")
     if career.category == "senior" and career.week == calendar["qualification"]["gp_invitations"]["week"]:
-        news += _send_invitations(career, calendar, events, rng)
+        news += _send_invitations(career, calendar, events)
     for series, final in (("jgp", "jgp_final"), ("gp", "gp_final")):
         news += _final_places(career, series, final, calendar, events, rng)
     return news
@@ -210,39 +211,29 @@ def advance(career: Career, calendar: dict, events: dict[str, Event], rng: rando
 # ---------------------------------------------------------------- Senior Grand Prix invitations
 
 
-def ranking_points(career: Career, calendar: dict, events: dict[str, Event]) -> int:
-    """Her points toward invitations: the best few results of this season and last."""
+def invitation_reason(career: Career, calendar: dict) -> str | None:
+    """Why she is invited to the Grand Prix, or None. One of the two is enough:
+    a high enough total this season or last, or a good place at last season's Worlds."""
     g = calendar["qualification"]["gp_invitations"]
-    points = [events[h["event"]].ranking_points * g["place_factor"] ** (h["place"] - 1)
-              for h in career.history if h["season"] >= career.season - 1 and h["event"] in events]
-    return round(sum(sorted(points, reverse=True)[: g["results"]]))
+    recent = [h for h in career.history if h["season"] >= career.season - 1]
+    best = max((h["total"] for h in recent), default=0)
+    if best >= g["min_total"]:
+        return f"she has scored {best:.2f}"
+    place = next((h["place"] for h in recent if h["event"] == "worlds" and h["season"] == career.season - 1), None)
+    if place is not None and place <= g["worlds_place"]:
+        return f"she placed {place} at last season's Worlds"
+    return None
 
 
-def allocate_invitations(ranked: list[int], slots: int) -> list[int]:
-    """Events offered to each skater, best ranked first: one each while there
-    is room in the series, then a second one, never more than two."""
-    first = min(len(ranked), slots)
-    second = min(first, slots - first)
-    return [(i < first) + (i < second) for i in range(len(ranked))]
-
-
-def _send_invitations(career: Career, calendar: dict, events: dict[str, Event], rng: random.Random) -> list[str]:
-    q = calendar["qualification"]
-    g = q["gp_invitations"]
-    mine = ranking_points(career, calendar, events)
-    if mine < g["min_points"]:
-        return [f"No Grand Prix invitation: she has {mine} ranking points and needs {g['min_points']}."]
-    others = [rng.gauss(g["candidate_mean"], g["candidate_spread"]) for _ in range(g["candidates"])]
-    ranked = sorted([p for p in others if p >= g["min_points"]] + [mine], reverse=True)
-    rank = ranked.index(mine)
-    count = allocate_invitations(ranked, q["series_events"] * q["series_slots"])[rank]
+def _send_invitations(career: Career, calendar: dict, events: dict[str, Event]) -> list[str]:
+    g = calendar["qualification"]["gp_invitations"]
+    reason = invitation_reason(career, calendar)
+    if reason is None:
+        return [f"No Grand Prix invitation: she needs a total of {g['min_total']} or a top {g['worlds_place']} at Worlds."]
     offered = [e for w, e in _with_entry(career, calendar, events, "gp") if w > career.week]
-    offered = offered if count >= len(offered) else sorted(rng.sample(offered, count), key=lambda e: _week_of(e.id, calendar))
     for e in offered:
         career.plan[e.id] = "invited"
-    if not offered:
-        return [f"No Grand Prix invitation: the events filled up before her place in the ranking ({rank + 1})."]
-    return [f"Grand Prix invitation{'s' if len(offered) > 1 else ''}: {', '.join(e.name for e in offered)}. Answer in the season plan."]
+    return [f"Grand Prix invitations, because {reason}: {', '.join(e.name for e in offered)}. Answer in the season plan."]
 
 
 # ---------------------------------------------------------------- Grand Prix standings and Finals

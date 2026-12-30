@@ -57,12 +57,12 @@ change the plan until the week before each event.
 | Autumn Club Cup, Autumn Classic, Winter Open | everyone | register |
 | Regional Championships | everyone | register; the top 6 go to Nationals |
 | National Championships | everyone | from Regionals, or a podium this season at the Autumn Classic or a Grand Prix event |
-| Junior Grand Prix (2 events) | Junior | from the national qualifier: top 2 earn two events, top 5 one |
-| Grand Prix (2 events) | Senior | by invitation in week 14, from her best results this season and last |
+| Junior Grand Prix (2 events) | Junior | from the national qualifier: top 4 earn two events, 5th to 8th one |
+| Grand Prix (2 events) | Senior | by invitation in week 14: a total of 180+ this season or last, or top 12 at last season's Worlds |
 | Junior and Senior Grand Prix Final | Junior / Senior | top 6 of the series standings |
 | World Juniors / World Championships | Junior / Senior | the top 2 at Nationals are selected |
 
-The weeks and all these numbers are in `data/calendar.json` and are provisional.
+The weeks and all these numbers are in `data/calendar.json`. The Grand Prix rules are decided, the rest is provisional.
 
 **Each week she does one thing:**
 

@@ -19,12 +19,12 @@
     {"week": 26, "event": "world_juniors"},
     {"week": 27, "event": "worlds"}
   ],
-  "_qualification_comment": "PROVISIONAL numbers for the open questions in COMPETITION_CATEGORIES_SPEC.md section 8. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. selection_quota: Nationals places sent to Worlds. gp_invitations: sent at the start of 'week' to skaters with at least min_points (their best 'results' results of this and last season; each place below 1st keeps 'place_factor' of the points), in ranking order, one event each until all slots of the whole series are full, then a second. The other candidates are drawn at random. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
+  "_qualification_comment": "See COMPETITION_CATEGORIES_SPEC.md section 4.9. Decided by the owner (2026-12-30): jgp_assignments, gp_invitations min_total and worlds_place. The rest is PROVISIONAL. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. selection_quota: Nationals places sent to Worlds. gp_invitations: sent at the start of 'week' to a Senior who has scored at least min_total in one competition this season or last, or placed worlds_place or better at last season's World Championships. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
   "qualification": {
-    "jgp_assignments": [[2, 2], [5, 1]],
+    "jgp_assignments": [[4, 2], [8, 1]],
     "nationals_from_regionals": 6,
     "selection_quota": {"world_juniors": 2, "worlds": 2},
-    "gp_invitations": {"week": 14, "min_points": 300, "results": 3, "place_factor": 0.88, "candidates": 60, "candidate_mean": 650, "candidate_spread": 300},
+    "gp_invitations": {"week": 14, "min_total": 180, "worlds_place": 12},
     "series_points": [15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1],
     "series_events": 6,
     "series_slots": 12,

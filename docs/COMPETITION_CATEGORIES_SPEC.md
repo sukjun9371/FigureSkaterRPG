@@ -184,20 +184,21 @@ Do not use raw TES/PCS totals as a substitute for series placement points or nat
 
 ### 4.9 As built (2026-12-30)
 
-Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `data/calendar.json`. Everything in the "Value" column is a **placeholder for an open question in section 8**, not a decision.
+Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `data/calendar.json`. Rows marked **decided** are the owner's decisions (2026-12-30) and replace older text in sections 4.4, 4.5, and 8. Everything else in the "Value" column is a **placeholder for an open question in section 8**.
 
 | Rule | Value |
 |---|---|
-| Junior Grand Prix qualifier | field of 12; 1st–2nd: two events; 3rd–5th: one; lower: none |
+| Junior Grand Prix qualifier (**decided**) | 1st–4th: two events; 5th–8th: one; lower: none (field of 12 is a placeholder) |
 | Regionals to Nationals | top 6 |
 | Recognized events (podium replaces Regionals) | Autumn Classic, both Junior Grand Prix events, both Grand Prix events; same season and category only |
-| Grand Prix invitations | week 14; at least 300 ranking points from her best 3 results this season and last; other candidates drawn at random; 72 series slots filled one event each, then a second |
+| Senior Grand Prix invitations (**decided**) | a total score of 180 or more, **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
 | Series points | 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1; ties go to the better best place |
 | Unfinished second assignment | adds no points; it is not scored as a last place |
 | Finals | top 6 |
 | World and World Junior selection | top 2 at Nationals; no discretionary replacements |
 | Registration and invitation deadline | the week before the event |
 
+- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events, sent in week 14.
 - The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
 - Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
 - Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
@@ -381,7 +382,7 @@ The program validator must return structured rule violations or warnings rather 
 21. Competition entry is category-aware: Grand Prix is available to Junior and Senior through separate pathways, World Junior Championships is Junior-only, and World Championships is Senior-only.
 21a. At season start, the player selects a competition plan; direct registrations, championship targets, Junior qualifier entry, later Senior GP invitations, and automatic Grand Prix Final qualification are represented as distinct entry states.
 21b. New invitations and explicitly permitted late-entry opportunities may be accepted after season start; acceptance updates the plan and revalidates eligibility, limits, and schedule conflicts without bypassing qualification or invitation rules.
-22. Senior Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
+22. Senior Grand Prix invitations go to skaters with a configurable minimum total score or a configurable place at the previous Senior Worlds (section 4.9).
 22a. Junior Grand Prix assignment entitlement is determined by a national qualifying competition held before the series and awards zero, one, or two assignments based on the result.
 23. A Senior skater receives no more than two Grand Prix assignments per season.
 24. Grand Prix event placement awards separate series points; cumulative series standings determine qualification for a six-skater Grand Prix Final.
@@ -404,8 +405,8 @@ Do not silently treat these as settled:
 - Complete Senior/Junior/Novice spin requirements and technical-level constraints.
 - Exact scoring treatment for invalid elements and rule violations.
 - Novice second-half bonus applicability and any separate novice bonus-point system.
-- Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, and field size.
-- Senior Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
+- Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).
+- Senior Grand Prix invitation timing (who is invited is decided, section 4.9).
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.
 - Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
 - Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.
