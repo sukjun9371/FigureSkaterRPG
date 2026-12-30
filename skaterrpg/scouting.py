@@ -16,7 +16,7 @@ from .club import Club, can_pay, money
 from .competition_categories import recommended_category
 from .condition import roll_condition
 from .data_loader import load_club_rules, load_events, skater_from_dict
-from .models import ElementDef, Rules, Skater
+from .models import ElementDef, Rules, Skater, clean_name
 from .records import career_record, season_label
 from .recruitment import generate_skater
 
@@ -95,13 +95,15 @@ def alumna(career: Career) -> dict:
             "history": career.history}
 
 
-def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
-    """Sign a candidate: the current skater retires and the new career starts now."""
+def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.Random, name: str = "") -> list[str]:
+    """Sign a candidate: the current skater retires and the new career starts now.
+    name: what the player calls her; empty keeps her own."""
     club = career.club
     if search_state(career, calendar) or club.scouted != career.season:
         raise ValueError("There is nobody to sign now.")
     pick = _offers(club)[index]
     new, old = skater_from_dict(pick["skater"]), career.skater
+    new.name = clean_name(name, new.name)
     if not can_pay(club, pick["fee"]):
         raise ValueError(f"The club can't pay the signing fee of {money(pick['fee'])}.")
     club.book(career.season, career.week, f"Signing fee: {new.name}", -pick["fee"])

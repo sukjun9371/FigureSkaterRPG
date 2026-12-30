@@ -227,16 +227,13 @@ def generate_skater(
     return skater
 
 
-def first_candidates(age: int | None, rng: random.Random, catalog: dict[str, ElementDef] | None = None, rules: Rules | None = None,
+def first_candidates(rng: random.Random, catalog: dict[str, ElementDef] | None = None, rules: Rules | None = None,
                      calendar: dict | None = None, names: dict[str, list[str]] | None = None) -> list[Skater]:
     """The skaters to choose from for a new career, as many as the club's
-    off-season search shows. All of one age, or of different ages without one."""
+    off-season search shows, each of a random age; no two are the same age."""
     rules, r = rules or load_rules(), load_club_rules()["scouting"]
     low, high = rules.recruitment["ages"]
-    if age is None:
-        ages = sorted(rng.sample(range(low, high + 1), r["candidates"]))
-    else:
-        ages = [max(low, min(high, int(age)))] * r["candidates"]
+    ages = sorted(rng.sample(range(low, high + 1), r["candidates"]))
     found: list[Skater] = []
     for one in ages:
         skater = generate_skater(one, rng, catalog=catalog, rules=rules, calendar=calendar, names=names)

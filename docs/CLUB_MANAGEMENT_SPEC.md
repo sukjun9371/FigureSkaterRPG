@@ -437,3 +437,11 @@ Owner's decision. No screen shows a season year such as 2026-27. A season is nam
 ### D35. Three candidates in a new career too (2026-12-30)
 
 After the owner asked why recruiting did not show three options: a new career (and a quick competition) now shows three skaters at once, like the club's off-season search. They are all of the age the player picked, or of three different ages. They cost nothing, and the player may look for three others as often as wanted. The off-season search stays at three per season, with a signing fee.
+
+### D36. No age choice at the start (2026-12-30)
+
+Owner's decision, replaces the age choice in D35. A new career (and a quick competition) opens straight on three skaters. Each has a random age from 6 to 19, no two the same, and random attributes from the normal recruit formula. Looking for three others stays free.
+
+### D37. Naming (2026-12-30)
+
+Owner's request for a little customization. The player can change the skater's name and the club's name when a career starts, and the name of every skater the club signs later. An empty field keeps the generated name. Names are at most 24 characters and cannot be changed afterwards, because the season's Grand Prix hosts are drawn from the skater's name.

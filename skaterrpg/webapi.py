@@ -48,7 +48,7 @@ from .minigame import (
     ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, outcome_for_errors,
     outcome_label,
 )
-from .models import ATTRIBUTES, ElementType, Outcome, Skater
+from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Skater
 from .programs import program_warnings
 from .recruitment import first_candidates, generate_skater
 from .records import career_record
@@ -102,9 +102,6 @@ class WebGame:
 
     # ------------------------------------------------------------ recruiting
 
-    def ages(self) -> list[int]:
-        return list(self.rules.recruitment["ages"])
-
     def roll_recruit(self, age: int | None = None) -> dict:
         low, high = self.rules.recruitment["ages"]
         age = self.rng.randint(low, high) if age is None else max(low, min(high, int(age)))
@@ -112,9 +109,9 @@ class WebGame:
                                        calendar=self.calendar, names=self.names)
         return self._recruit_view()
 
-    def roll_recruits(self, age: int | None = None) -> list[dict]:
+    def roll_recruits(self) -> list[dict]:
         """The skaters to choose from before a career or a quick competition."""
-        self.recruits = first_candidates(age, self.rng, self.catalog, self.rules, self.calendar, self.names)
+        self.recruits = first_candidates(self.rng, self.catalog, self.rules, self.calendar, self.names)
         return [self.skater_view(s) for s in self.recruits]
 
     def show_recruit(self, index: int) -> dict:
@@ -144,8 +141,11 @@ class WebGame:
                 carry_over(old, program)
         return fresh
 
-    def take_recruit(self, mode: str = "career", category: str | None = None) -> dict:
-        """mode 'career': start a career with her; 'quick': one competition."""
+    def take_recruit(self, mode: str = "career", category: str | None = None, name: str = "", club: str = "") -> dict:
+        """mode 'career': start a career with her; 'quick': one competition.
+        name, club: what the player calls them; empty keeps what they are called."""
+        self.recruit.name = clean_name(name, self.recruit.name)
+        self.recruit.club = clean_name(club, self.recruit.club)
         if mode == "career":
             self.career = new_career(self.recruit, self.rules, self.rng, category)
             self.career.skater.programs = self._programs_for(self.career.skater, self.career.category, season_id(self.career.season_start_year))
@@ -341,9 +341,9 @@ class WebGame:
         return {**r, "name": self.skater.name, "age": self.skater.age, "club": c.club.name, "retired": c.retired,
                 "years": len(r["seasons"])}
 
-    def sign(self, index: int) -> dict:
+    def sign(self, index: int, name: str = "") -> dict:
         """She joins, and the current skater retires."""
-        return self.week(scouting.sign(self.career, index, self.calendar, self.rules, self.rng))
+        return self.week(scouting.sign(self.career, index, self.calendar, self.rules, self.rng, name))
 
     def plan_set(self, event_id: str, wanted: bool) -> dict:
         """Enter (or aim for) an event, or take it out of the plan."""

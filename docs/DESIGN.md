@@ -54,7 +54,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, skater reputation, variable sessions and week events (D21), career record with achievements | Merged |
 | PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Merged with #18 |
 | PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34); seasons named by age and level; changing the free skate after the short; random Grand Prix hosts, earlier invitations | Merged |
-| PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | In review |
+| PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | Merged |
+| PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -239,8 +240,8 @@ A fall is always -5.
 *Since 2026-12-28 the game has no preset skaters (decisions D10-D12 in the athlete
 development spec). The former presets Mira, Ines and Rin are kept only as test fixtures.*
 
-**Recruit a random skater.** Choose her age (6-19, or leave it to chance) and the game
-generates her: a potential for each attribute (around 70 on average), strengths and
+**Recruit a random skater.** A new career starts with three skaters of random ages (6-19).
+The game generates each one: a potential for each attribute (around 70 on average), strengths and
 weaknesses, composure, and the age she started skating (mostly around 6). Then it
 **plays out her childhood with the real training rules**, so what she can do fits her
 age and talent: at 9 she typically has her singles and is starting doubles and spins;
