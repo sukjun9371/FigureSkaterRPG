@@ -1,0 +1,353 @@
+# Club Management — Design Specification
+
+*Status: High-level design agreed; not implemented.*
+*Last updated: 2026-12-30.*
+*Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
+
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented.
+
+## 1. Goals and principles
+
+The game should develop into a figure-skating club-management RPG while keeping the skater's career and on-ice performance central.
+
+Core loop:
+
+**Develop the skater → compete → earn money and club prestige → invest in the club and programs → improve future development opportunities.**
+
+Principles:
+1. Club-level resources and reputation belong to the club, not the individual skater.
+2. The economy is challenging but fair: a reasonably successful club can sustain its career, but cannot afford every opportunity and upgrade immediately.
+3. Investments create meaningful trade-offs, not passive accounting chores.
+4. Extend existing athlete-development, competition, and scoring systems rather than replacing them.
+5. Keep numerical values configurable and provisional until playtesting.
+6. Continue with one player-controlled skater. Do not implement a roster system as part of this initial design.
+
+## 2. Club identity and reputation
+
+### 2.1 Purpose and separation from skater reputation
+
+Club reputation represents the club's prestige and credibility in the skating community, based on the competitive results and development of its skater.
+
+It is distinct from skater reputation:
+- Skater reputation already exists on the skater, is earned from individual competition results, and currently fades by 8% each season.
+- Club reputation is a new club-owned value and is not implemented.
+- Club reputation is intended to influence recruitment quality and opportunities, not directly add points to the skater's PCS.
+
+Use a 0–100 scale.
+
+### 2.2 Seasonal reputation evaluation
+
+Club reputation gains are calculated at the end of each season from the skater's overall season performance, not awarded immediately after each competition.
+
+Use a hybrid evaluation:
+- The skater's best result is the largest contributor.
+- Other competition results also contribute, with less weight.
+- Competition tier matters: stronger and more prestigious competitions contribute more.
+- Consistency across the season has value.
+- Meaningful career milestones and category advancement may contribute a smaller development bonus.
+- Participation alone should not be a meaningful source of reputation.
+
+The precise formula, result weights, milestone values, and treatment of a season with no results remain open. Avoid allowing repeated low-level participation to become an easy reputation-farming strategy.
+
+The initial decay assumption is **5% per season**. The formula and exact ordering/rounding of seasonal gains and decay must be explicit when implemented.
+
+### 2.3 Recruitment effects
+
+Higher club reputation should improve both:
+1. **Candidate quality:** shift the pool toward skaters with stronger potential and/or current capabilities.
+2. **Candidate availability:** unlock more prestigious prospects, including older or more developed skaters who may not be available to a low-reputation club.
+
+The existing recruitment configuration already includes a potential bonus: mean potential starts at 70 and can receive up to +15 at reputation 100. This is an existing generation hook, not a fully implemented club reputation system or a locked final formula. Treat it as a baseline to review; the future system must also model candidate availability and profiles.
+
+## 3. Recruitment
+
+Recruitment gameplay is future work, but its intended shape is agreed.
+
+### 3.1 Candidate window
+- Provide **three candidates** in a recruitment window.
+- Provide **one free recruitment window per season**.
+- Additional paid searches may be considered later; they are not part of the initial scope.
+- The player chooses whether to sign a candidate. Signing incurs a one-time recruitment fee.
+- No recurring maintenance or retention fee is charged.
+
+### 3.2 Candidate generation
+
+Generate candidate age, current ability, potential, and accumulated development through the athlete-generation model. Do not use three fixed templates or assign a profile solely from a label.
+
+The age/development trade-off should emerge from the model:
+- Younger candidates generally have lower current capabilities, more development runway, and often higher remaining potential.
+- Older candidates generally have more accumulated development and can contribute sooner, but tend to have somewhat lower remaining potential or capability ceilings and less time to develop.
+- These are tendencies, not deterministic rules. An older candidate can be less developed; a younger candidate can have modest potential.
+
+The three candidates should be meaningfully distinct. Club reputation should affect both their quality distribution and which kinds of prospects are available.
+
+### 3.3 Recruitment costs
+
+A signing fee is paid once when a candidate is recruited. The fee scale and whether candidate characteristics affect it remain open. Do not assume recurring costs. Roster limits and managing several careers are deferred (section 7).
+
+## 4. Club finances
+
+### 4.1 Economy philosophy
+
+The economy should be **challenging but fair**:
+- A reasonably successful club should be able to sustain its career.
+- The player should not be able to fund every competition and development option immediately.
+- A poor season can create a setback, but should not make recovery impossible.
+- Higher-tier competitions carry greater financial risk and greater potential reward.
+
+### 4.2 Starting funds
+
+A new club starts with **moderate funds**, enough to enter its first season's planned competitions, cover basic entry expenses, and make at least one meaningful development investment. It should not be enough to purchase every available upgrade, program, and costume immediately.
+
+No exact starting balance or currency unit has been selected. Use a configurable currency and tune it through playtesting.
+
+### 4.3 Income: competition prize money
+
+Prize money is:
+- Fixed by competition tier and final placement.
+- Paid only for a **top-six finish**; there is no participation payment.
+- Separate from entry fees, which are paid individually for each competition.
+
+Intended financial relationship:
+- A third-place Regional result should roughly cover that competition's entry fee.
+- A National podium should generally cover the entry fee and leave some profit.
+- An international podium should produce a meaningful financial gain.
+- The same placement at a higher-tier event pays more.
+
+Exact prize amounts and placement bands remain open. Do not vary rewards by field size, field strength, or actual score in the initial system.
+
+### 4.4 Expenses
+
+Initial expense categories:
+- Individual competition entry fees.
+- Training-area upgrades.
+- Choreography commissioning or replacement.
+- Costumes.
+- One-time recruitment signing fees when recruitment is introduced.
+
+Competition fees are paid separately for every entered event; there are no bundled seasonal fees.
+
+Relative fee direction:
+- Club Cup: free or negligible.
+- Regional: low.
+- Nationals: low to moderate.
+- Grand Prix: moderate.
+- Challenger and other international events: higher.
+- Worlds / World Junior: moderate rather than prohibitively expensive.
+
+These are relative targets, not final amounts. International events should feel like investments, but fees should not discourage the main career path.
+
+### 4.5 No recurring operating expenses initially
+
+Do not charge recurring coaching, rink, staffing, or general operating costs in the initial economy. Money is spent on explicit player-selected actions. Recurring operating costs can be reconsidered if playtesting shows they add useful decisions rather than routine punishment.
+
+## 5. Club training investment
+
+### 5.1 Structure
+
+Training investment belongs to the club and benefits its current skater. It should be designed so future club skaters can benefit too, but multiple-skater gameplay is not part of the initial implementation.
+
+Provide six independently upgradeable training areas:
+
+| Training area | Relevant development |
+|---|---|
+| Jump Training | Jump-related element training and associated attribute gains |
+| Spin Training | Spin-related element training and associated attribute gains |
+| Skating Development | Skating Skills and Footwork training gains |
+| Artistic Development | Musicality and Artistry training gains |
+| Physical Conditioning | Stamina training gains |
+| Mental Coaching | Mentality training gains |
+
+This grouping is an investment layer over the existing training catalogue. The detailed mapping of every primary and secondary gain to an upgrade must be explicit in implementation.
+
+### 5.2 Levels and effectiveness
+
+Each area has five levels, independently progressed:
+
+| Level | Name | Training gain multiplier |
+|---|---|---:|
+| 1 | Basic | 1.00× |
+| 2 | Developing | 1.05× |
+| 3 | Established | 1.10× |
+| 4 | Advanced | 1.15× |
+| 5 | Elite | 1.20× |
+
+These multipliers are provisional balancing assumptions, not playtested values.
+
+The multiplier applies to relevant training gains, including primary and secondary attribute gains associated with the affected session. It does not directly grant attribute points outside training.
+
+### 5.3 Purchase and effect rules
+
+- Each level is purchased separately.
+- Each training area progresses independently; there are no cross-discipline prerequisites.
+- Upgrade costs differ by discipline and increase progressively at higher levels.
+- An upgrade takes effect immediately after purchase.
+- Upgrades are permanent, non-refundable club assets.
+- No recurring maintenance fee is charged.
+- All current and future club skaters benefit from the relevant club upgrade.
+
+### 5.4 Boundaries
+
+Training upgrades improve the effectiveness of existing training sessions. They do not:
+- Directly award attributes or element proficiency without a training session.
+- Increase an individual skater's natural potential or attribute caps.
+- Guarantee a breakthrough or change existing training-outcome probabilities.
+- Directly improve competition scores.
+
+Existing training randomness, energy costs, session count, and individual development limits remain in place. Any gain beyond an attribute or element ceiling is discarded; upgrades cannot bypass caps.
+
+## 6. Seasonal program management
+
+### 6.1 Scope and separation
+
+Each skater has two independently managed programs: Short Program (SP) and Free Skate (FS).
+
+Each program has its own choreography, quality, familiarity, development history, and costume. A change to one program does not reset or modify the other.
+
+For the initial version, keep this system focused on choreography, familiarity, and costumes. Detailed music selection and the broader artistry model are deferred for later discussion.
+
+### 6.2 Choreography commissioning
+
+The player selects one of three commissioning tiers for a new program:
+
+| Tier | Relative cost | Expected quality |
+|---|---|---|
+| Basic | Low | Moderate |
+| Professional | Medium | High |
+| Elite | High | Very high |
+
+The selected tier sets the expected quality range. Final quality is generated with some randomness; an exceptional result may exceed the tier's expected range. Exact ranges and probabilities remain open.
+
+Choreography quality primarily contributes to the program's Composition potential. Detailed PCS formulas and future program-fit or artistry factors are outside this initial specification.
+
+### 6.3 Reuse versus new choreography
+
+Retaining an existing program:
+- Preserves familiarity and accumulated choreography quality.
+- Costs less than commissioning a new program.
+- Provides a more predictable start to the season.
+- Can continue to improve, but with diminishing returns and a practical quality ceiling.
+
+Commissioning new choreography:
+- Costs more.
+- Starts with low familiarity.
+- Offers greater potential for long-term PCS improvement.
+- Is not automatically better; generated quality and subsequent preparation matter.
+
+The precise familiarity reset value, quality-growth curve, practical ceiling, and costs remain open.
+
+### 6.4 Familiarity and practice
+
+- Program practice uses one of the existing two weekly training-session slots.
+- A run-through session is allocated to either SP or FS, not both at once.
+- Familiarity gains diminish as familiarity approaches 100.
+- Competing with a program also improves its familiarity, regardless of placement; strong performances may provide a somewhat larger bonus.
+- Retaining choreography between seasons preserves familiarity.
+- Commissioning new choreography resets that program to a low familiarity value.
+- Integrate program practice and competition familiarity gains with the existing training and competition flow rather than creating a separate weekly schedule.
+
+The exact competition bonus and familiarity-growth curve remain open.
+
+### 6.5 Mid-season changes
+
+- New choreography can be commissioned in preseason or during the season.
+- Mid-season commissioning is allowed but costs more than preseason commissioning.
+- A new mid-season program starts with low familiarity.
+- A costume can be changed during the season without resetting choreography familiarity.
+- Costumes are selected separately for SP and FS, but an existing costume may be reused across programs.
+- Costume quality tiers may support customization and presentation, but costumes should not directly purchase a large scoring advantage.
+
+Costume prices and quality tiers remain provisional. Music selection and the relationship between program work and Musicality are deferred.
+
+### 6.6 PCS boundary with current implementation
+
+Agreed future direction:
+- Choreography quality primarily influences Composition.
+- Familiarity primarily supports execution consistency and Presentation.
+
+The current scoring implementation instead includes familiarity directly in Composition. This is a known design-to-code difference to resolve when the program system is implemented. Do not claim the future direction is already implemented or finalize new PCS weights in this documentation-only phase.
+
+## 7. Future TODO: multiple skaters
+
+The initial game remains one player-controlled skater. Do not implement multiple-skater roster gameplay in the first club-management work.
+
+When revisited, the architecture should allow:
+- Independent skater careers, attributes, programs, and competition histories.
+- Shared club finances, reputation, and training upgrades.
+- Individual training schedules and competition eligibility.
+- Recruitment and roster management.
+
+Club-owned reputation, finances, and training upgrades should not be unnecessarily tied to one skater. This is an architectural consideration, not a requirement to build roster support now.
+
+## 8. Recommended implementation sequence
+
+This is a recommendation, not a separately approved priority decision:
+
+1. **Club foundation and economy:** introduce club-owned state and configurable starting funds, competition fees, and placement-based prizes.
+2. **Training investments:** add six upgrade tracks and apply their multipliers to existing training gains.
+3. **Program management:** add seasonal retention/commissioning, familiarity progression, and costume management; reconcile PCS behavior deliberately.
+4. **Club reputation and recruitment:** add end-of-season reputation calculation, then use it for three-candidate recruitment and one-time signing.
+5. **Playtesting and tuning:** simulate several seasons and review solvency, investment choices, recruitment quality, and program progression.
+
+Split implementation into small playable PRs. Keep values in data files and mark new numbers PROVISIONAL.
+
+## 9. Open questions
+
+The high-level direction is agreed, but these details are not finalized:
+- Currency name and exact starting balance.
+- Exact competition entry fees and prize amounts by tier and placement.
+- Exact seasonal club-reputation formula, weights, rounding, and gain/decay ordering.
+- Whether career milestones or category advancement contribute to club reputation, and by how much.
+- Final recruitment-potential formula, candidate availability thresholds, candidate age distributions, and signing-fee scale.
+- Exact training-upgrade costs by discipline and level, and confirmation of multiplier values through playtesting.
+- Exact mapping of primary and secondary training gains to each upgrade.
+- Choreography quality ranges, commissioning costs, quality ceiling, diminishing-return curve, and familiarity gains.
+- Costume price/quality tiers and any limited scoring relevance.
+- How program preparation should influence Musicality and the broader artistry model; intentionally deferred.
+- Final PCS treatment of familiarity and program quality, to be reconciled with current scoring code.
+
+Do not treat an open question as a finalized rule.
+
+## 10. Decisions log
+
+### D22. Club-management foundation and finances (2026-12-30)
+
+1. Shift the design toward a club-management RPG while keeping the skater career central.
+2. Economy target: challenging but fair. Start with moderate funds; no recurring operating expenses initially.
+3. Competition prize money is fixed by competition tier and placement, and only the top six receive prize money. No participation payment.
+4. Competition entry fees are paid individually for each competition. Higher-tier events cost more; podiums should have increasing financial upside by tier.
+5. Recruitment will eventually have a one-time signing fee, not recurring maintenance.
+6. Money creates trade-offs among competition entry, training investment, choreography, costumes, and future recruitment. Exact amounts are deferred until playtesting.
+
+### D23. Club reputation and recruitment direction (2026-12-30)
+
+1. Club reputation is a separate club-owned 0–100 value, distinct from skater reputation.
+2. Club reputation uses a hybrid model: achievements add reputation and 5% decays each season.
+3. Reputation gains are calculated at season end from overall skater performance. The best result has the greatest weight; other results contribute too. Competition tier matters, and consistency is rewarded. Participation alone should not be a meaningful source.
+4. Higher club reputation improves both recruit quality and access to more prestigious candidate profiles.
+5. Recruitment eventually presents three modeled candidates per window, with one free window per season. Age, current ability, potential, and accumulated development are generated by the athlete model rather than fixed templates. Younger candidates generally have more development runway; older candidates generally have more current development but somewhat less remaining potential/time.
+6. A recruit is signed with a one-time fee. Additional paid candidate searches are a possible future feature, not part of the initial scope.
+
+### D24. Club training investments (2026-12-30)
+
+1. Club training investment has six independent areas: Jump Training, Spin Training, Skating Development, Artistic Development, Physical Conditioning, and Mental Coaching.
+2. Each area has five levels. Provisional training multipliers are 1.00×, 1.05×, 1.10×, 1.15×, and 1.20×.
+3. Each level is purchased separately. Costs differ by discipline and increase progressively by level.
+4. There are no cross-discipline prerequisites. Upgrades take effect immediately, are permanent, non-refundable, and have no maintenance fee.
+5. Upgrades belong to the club and benefit every club skater.
+6. The multiplier applies to relevant primary and secondary training gains. Existing training randomness remains; upgrades do not alter potential or caps, and excess gain beyond a cap is discarded.
+
+### D25. Seasonal programs and costumes (2026-12-30)
+
+1. SP and FS are managed independently, each with its own choreography, quality, familiarity, development history, and costume.
+2. New choreography has Basic, Professional, and Elite commissioning tiers. The player chooses the tier; generated quality varies around its expected range and may occasionally exceed it.
+3. Reusing choreography preserves familiarity and accumulated quality, costs less, and has diminishing quality returns with a practical ceiling. New choreography costs more, starts with low familiarity, and has greater potential for PCS improvement.
+4. Program practice uses one of the existing two weekly training sessions and focuses on either SP or FS. Familiarity gains diminish near 100. Competition participation improves familiarity regardless of placement, with a possible modest bonus for strong performances.
+5. Retaining a program carries familiarity over between seasons. New choreography resets familiarity to a low value.
+6. New choreography can be commissioned preseason or mid-season; mid-season commissioning costs more. Costume changes can occur mid-season without resetting familiarity.
+7. Costumes are separate for SP and FS but can be reused. Costume quality is primarily presentation/customization and must not create a large direct scoring advantage.
+8. Detailed music selection and broader artistry design are deferred. Choreography quality should primarily influence Composition; familiarity should primarily support execution consistency and Presentation. Current scoring code does not yet match this direction.
+
+### D26. Multiple-skater support deferred (2026-12-30)
+
+Keep the initial game centered on one player-controlled skater. Multiple-skater roster gameplay is a future TODO. Club-owned systems should be designed with future roster expansion in mind, but roster management is not part of the initial implementation.
