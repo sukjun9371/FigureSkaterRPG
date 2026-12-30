@@ -94,8 +94,9 @@ Club Cup, Regionals and Nationals are free to enter, so she can always compete. 
 - **Training upgrades** (Club): six areas, five levels, up to 20% more from each session. Permanent.
 - **Choreography** (Programs): new choreography per program, or a yearly refresh of the one she has.
 - **Costumes** (Programs): mostly for the look.
-- **The next skater** (Club, off-season): three candidates a season. Signing one ends your
-  skater's career; the club keeps its money, upgrades and reputation.
+- **The next skater** (Club, off-season): three candidates a season. You can retire
+  your skater in any off-season, or sign one of them directly, which also ends her career. The
+  club keeps its money, upgrades, reputation and her record.
 
 **Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
 to each component mark. **Career record** shows her medals, best scores, achievements and

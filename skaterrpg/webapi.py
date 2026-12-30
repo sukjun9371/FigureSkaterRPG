@@ -183,7 +183,7 @@ class WebGame:
         nxt = c.next_competition(self.calendar)
         t = self.rules.training
         return {
-            "season": c.season, "season_label": season_id(c.season_start_year), "week": c.week, "weeks": self.calendar["season_weeks"],
+            "retired": c.retired, "season": c.season, "season_label": season_id(c.season_start_year), "week": c.week, "weeks": self.calendar["season_weeks"],
             "category": c.category, "category_locked": c.category_locked, "plan_ready": c.plan_ready,
             "invitations": [self.events[e].name for e, state in c.plan.items() if state == "invited"],
             "category_options": category_view(c.skater.age, c.season_start_year)["eligible"],
@@ -309,6 +309,17 @@ class WebGame:
             rows.append({**self.skater_view(skater), "category": recommended_category(skater.age), "fee": money(x["fee"]),
                          "affordable": c.club.funds >= x["fee"]})
         return rows
+
+    def retire(self) -> dict:
+        """Ends her career; the week screen then only leads to her farewell and the candidates."""
+        scouting.retire(self.career, self.calendar)
+        return self.farewell()
+
+    def farewell(self) -> dict:
+        """Her whole career in one view, also shown before she decides."""
+        c, r = self.career, self.record()
+        return {**r, "name": self.skater.name, "age": self.skater.age, "club": c.club.name, "retired": c.retired,
+                "years": len(r["seasons"])}
 
     def sign(self, index: int) -> dict:
         """She joins, and the current skater retires."""

@@ -74,6 +74,12 @@ class CareerScreens:
 
     def run(self) -> None:
         while True:
+            if self.career.retired:
+                try:
+                    self.recruit_menu()
+                except ValueError as problem:  # too expensive: choose again
+                    print(f"  ! {problem}")
+                continue
             if not self.career.category_locked:
                 self.new_season_category()
             if not self.career.plan_ready:
@@ -329,7 +335,7 @@ class CareerScreens:
         c = self.career
         while True:
             print(f"\n{c.club.name.upper()}   funds {money(c.club.funds)}   club reputation {c.club.reputation} of 100")
-            pick = choose("Club", ["Income and expenses", "Training upgrades", "Look for a new skater", "Former skaters", "Back"])
+            pick = choose("Club", ["Income and expenses", "Training upgrades", "Look for a new skater", "Former skaters", f"Retire {self.skater.name}", "Back"])
             try:
                 if pick == 0:
                     self.show_club()
@@ -340,6 +346,9 @@ class CareerScreens:
                         return
                 elif pick == 3:
                     self.show_alumni()
+                elif pick == 4:
+                    if self.retire_menu():
+                        return
                 else:
                     return
             except ValueError as problem:
@@ -357,6 +366,19 @@ class CareerScreens:
                 return
             print("  " + buy_upgrade(c.club, rows[pick]["id"], c.season, c.week))
 
+    def retire_menu(self) -> bool:
+        """True when she has retired."""
+        c = self.career
+        closed = scouting.search_state(c, self.calendar)
+        if closed:
+            raise ValueError(f"She can't retire now: {closed.lower()}.")
+        if choose(f"{self.skater.name}'s career will end for good, and the club signs its next skater. Sure?", ["Yes, retire her", "No"]) == 1:
+            return False
+        print(f"\n*** {scouting.retire(c, self.calendar)} Thank you for everything! ***")
+        save_career(c)
+        self.show_record()
+        return True
+
     def recruit_menu(self) -> bool:
         """True when a new skater was signed."""
         c = self.career
@@ -365,10 +387,10 @@ class CareerScreens:
             s = skater_from_dict(x["skater"])
             print(f"\n  {i}. {s.name}, {s.age}   signing fee {money(x['fee'])}\n     {s.blurb}")
             print("     " + "  ".join(f"{k.replace('_', ' ')} {s.stat(k)}/{s.potential_of(k)}" for k in s.stats))
-        pick = choose("Sign", [x["skater"]["name"] for x in found] + ["Nobody"])
+        pick = choose("Sign", [x["skater"]["name"] for x in found] + ([] if c.retired else ["Nobody"]))
         if pick == len(found):
             return False
-        if choose(f"{self.skater.name} will retire for good. Sure?", ["Yes, sign her", "No"]) == 1:
+        if not c.retired and choose(f"{self.skater.name} will retire for good. Sure?", ["Yes, sign her", "No"]) == 1:
             return False
         for line in scouting.sign(c, pick, self.calendar, self.rules, self.rng):
             print(f"\n*** {line} ***")

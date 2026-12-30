@@ -1,10 +1,10 @@
 # Club Management — Design Specification
 
-*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D32. Amounts and formulas are provisional. Where D27 to D32 differ from older text, they take precedence.*
+*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D33. Amounts and formulas are provisional. Where D27 to D33 differ from older text, they take precedence.*
 *Last updated: 2026-12-30.*
 *Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
 
-This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D32) says what is.
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D33) says what is.
 
 ## 1. Goals and principles
 
@@ -294,7 +294,7 @@ Split implementation into small playable PRs. Keep values in data files and mark
 ## 9. Open questions
 
 The high-level direction is agreed, but these details are not finalized:
-These have a provisional answer in the code (D28 to D32) and need the owner's confirmation or playtesting:
+These have a provisional answer in the code (D28 to D33) and need the owner's confirmation or playtesting:
 - Currency name, starting funds, entry fees and prizes.
 - Exact seasonal club-reputation formula, weights, rounding, and gain/decay ordering.
 - Whether career milestones or category advancement contribute to club reputation, and by how much.
@@ -418,5 +418,14 @@ PROVISIONAL numbers in `data/club.json` ("scouting"); rules in `skaterrpg/scouti
 2. **Who:** the normal recruit model with different ages, from 8 up to 13 for an unknown club, 15 from reputation 20, 17 from 40 and 19 from 60. Reputation raises the average potential by up to 15. Over age 12, potential is a little lower per year.
 3. **Signing fee:** more for potential and age. In 45 simulated candidates per level: average potential 69 and fee $670 at reputation 0, 75 and $1,070 at 30, 82 and $1,630 at 90.
 4. **Retiring:** signing somebody ends the current career for good, after a confirmation. Her record stays with the club under former skaters. The new skater starts with her own category, plan and rivals.
-5. **Not decided by the owner:** whether a skater can also retire without a successor, and whether age forces her to stop. Today she can only be replaced.
+5. **Affordable:** the cheapest candidate never asks for more than the club has, so a poor club can always go on.
 6. **Measured** over twelve simulated careers of 6 seasons that entered every event, half of them buying upgrades and choreography. Club reputation after five seasons: weak player 19 to 31, middling 43 to 47, strong 53 to 63. Players who bought things ended with less money: weak $490 to $1,090, middling $500 to $1,950, strong $8,200 to $10,800. A strong player still has money left over, so prizes at the top or prices of the last levels may need another look.
+
+### D33. Retiring (2026-12-30)
+
+Owner's decision, built in `skaterrpg/scouting.py`.
+
+1. **The player decides.** She can retire her skater in any off-season, after a confirmation. Not in the off-season she was signed in, because the three candidates come once a season.
+2. **Farewell:** a screen with her medals, best scores, achievements and seasons. The record stays with the club.
+3. **Next skater:** the club then has to sign one of the three candidates before the game goes on. Signing a candidate directly (D32) still works too.
+4. **Age never forces her to stop**, and does not lower her skills yet (step 6 of the athlete spec).

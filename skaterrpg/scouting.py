@@ -12,7 +12,7 @@ import random
 from dataclasses import asdict
 
 from .career import Career
-from .club import can_pay, money
+from .club import Club, can_pay, money
 from .competition_categories import recommended_category
 from .condition import roll_condition
 from .data_loader import load_club_rules, load_events, skater_from_dict
@@ -69,7 +69,23 @@ def candidates(career: Career, catalog: dict[str, ElementDef], rules: Rules, cal
             skater.club = club.name
             club.candidates.append({"skater": asdict(skater), "fee": signing_fee(skater)})
         club.scouted = career.season
-    return club.candidates
+    return _offers(club)
+
+
+def _offers(club: Club) -> list[dict]:
+    """The candidates at what they cost now: the cheapest one never asks for
+    more than the club has, so a poor club can always go on."""
+    cheapest = min(club.candidates, key=lambda x: x["fee"], default=None)
+    return [{**x, "fee": max(0, min(x["fee"], club.funds)) if x is cheapest else x["fee"]} for x in club.candidates]
+
+
+def retire(career: Career, calendar: dict) -> str:
+    """She stops for good. The club then has to sign its next skater."""
+    closed = search_state(career, calendar)
+    if closed:
+        raise ValueError(f"She can't retire now: {closed.lower()}.")
+    career.retired = True
+    return f"{career.skater.name} has retired."
 
 
 def alumna(career: Career) -> dict:
@@ -84,7 +100,7 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
     club = career.club
     if search_state(career, calendar) or club.scouted != career.season:
         raise ValueError("There is nobody to sign now.")
-    pick = club.candidates[index]
+    pick = _offers(club)[index]
     new, old = skater_from_dict(pick["skater"]), career.skater
     if not can_pay(club, pick["fee"]):
         raise ValueError(f"The club can't pay the signing fee of {money(pick['fee'])}.")
@@ -92,11 +108,12 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
     club.alumni.append(alumna(career))
     club.candidates = []
     career.skater, career.history = new, []
+    already, career.retired = career.retired, False
     career.plan, career.earned, career.sessions, career.plan_ready = {}, {}, [], False
     career.rivals, career.retired_rivals = [], []  # they were hers
     career.category, career.category_locked = recommended_category(new.age), False
     roll_condition(new, rules, rng)
-    return [f"{old.name} has retired. {new.name} joins {club.name}."]
+    return [("" if already else f"{old.name} has retired. ") + f"{new.name} joins {club.name}."]
 
 
 def alumni_view(career: Career) -> list[dict]:

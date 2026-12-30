@@ -225,10 +225,10 @@ def test_signing_ends_her_career_and_the_club_stays(tmp_path):
 
 def test_a_fee_the_club_cannot_pay_changes_nothing():
     career = signed_club(funds=0)
-    look(career)
+    fees = [x["fee"] for x in look(career)]
     old = career.skater.name
     with pytest.raises(ValueError):
-        scouting.sign(career, 0, CALENDAR, RULES, random.Random(0))
+        scouting.sign(career, fees.index(max(fees)), CALENDAR, RULES, random.Random(0))
     assert career.skater.name == old and not career.club.alumni
 
 
@@ -249,3 +249,75 @@ def test_the_web_calls_answer_with_a_message_and_the_new_screen():
     assert len(json.loads(json.dumps(game.candidates()))) == 3
     game.sign(0)
     assert game.club()["alumni"] and game.club()["scouting_closed"]
+
+
+# ---------------------------------------------------------------- retiring
+
+
+def test_retiring_waits_for_the_next_skater_and_survives_a_save(tmp_path):
+    career = signed_club(20)
+    career.record("nationals", 1, 16, 200.0)
+    scouting.retire(career, CALENDAR)
+    path = tmp_path / "career.json"
+    save_career(career, path)
+    career = load_career(path)
+    assert career.retired and career.history
+    look(career)
+    news = scouting.sign(career, 0, CALENDAR, RULES, random.Random(0))
+    assert not career.retired and len(career.club.alumni) == 1 and "retired" not in news[0]
+    with pytest.raises(ValueError):  # the new skater stays at least this season
+        scouting.retire(career, CALENDAR)
+
+
+def test_nobody_retires_during_the_season():
+    career = signed_club()
+    career.week = CALENDAR["season_weeks"]
+    with pytest.raises(ValueError):
+        scouting.retire(career, CALENDAR)
+    assert not career.retired
+
+
+@pytest.mark.parametrize("funds", [0, 100, 10_000])
+def test_a_retired_skater_never_leaves_the_club_stuck(funds):
+    career = signed_club(funds=funds)
+    scouting.retire(career, CALENDAR)
+    fees = [x["fee"] for x in look(career)]
+    assert min(fees) <= funds and max(fees) > 100
+    scouting.sign(career, fees.index(min(fees)), CALENDAR, RULES, random.Random(0))
+    assert career.club.funds == funds - min(fees) >= 0
+
+
+def test_the_farewell_shows_her_career():
+    game = WebGame(3)
+    game.roll_recruit(16)
+    game.take_recruit("career", "junior")
+    game.career.record("nationals", 1, 16, 180.0)
+    assert not game.farewell()["retired"] and game.farewell()["medals"][0] == 1
+    game.retire()
+    assert game.load(game.save())["retired"]
+    game.candidates()
+    assert not game.sign(0)["retired"]
+
+
+def test_the_terminal_asks_again_after_a_candidate_it_cannot_pay(monkeypatch):
+    from skaterrpg import career_menu
+
+    class Done(Exception):
+        pass
+
+    career = signed_club(funds=100)
+    scouting.retire(career, CALENDAR)
+    fees = [x["fee"] for x in look(career)]
+    answers = iter([str(fees.index(max(fees)) + 1), str(fees.index(min(fees)) + 1)])
+
+    def answer(*_):
+        try:
+            return next(answers)
+        except StopIteration:
+            raise Done from None
+
+    monkeypatch.setattr("builtins.input", answer)
+    monkeypatch.setattr(career_menu, "save_career", lambda c: None)
+    with pytest.raises(Done):
+        career_menu.CareerScreens(career, random.Random(1)).run()
+    assert not career.retired and career.club.funds == 0

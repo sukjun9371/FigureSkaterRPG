@@ -233,6 +233,7 @@ function categorySelectionScreen(w) {
 }
 
 function weekScreen(w) {
+  if (w.retired) return farewellScreen();
   if (!w.category_locked) return categorySelectionScreen(w);
   if (!w.plan_ready) return calendarScreen();
   const s = w.skater;
@@ -419,6 +420,7 @@ function clubScreen(c = api("club")) {
       <div class="stat"><span>Reputation</span><span class="meter"><span class="cur" style="width:${c.reputation}%"></span></span><span class="mono small">${c.reputation}</span></div>
       <p class="small muted">Club reputation grows with a whole season's results and brings better recruits. Entry fees of the season plan still to pay: ${esc(c.planned_fees)}.</p></div>
     <button class="btn" id="scout" ${c.scouting_closed ? "disabled" : ""}>Look for a new skater<small>${esc(c.scouting_closed || "Three candidates each season. Signing one ends your skater's career")}</small></button>
+    <button class="btn" id="retire" ${c.scouting_closed ? "disabled" : ""}>Retire ${esc(c.skater)}<small>${esc(c.scouting_closed || "Ends her career. The club then signs its next skater")}</small></button>
     <h3>Training upgrades</h3>
     <p class="small muted">Permanent, and they stay for every skater of the club.</p>
     <div class="list">${c.upgrades.map(u => `<div class="item money"><span><b>${esc(u.label)}</b> <span class="tag">${esc(u.level_name)}${u.bonus ? ` +${u.bonus}%` : ""}</span><br><span class="why">${esc(u.about)}${u.cost ? `<br>Next: ${esc(u.next_name)}, +${u.next_bonus}% training gain` : ""}</span></span>
@@ -430,27 +432,46 @@ function clubScreen(c = api("club")) {
       ${s.rows.map(r => `<div class="ledger small"><span>${esc(r.text)}<br><span class="muted">Week ${r.week}</span></span><span class="mono ${r.gain ? "gain" : ""}">${esc(r.amount)}</span></div>`).join("")}</details>`).join("")
     : `<div class="card"><p>No income or expenses yet.</p></div>`}`);
   on("back", backToWeek);
-  on("scout", scoutScreen);
+  on("scout", () => scoutScreen());
+  on("retire", () => farewellScreen());
   onAll("[data-area]", el => { const v = api("buy_upgrade", el.dataset.area); writeSave(); clubScreen(v); });
   onAll("[data-alumna]", el => { const a = c.alumni[Number(el.dataset.alumna)]; recordScreen(a.record, a.name, clubScreen); });
 }
 
-function scoutScreen() {
+// Her career on one screen: first to decide, then to say goodbye.
+function farewellScreen(r = api("farewell")) {
+  render(`
+    ${r.retired ? "" : `<div class="topbar"><button class="link" id="back">‹ Club</button><h3>Retire</h3></div>`}
+    <h2>${r.retired ? `Thank you, ${esc(r.name)}` : `Retire ${esc(r.name)}?`}</h2>
+    <p>${r.retired ? `She retires at ${r.age} after ${r.years === 1 ? "one season" : `${r.years} seasons`} of competition for ${esc(r.club)}. Her record stays with the club.`
+      : `Her career ends for good and she can't come back. Her record stays with the club, and you choose the next skater from three candidates.`}</p>
+    ${r.retired ? `<button class="btn primary" id="next">Choose the next skater</button>`
+      : `<button class="btn primary" id="yes">Yes, retire her</button><button class="btn" id="no">No, keep skating</button>`}
+    ${recordBody(r)}`);
+  on("back", () => clubScreen());
+  on("no", () => clubScreen());
+  on("yes", () => { const done = api("retire"); writeSave(); farewellScreen(done); window.scrollTo(0, 0); });
+  on("next", () => scoutScreen(true));
+}
+
+function scoutScreen(retired = false) {
   const rows = api("candidates");
   writeSave();  // the same three stay on offer all season
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Club</button><h3>New skater</h3></div>
-    <p class="small muted">The club has one skater at a time. If you sign one of them, your current skater retires. Money, upgrades and club reputation stay.</p>
+    <div class="topbar"><button class="link" id="back">‹ ${retired ? "Farewell" : "Club"}</button><h3>New skater</h3></div>
+    <p class="small muted">${retired ? "Choose who joins the club now." : "The club has one skater at a time. If you sign one of them, your current skater retires."} Money, upgrades and club reputation stay.</p>
     ${rows.map((s, i) => `${skaterCard(s, false)}
       <button class="btn primary" data-sign="${i}" ${s.affordable ? "" : "disabled"}>Sign ${esc(s.name)}<small>Signing fee ${esc(s.fee)}${s.affordable ? "" : " · the club can't pay this"}</small></button>`).join("")}`);
-  on("back", () => clubScreen());
+  on("back", () => retired ? farewellScreen() : clubScreen());
   onAll("[data-sign]", el => {
     const s = rows[Number(el.dataset.sign)], now = api("skater_view", null);
+    const sign = () => { const w = api("sign", Number(el.dataset.sign)); writeSave(); weekScreen(w); };
+    if (retired) return sign();
     render(`<h2>Sign ${esc(s.name)}?</h2>
       <p>${esc(now.name)} will retire for good. Her record stays in the club. The signing fee is ${esc(s.fee)}.</p>
       <button class="btn primary" id="yes">Yes, sign ${esc(s.name)}</button><button class="btn" id="no">No, keep ${esc(now.name)}</button>`);
-    on("yes", () => { const w = api("sign", Number(el.dataset.sign)); writeSave(); weekScreen(w); });
-    on("no", scoutScreen);
+    on("yes", sign);
+    on("no", () => scoutScreen());
   });
 }
 
@@ -497,11 +518,11 @@ function prepareScreen(segment, back, v = api("preparation", segment), pick = nu
 
 // ------------------------------------------------------------------ career record
 
-function recordScreen(r = api("record"), name = "Career record", back = null) {
+// Medals, best scores, achievements and every season's results.
+function recordBody(r) {
   const [gold, silver, bronze] = r.medals;
   const medal = n => n <= 3 ? `<span class="medal m${n}">${n}</span>` : `<span class="medal">${n}</span>`;
-  render(`
-    <div class="topbar"><button class="link" id="back">‹ ${back ? "Club" : "Week"}</button><h3>${esc(name)}</h3></div>
+  return `
     ${r.competitions ? `
     <div class="card">
       <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
@@ -514,7 +535,13 @@ function recordScreen(r = api("record"), name = "Career record", back = null) {
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
         <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
         <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`
-    : `<div class="card"><p>No competitions yet. Her results, medals and achievements will be kept here, season by season.</p></div>`}`);
+    : `<div class="card"><p>No competitions yet. Her results, medals and achievements will be kept here, season by season.</p></div>`}`;
+}
+
+function recordScreen(r = api("record"), name = "Career record", back = null) {
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ ${back ? "Club" : "Week"}</button><h3>${esc(name)}</h3></div>
+    ${recordBody(r)}`);
   on("back", () => back ? back() : backToWeek());
 }
 

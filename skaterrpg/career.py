@@ -71,6 +71,7 @@ class Career:
     rivals: list[Rival] = field(default_factory=list)  # active opponents she has met
     retired_rivals: list[Rival] = field(default_factory=list)
     club: Club = None  # money and what else outlasts a skater; a new one if not given
+    retired: bool = False  # she has stopped; the club has to sign its next skater now
     plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
 
     def __post_init__(self) -> None:
@@ -185,6 +186,7 @@ class Career:
             "earned": self.earned,
             "plan_ready": self.plan_ready,
             "sessions": self.sessions,
+            "retired": self.retired,
             "rivals": [rival_to_dict(r) for r in self.rivals],
             "retired_rivals": [rival_to_dict(r) for r in self.retired_rivals],
             "club": asdict(self.club),
@@ -198,7 +200,7 @@ class Career:
                    history=data["history"], category=data["category"],
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
                    plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"],
-                   sessions=data["sessions"], club=Club(**data["club"]),
+                   sessions=data["sessions"], retired=data.get("retired", False), club=Club(**data["club"]),
                    rivals=[Rival(**r) for r in data["rivals"]],
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
 
