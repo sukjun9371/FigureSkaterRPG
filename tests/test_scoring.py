@@ -63,10 +63,19 @@ def test_program_components_from_stats_and_falls():
     skater = Skater("Test", 20, "Club", {"skating_skills": 70, "artistry": 60, "musicality": 60}, composure=50)
     program = Program("short", [], choreo_quality=60, familiarity=70)
     clean = scoring.program_components(skater, program, falls=0, rules=load_rules())
-    assert clean == {"Composition": 6.5, "Presentation": 5.75, "Skating Skills": 7.0}
+    assert clean == {"Composition": 6.25, "Presentation": 6.0, "Skating Skills": 7.0}
     one_fall = scoring.program_components(skater, program, falls=1, rules=load_rules())
     assert one_fall["Presentation"] < clean["Presentation"]
     assert one_fall["Composition"] == clean["Composition"]
+
+
+def test_reputation_raises_every_component():
+    rules = load_rules()
+    program = Program("free", [], choreo_quality=50, familiarity=50)
+    unknown = Skater("Test", 20, "Club", {"skating_skills": 60, "artistry": 60, "musicality": 60})
+    star = Skater("Test", 20, "Club", dict(unknown.stats), reputation=100)
+    a, b = (scoring.program_components(s, program, 0, rules) for s in (unknown, star))
+    assert all(b[k] - a[k] == pytest.approx(rules.reputation["component_bonus"]) for k in a)
 
 
 def test_segment_score():

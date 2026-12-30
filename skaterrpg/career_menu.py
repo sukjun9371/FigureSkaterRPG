@@ -17,10 +17,11 @@ from .data_loader import load_calendar, load_catalog, load_events, load_names, l
 from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
 from .models import ElementDef, Program, Rules, Skater
 from .programs import program_warnings
+from .records import career_record
 from .rivals import rivals_view
 from .scoresheet import SEGMENT_NAMES
 from .scoring import bonus_positions
-from .training import competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
+from .training import can_train_attribute, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
 from .ui import (
     choose,
     choose_category,
@@ -116,12 +117,13 @@ class CareerScreens:
         options = [
             "Train an element",
             "Train an attribute (skating skills, musicality, performance, mental, fitness)",
-            f"Program run-through (familiarity +{t['run_through_familiarity']})",
-            f"Rest (energy +{t['energy']['rest']})",
+            f"Program run-through (familiarity about +{t['run_through_familiarity']})",
+            f"Rest (energy about +{t['energy']['rest']})",
             "Edit programs",
             "View capabilities",
             "Season plan and results",
             "Rivals",
+            "Career record",
             "Save and quit",
         ]
         done, total = len(self.career.sessions), t["sessions_per_week"]
@@ -133,9 +135,9 @@ class CareerScreens:
             return self.attribute_menu()
         if pick == 2:
             segment = self.pick_segment("Which program?")
-            return self.session_done(run_through(self.skater, self.skater.programs[segment], self.rules))
+            return self.session_done(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))
         if pick == 3:
-            return self.session_done(rest(self.skater, self.rules))
+            return self.session_done(rest(self.skater, self.rules, self.rng))
         if pick == 4:
             self.edit_programs()
         elif pick == 5:
@@ -145,6 +147,8 @@ class CareerScreens:
             self.plan_season()
         elif pick == 7:
             self.show_rivals()
+        elif pick == 8:
+            self.show_record()
         else:
             return None
         return False
@@ -168,14 +172,14 @@ class CareerScreens:
             place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
                                                  self.career.category, self.season, self.career.rivals,
                                                  self.career.week, self.career.season)
-            self.career.record(event_id, place, size, total)
+            news = self.career.record(event_id, place, size, total)
             competition_energy(self.skater, self.rules)
-            for line in season_plan.after_competition(self.career, event_id, self.calendar, self.events):
+            for line in news + season_plan.after_competition(self.career, event_id, self.calendar, self.events):
                 print(f"\n*** {line} ***")
             pause()
             return True
         if pick == 1:
-            print("\nWithdrawn. " + rest(self.skater, self.rules, self.rules.training["sessions_per_week"]))
+            print("\nWithdrawn. " + rest(self.skater, self.rules, self.rng, self.rules.training["sessions_per_week"]))
             return True
         if pick == 2:
             self.edit_programs()
@@ -223,8 +227,8 @@ class CareerScreens:
                       + ["Back"])
         if pick == len(names):
             return False
-        if s.stat(names[pick]) >= s.potential_of(names[pick]):
-            print("\nShe has reached her potential there.")
+        if not can_train_attribute(s, names[pick], self.rules):
+            print("\nShe has gone as far as she can there.")
             return False
         return self.session_done(train_attribute(s, names[pick], self.rules, self.rng))
 
@@ -279,6 +283,26 @@ class CareerScreens:
             state = "retired" if r["retired"] else f"{r['age']}, {CATEGORY_LABELS[r['category']]}"
             print(f"  {r['name']:<20}({state})  met {r['met']}x, you were ahead {r['ahead']}x"
                   f"   best: {r['best']['place']}. {r['best']['event']}")
+        pause()
+
+    # ------------------------------------------------------------ career record
+
+    def show_record(self) -> None:
+        c = self.career
+        r = career_record(c.history, c.season, c.season_start_year, self.events)
+        gold, silver, bronze = r["medals"]
+        print(f"\nCAREER RECORD   {r['competitions']} competitions   gold {gold}, silver {silver}, bronze {bronze}"
+              f"   reputation {self.skater.reputation}")
+        for b in r["best"]:
+            print(f"  Best {b['category']} score: {b['total']:.2f} at {b['event']} ({b['season']})")
+        if r["achievements"]:
+            print("\n  Achievements")
+        for a in r["achievements"]:
+            print(f"    {a['label']:<32} {a['event']} ({a['season']})")
+        for s in r["seasons"]:
+            print(f"\n  {s['label']}  {s['category']}")
+            for x in s["results"]:
+                print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}")
         pause()
 
     # ------------------------------------------------------------ program editor

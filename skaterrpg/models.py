@@ -65,7 +65,9 @@ class Rules:
     combo_consistency_factor: float
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
     mentality: dict  # how mentality softens combo_flow penalties
+    composition: dict[str, float]  # shares of the Composition component
     presentation: dict[str, float]  # shares of the Presentation component
+    reputation: dict  # how it is earned and what it adds, see reputation.py
     plan_b: dict  # mid-combination choices and make-up, see engine.ComboPlan
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
@@ -99,6 +101,8 @@ class Skater:
     club: str
     stats: dict[str, int]  # CURRENT value of each attribute in ATTRIBUTES
     potential: dict[str, int] = field(default_factory=dict)  # per-attribute development ceiling
+    limit_raised: dict[str, float] = field(default_factory=dict)  # how much training has raised each potential
+    reputation: int = 0  # 0-100, see reputation.py
     composure: int = 50  # "Nerves" in the design doc: higher = calmer
     competitive_judgment: int = 50  # AI decision quality; never changes execution or interactive choices
     energy: int = 100  # 0-100 readiness to train/compete; training uses it, rest restores it

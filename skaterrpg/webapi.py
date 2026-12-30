@@ -47,11 +47,13 @@ from .minigame import (
 from .models import ATTRIBUTES, ElementType, Outcome, Skater
 from .programs import program_warnings
 from .recruitment import generate_skater
+from .records import career_record
+from .reputation import component_bonus
 from .rivals import record_event, rivals_view
 from .scoresheet import SEGMENT_NAMES
 from . import season_plan
 from .scoring import bonus_positions
-from .training import competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
+from .training import can_train_attribute, limit_room, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
 
 KINDS = {"jump": ElementType.JUMP, "spin": ElementType.SPIN, "step": ElementType.STEP, "choreo": ElementType.CHOREO}
 
@@ -166,6 +168,7 @@ class WebGame:
             "composure": s.composure, "energy": s.energy, "condition": s.condition,
             "condition_mod": condition_modifier(s.condition, self.rules),
             "strengths": s.strengths, "weaknesses": s.weaknesses, "traits": s.traits,
+            "reputation": s.reputation, "reputation_bonus": round(component_bonus(s, self.rules), 2),
             "competitive_judgment": s.competitive_judgment,
             "programs": {seg: p.elements for seg, p in s.programs.items()},
             "category": self.current_category if (s is self.quick or (self.career and s is self.career.skater)) else None,
@@ -263,6 +266,11 @@ class WebGame:
         """Opponents she has met at least twice, from the events they shared."""
         return rivals_view(self.career.rivals, self.career.retired_rivals, self.events)
 
+    def record(self) -> dict:
+        """Medals, best scores, achievements and results of every season."""
+        c = self.career
+        return {**career_record(c.history, c.season, c.season_start_year, self.events), "reputation": self.skater.reputation}
+
     # ------------------------------------------------------------ programs
 
     def program(self, segment: str) -> dict:
@@ -350,7 +358,8 @@ class WebGame:
         for name, x in self.rules.training["attributes"].items():
             rows.append({"id": name, "label": x["label"], "about": x["about"], "attribute": name.replace("_", " "),
                          "also": [k.replace("_", " ") for k in x["also"]],
-                         "current": s.stat(name), "potential": s.potential_of(name), "trainable": s.stat(name) < s.potential_of(name)})
+                         "current": s.stat(name), "potential": s.potential_of(name), "trainable": can_train_attribute(s, name, self.rules),
+                         "at_limit": s.stat(name) >= s.potential_of(name), "limit_left": int(limit_room(s, name, self.rules))})
         return rows
 
     def train(self, code: str) -> dict:
@@ -361,18 +370,18 @@ class WebGame:
         return self._end_session(train_element(self.skater, element, self.catalog, self.rules, self.rng))
 
     def train_attribute(self, name: str) -> dict:
-        if self.skater.stat(name) >= self.skater.potential_of(name):
-            return {"error": "She has reached her potential there."}
+        if not can_train_attribute(self.skater, name, self.rules):
+            return {"error": "She has gone as far as she can there."}
         return self._end_session(train_attribute(self.skater, name, self.rules, self.rng))
 
     def run_through(self, segment: str) -> dict:
-        return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules))
+        return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))
 
     def rest(self) -> dict:
-        return self._end_session(rest(self.skater, self.rules))
+        return self._end_session(rest(self.skater, self.rules, self.rng))
 
     def withdraw(self) -> dict:
-        return self._end_week(["Withdrawn. " + rest(self.skater, self.rules, self.rules.training["sessions_per_week"])])
+        return self._end_week(["Withdrawn. " + rest(self.skater, self.rules, self.rng, self.rules.training["sessions_per_week"])])
 
     # ------------------------------------------------------------ competition
 
@@ -429,9 +438,9 @@ class WebGame:
                 "total": self.comp.player.total, "standings": self._standings("free")}
         if self.quick is None:
             record_event(self.career.rivals, [e.rival for e in final], self.comp.event, self.career.season)
-            self.career.record(self.event_id, place, len(final), self.comp.player.total)
+            news = self.career.record(self.event_id, place, len(final), self.comp.player.total)
             competition_energy(self.skater, self.rules)
-            earned = season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
+            earned = news + season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
             view["earned"] = earned
             view["week"] = self._end_week([f"{self.comp.event.name}: placed {place} of {len(final)}.", *earned])
         self.comp = self.steps = self.request = None

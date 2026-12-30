@@ -126,7 +126,7 @@ def to_skater(rival: Rival, catalog: dict[str, ElementDef], rules: Rules, catego
     skater = Skater(
         name=rival.name, age=rival.age, club=rival.club, stats=current_attributes(rival), potential=dict(rival.potential),
         composure=rival.composure, competitive_judgment=rival.judgment, energy=rng.randint(75, 100),
-        strengths=rival.strengths, weaknesses=rival.weaknesses,
+        strengths=rival.strengths, weaknesses=rival.weaknesses, reputation=reputation(rival, category, rules),
     )
     quick_training(skater, rival.weeks, catalog, rules)
     skater.programs = programs_for_category(skater, catalog, rules, category, season)
@@ -134,6 +134,13 @@ def to_skater(rival: Rival, catalog: dict[str, ElementDef], rules: Rules, catego
         program.choreo_quality = rival.choreo
         program.familiarity = min(100, round(r["familiarity_start"] + r["familiarity_per_week"] * week))
     return skater
+
+
+def reputation(rival: Rival, category: str, rules: Rules) -> int:
+    """How well judges know her: her level, and how strong she is for it."""
+    r = load_rival_rules()
+    value = r["reputation_by_level"][rival.level] + r["reputation_per_ability"] * (ability(rival) - r["level_strength"][rival.level])
+    return round(max(0, min(rules.reputation["category_limit"][category], value)))
 
 
 def ability(rival: Rival) -> float:

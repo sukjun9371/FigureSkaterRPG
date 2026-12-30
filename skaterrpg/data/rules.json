@@ -24,7 +24,7 @@
   "_capability_comment": "Training % per element: learned at 50, mastered at 85. Talent = the element's stat (+/- strengths/weaknesses). Ceiling = 100 - (difficulty - talent) x ceiling_slope, at least min_ceiling. Below 'learned', a perfectly typed element holds only from landing_floor (at 0%) up to the normal chance (at 50%), and a failure costs two steps.",
   "capability": {"learned": 50, "mastered": 85, "ceiling_slope": 3, "min_ceiling": 10},
   "landing_floor": 0.05,
-  "_training_comment": "sessions_per_week activities per training week (D18), any mix. All gains and energy costs are per session. Element gain = base x talent/talent_center x room left under the ceiling (never below min_room_factor, so the last stretch to the limit doesn't crawl) x condition, +-gain_random. base = jump_gain_by_code if the jump is listed there (Axels sit between rotations: 1A between single and double, 2A between double and triple, 3A between triple and quad), else jump_gain_by_rotation (singles fastest); level_gain by level for spins, steps and the choreo sequence (Base fastest). Energy does not change training gains for now (D7). energy: what each activity costs (rest and weekly_recovery restore); the same for every skater, stamina does not change it (D4). attributes: the sessions aimed at an attribute; gain = points per session while she is at least attribute_room below her potential, less when closer; also = smaller average gain to something else (composure up to composure_limit). element_also: average gain to the element's own attribute from one element session. PROVISIONAL: all gains and energy costs.",
+  "_training_comment": "sessions_per_week activities per training week (D18), any mix. All gains and energy costs are per session. Element gain = base x talent/talent_center x room left under the ceiling (never below min_room_factor, so the last stretch to the limit doesn't crawl) x condition, +-gain_random. base = jump_gain_by_code if the jump is listed there (Axels sit between rotations: 1A between single and double, 2A between double and triple, 3A between triple and quad), else jump_gain_by_rotation (singles fastest); level_gain by level for spins, steps and the choreo sequence (Base fastest). Energy does not change training gains for now (D7). energy: what each activity costs (rest and weekly_recovery restore); the same for every skater, stamina does not change it (D4). attributes: the sessions aimed at an attribute; gain = points per session while she is at least session_room below her potential, less when closer; at her potential each session raises the potential itself by limit_step, at most limit_most points in all; also = smaller average gain to something else (composure up to composure_limit). element_also: average gain to the element's own attribute from one element session (less within attribute_room of her potential). session_days: how a session goes, by chance; factor scales what it gives, rest_factor the Energy from a rest session. PROVISIONAL: all gains and energy costs.",
   "training": {
     "sessions_per_week": 2,
     "jump_gain_by_rotation": {"1": 60, "2": 36, "3": 18, "4": 9},
@@ -35,20 +35,30 @@
     "gain_random": 0.25,
     "energy": {"element": 6, "jump": 8, "attribute": 5, "fitness": 8, "run_through": 5, "competition": 15, "rest": 15, "weekly_recovery": 6},
     "attributes": {
-      "skating_skills": {"label": "Skating skills", "about": "Edges, speed and flow, with turns", "gain": 2, "also": {"footwork": 1}},
-      "musicality": {"label": "Musicality", "about": "Rhythm, phrasing and feeling for the music", "gain": 2, "also": {"artistry": 0.5}},
-      "artistry": {"label": "Performance", "about": "Expression and presentation", "gain": 2, "also": {}},
-      "mentality": {"label": "Mental training", "about": "Focus and recovering from mistakes", "gain": 2, "also": {"composure": 0.15}},
-      "stamina": {"label": "Fitness", "about": "Stamina for the end of the program", "gain": 2, "also": {}}
+      "skating_skills": {"label": "Skating skills", "about": "Edges, speed and flow, with turns", "gain": 3, "also": {"footwork": 1}},
+      "musicality": {"label": "Musicality", "about": "Rhythm, phrasing and feeling for the music", "gain": 3, "also": {"artistry": 0.5}},
+      "artistry": {"label": "Performance", "about": "Expression and presentation", "gain": 3, "also": {}},
+      "mentality": {"label": "Mental training", "about": "Focus and recovering from mistakes", "gain": 3, "also": {"composure": 0.15}},
+      "stamina": {"label": "Fitness", "about": "Stamina for the end of the program", "gain": 3, "also": {}}
     },
     "element_also": {"jumping": 0.5, "spinning": 0.9, "footwork": 1.5, "artistry": 1},
     "composure_limit": 80,
     "attribute_room": 40,
+    "session_room": 20,
+    "limit_step": 0.5,
+    "limit_most": 10,
+    "session_days": [
+      {"name": "Breakthrough", "rest": "The best rest in weeks", "chance": 7, "factor": 2.0, "rest_factor": 1.6},
+      {"name": "Good session", "rest": "She slept well", "chance": 20, "factor": 1.4, "rest_factor": 1.25},
+      {"name": "Normal session", "rest": "Normal rest", "chance": 45, "factor": 1.0, "rest_factor": 1.0},
+      {"name": "Slow session", "rest": "A restless night", "chance": 21, "factor": 0.6, "rest_factor": 0.7},
+      {"name": "Nothing worked", "rest": "She could not switch off", "chance": 7, "factor": 0.1, "rest_factor": 0.3}
+    ],
     "run_through_familiarity": 7,
     "edit_familiarity_loss": 5,
     "min_familiarity": 20
   },
-  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. Her childhood is simulated with the real training rules: she starts with start_share of each potential; attribute_share of her training sessions go to the attribute furthest behind, jump_share of the others to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL.",
+  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. Her childhood is simulated with the real training rules: she starts with start_share of each potential; in idle_share of her sessions she does something else; attribute_share of her training sessions go to the attribute furthest behind, jump_share of the others to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL.",
   "recruitment": {
     "mean_potential": 70,
     "spread": 8,
@@ -61,7 +71,8 @@
     "max_weaknesses": 2,
     "perfectionist_chance": 0.1,
     "start_share": 0.35,
-    "attribute_share": 0.25,
+    "idle_share": 0.12,
+    "attribute_share": 0.15,
     "jump_share": 0.65,
     "rest_below_energy": 25
   },
@@ -80,8 +91,20 @@
   "combo_flow": {"clean": 5, "shaky": -15, "under-rotated": -30},
   "_mentality_comment": "Mentality helps her recover from a mistake: a bad landing's penalty on the next jump (combo_flow) shrinks by combo_relief per point above neutral, and grows below it. PROVISIONAL.",
   "mentality": {"neutral": 50, "combo_relief": 0.008},
-  "_presentation_comment": "Shares of the Presentation component. PROVISIONAL.",
-  "presentation": {"artistry": 0.4, "musicality": 0.3, "composure": 0.3},
+  "_components_comment": "What makes up the Composition and Presentation marks (Skating Skills is that attribute alone). PROVISIONAL.",
+  "composition": {"choreography": 0.4, "familiarity": 0.3, "musicality": 0.3},
+  "presentation": {"artistry": 0.45, "musicality": 0.45, "composure": 0.1},
+  "_reputation_comment": "Reputation 0-100 (reputation.py): at 100 it adds component_bonus to each of the three component marks. A placing earns level_points (Local, Regional, National, International) x its share (podium places, top_half, others) x how far she still is from the limit, which is the lower one of level_limit and category_limit. She keeps season_keep of it into a new season. PROVISIONAL.",
+  "reputation": {
+    "component_bonus": 1.0,
+    "level_points": [4, 7, 12, 18],
+    "podium": [1.0, 0.8, 0.65],
+    "top_half": 0.35,
+    "others": 0.1,
+    "level_limit": [20, 40, 65, 100],
+    "category_limit": {"novice": 20, "junior": 50, "senior": 100},
+    "season_keep": 0.92
+  },
   "_plan_b_comment": "Plan B: after a shaky or under-rotated jump in a combination, choose to go for the next jump, double it (one rotation less) or skip it; a combination that ends short (skip or fall) can be made up by tagging the missing jump onto a later solo jump that lands clean, if the program stays legal. decide_seconds = time to choose (the timer keeps running); no answer = go for it / no tag-on. PROVISIONAL.",
   "plan_b": {"decide_seconds": 3.0},
   "_program_rules_comment": "2026-27 baseline. Simplified senior women's layout. spin_groups: each spin must fill a different group (short: one of each; free: three different spins covering all three). max_combo_jumps: most jumps in one combination; max_three_jump_combos: how many may have three.",

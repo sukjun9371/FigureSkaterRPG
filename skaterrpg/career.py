@@ -16,6 +16,7 @@ lowering anything the skater already has.
     version 5  season plan: chosen competitions and what her results have earned
     version 6  rivals: the opponents she has met
     version 7  eight attributes, two training sessions a week
+    version 8  reputation, and limits that training can raise
 """
 
 from __future__ import annotations
@@ -28,13 +29,15 @@ from pathlib import Path
 
 from .condition import roll_condition
 from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
-from .data_loader import load_events, skater_from_dict, skater_to_dict
+from .data_loader import load_events, load_rules, skater_from_dict, skater_to_dict
 from .models import Rules, Skater
+from .reputation import fade, from_history, reputation_gain
 from .rivals import Rival, new_season, rival_to_dict
 from .training import weekly_recovery
+from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 7
+SAVE_VERSION = 8
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -95,7 +98,8 @@ class Career:
 
     # -- progress
 
-    def record(self, event_id: str, place: int, field_size: int, total: float) -> None:
+    def record(self, event_id: str, place: int, field_size: int, total: float) -> list[str]:
+        """Note a result. Returns news lines."""
         # Competition experience improves decision quality with diminishing returns.
         if self.skater.competitive_judgment < 90:
             self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
@@ -103,6 +107,10 @@ class Career:
             {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total,
              "category": self.category}
         )
+        event = {e.id: e for e in load_events()}.get(event_id)
+        gain = reputation_gain(self.skater.reputation, event, self.category, place, field_size, load_rules()) if event else 0
+        self.skater.reputation += gain
+        return [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
 
     def season_results(self, season: int | None = None) -> list[dict]:
         season = self.season if season is None else season
@@ -116,14 +124,15 @@ class Career:
     def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
         """End the week: a little Energy comes back, move on, roll next week's
         condition. Starts a new season after the last week. Returns news lines."""
-        news = []
         weekly_recovery(self.skater, rules)
+        news = week_event(self.skater, rng)
         self.sessions = []
         self.week += 1
         if self.week > calendar["season_weeks"]:
             self.season += 1
             self.week = 1
             self.skater.age += 1
+            self.skater.reputation = fade(self.skater.reputation, rules)
             self.season_start_year += 1
             self.plan, self.earned, self.plan_ready = {}, {}, False
             self.rivals, retired = new_season(self.rivals, {e.id: e for e in load_events()}, self.season - 1, rng)
@@ -195,6 +204,9 @@ def migrate_save(data: dict) -> dict:
         version = 6
     if version < 7:
         _v6_to_v7(data)
+        version = 7
+    if version < 8:  # her results so far count
+        data["skater"]["reputation"] = from_history(data["history"], data["season"], {e.id: e for e in load_events()}, load_rules())
     data["version"] = SAVE_VERSION
     return data
 

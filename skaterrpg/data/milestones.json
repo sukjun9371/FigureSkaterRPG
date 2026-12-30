@@ -1,0 +1,29 @@
+{
+  "_comment": "Achievements (records.py), each noted the first time she does it. events: which competitions count (left out: any). category: left out: any. place: this place or better. total: at least this score. tier: event of this tier or higher. PROVISIONAL.",
+  "milestones": [
+    {"label": "First competition"},
+    {"label": "First podium", "place": 3},
+    {"label": "First win", "place": 1},
+    {"label": "First international event", "tier": 3},
+    {"label": "National medal", "events": ["nationals"], "place": 3},
+    {"label": "National champion, Novice", "events": ["nationals"], "category": "novice", "place": 1},
+    {"label": "National champion, Junior", "events": ["nationals"], "category": "junior", "place": 1},
+    {"label": "National champion, Senior", "events": ["nationals"], "category": "senior", "place": 1},
+    {"label": "Junior Grand Prix medal", "events": ["jgp_1", "jgp_2"], "place": 3},
+    {"label": "Junior Grand Prix Final", "events": ["jgp_final"]},
+    {"label": "Junior Grand Prix Final winner", "events": ["jgp_final"], "place": 1},
+    {"label": "World Junior medal", "events": ["world_juniors"], "place": 3},
+    {"label": "World Junior champion", "events": ["world_juniors"], "place": 1},
+    {"label": "Grand Prix medal", "events": ["grand_prix", "grand_prix_2"], "place": 3},
+    {"label": "Grand Prix Final", "events": ["gp_final"]},
+    {"label": "Grand Prix Final winner", "events": ["gp_final"], "place": 1},
+    {"label": "First World Championships", "events": ["worlds"]},
+    {"label": "World medal", "events": ["worlds"], "place": 3},
+    {"label": "World champion", "events": ["worlds"], "place": 1},
+    {"label": "150 points", "total": 150},
+    {"label": "180 points", "total": 180},
+    {"label": "200 points", "total": 200},
+    {"label": "220 points", "total": 220},
+    {"label": "240 points", "total": 240}
+  ]
+}

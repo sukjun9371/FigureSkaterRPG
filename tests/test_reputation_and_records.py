@@ -1,0 +1,128 @@
+"""Reputation, the career record, how sessions vary, and events between weeks."""
+
+import random
+
+import pytest
+
+from skater_fixtures import load_skater
+from skaterrpg.career import Career
+from skaterrpg.data_loader import load_events, load_rules, load_week_events
+from skaterrpg.models import ATTRIBUTES
+from skaterrpg.records import career_record
+from skaterrpg.reputation import fade, reputation_gain
+from skaterrpg.training import rest, roll_session, run_through, train_attribute
+from skaterrpg.week_events import apply_effect, week_event
+
+RULES = load_rules()
+EVENTS = {e.id: e for e in load_events()}
+
+
+def gain(event, place, reputation=0, category="senior", of=12):
+    return reputation_gain(reputation, EVENTS[event], category, place, of, RULES)
+
+
+def test_better_places_at_bigger_events_earn_more_reputation():
+    assert gain("worlds", 1) > gain("worlds", 3) > gain("worlds", 6) > gain("worlds", 11)
+    assert gain("worlds", 1) > gain("nationals", 1) > gain("regional", 1) > gain("club_cup", 1) > 0
+    assert gain("worlds", 1) > gain("worlds", 1, reputation=80) > 0
+
+
+def test_small_events_and_young_categories_only_go_so_far():
+    limits = RULES.reputation
+    for event, category, top in (("club_cup", "senior", limits["level_limit"][0]), ("nationals", "novice", limits["category_limit"]["novice"]),
+                                 ("world_juniors", "junior", limits["category_limit"]["junior"]), ("worlds", "senior", 100)):
+        value = 0
+        for _ in range(300):
+            value += gain(event, 1, value, category)
+        assert value == top, event
+    assert gain("club_cup", 1, reputation=70) == 0
+
+
+def test_reputation_fades_over_a_season():
+    assert fade(50, RULES) < 50 and fade(0, RULES) == 0
+
+
+def test_a_version_7_save_is_credited_for_its_results():
+    career = Career(load_skater())
+    career.record("nationals", 1, 16, 200.0)
+    data = career.to_dict()
+    data["version"] = 7
+    for key in ("reputation", "limit_raised"):
+        del data["skater"][key]
+    again = Career.from_dict(data)
+    assert again.skater.reputation == career.skater.reputation > 0
+    assert again.skater.limit_raised == {} and again.skater.stats == career.skater.stats
+
+
+def test_record_reports_reputation():
+    career = Career(load_skater())
+    assert career.record("nationals", 1, 16, 200.0) == [f"Reputation +12, now {career.skater.reputation}."]
+    assert career.record("club_cup", 8, 8, 100.0) == []
+
+
+# ---------------------------------------------------------------- the career record
+
+
+def result(season, event, place, total, category="senior", week=20):
+    return {"season": season, "week": week, "event": event, "place": place, "of": 12, "total": total, "category": category}
+
+
+def test_career_record():
+    history = [result(1, "club_cup", 3, 50, "novice"), result(1, "nationals", 1, 55, "novice"),
+               result(2, "club_cup", 6, 140, "junior"), result(3, "worlds", 2, 205), result(3, "nationals", 5, 190)]
+    r = career_record(history, 3, 2028, EVENTS)
+    assert r["medals"] == [1, 1, 1] and r["competitions"] == 5
+    assert [s["label"] for s in r["seasons"]] == ["2028-29", "2027-28", "2026-27"]
+    assert [x["personal_best"] for x in r["seasons"][0]["results"]] == [True, False]
+    assert r["best"][0] == {"category": "Senior", "total": 205, "event": EVENTS["worlds"].name, "season": "2028-29"}
+    labels = [a["label"] for a in r["achievements"]]
+    assert {"First podium", "National champion, Novice", "World medal", "200 points"} <= set(labels)
+    assert "World champion" not in labels and "National champion, Senior" not in labels
+    assert labels[-1] == "First competition"  # newest first
+
+
+def test_an_empty_record():
+    assert career_record([], 1, 2026, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "best": [], "achievements": [], "seasons": []}
+
+
+# ---------------------------------------------------------------- chance
+
+
+def test_sessions_vary_but_average_out():
+    rng = random.Random(3)
+    factors = [roll_session(RULES, rng)["factor"] for _ in range(4000)]
+    assert len(set(factors)) == 5 and sum(factors) / len(factors) == pytest.approx(1, abs=0.05)
+
+
+def test_rest_attribute_and_run_through_sessions_all_vary():
+    rng, outcomes = random.Random(4), {"rest": set(), "music": set(), "run": set()}
+    for _ in range(80):
+        s = load_skater()
+        s.energy, s.stats["musicality"], s.potential["musicality"] = 30, 40, 90
+        program = s.programs["free"]
+        program.familiarity = 40
+        rest(s, RULES, rng)
+        outcomes["rest"].add(s.energy)
+        train_attribute(s, "musicality", RULES, rng)
+        outcomes["music"].add(s.stat("musicality"))
+        run_through(s, program, RULES, rng)
+        outcomes["run"].add(program.familiarity)
+    assert all(len(v) >= 4 for v in outcomes.values()), outcomes
+
+
+def test_week_events_have_known_effects_and_respect_limits():
+    known = {"energy", "composure", "familiarity", "reputation", *ATTRIBUTES}
+    for event in load_week_events()["events"]:
+        assert set(event["effect"]) <= known, event
+        s = load_skater()
+        s.energy = 100
+        s.stats = {a: s.potential_of(a) for a in s.stats}
+        before = dict(s.stats)
+        apply_effect(s, event["effect"])
+        assert 0 <= s.energy <= 100 and s.stats == before
+
+
+def test_week_events_happen_now_and_then():
+    rng, s = random.Random(5), load_skater()
+    happened = sum(bool(week_event(s, rng)) for _ in range(1000))
+    assert happened / 1000 == pytest.approx(load_week_events()["chance"], abs=0.05)
