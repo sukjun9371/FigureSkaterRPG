@@ -8,8 +8,8 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
-  "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rules.json",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
+  "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rivals.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 const SAVE_KEY = "figure-skater-rpg.career";
@@ -268,7 +268,9 @@ function weekScreen(w) {
       <button class="btn" id="caps">Capabilities</button>
       <button class="btn" id="calendar">Season plan</button>
       <button class="btn" id="skater">Her profile</button>
-    </div>`);
+    </div>
+    <button class="btn" id="rivals">Rivals</button>`);
+  on("rivals", rivalsScreen);
   const done = r => { writeSave(); weekScreen(r); };
   on("menu", startScreen);
   on("train", () => trainScreen("jump"));
@@ -363,6 +365,20 @@ function calendarScreen(v = api("plan_view")) {
   on("confirm", () => { const w = api("plan_confirm"); writeSave(); weekScreen(w); });
   onAll("[data-plan]", el => show(api("plan_set", el.dataset.id, el.dataset.plan === "add")));
   onAll("[data-answer]", el => show(api("plan_answer", el.dataset.id, el.dataset.answer === "yes")));
+}
+
+// ------------------------------------------------------------------ rivals
+
+function rivalsScreen() {
+  const rows = api("rivals");
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Rivals</h3></div>
+    <p class="small muted">Skaters she has met at least twice. You only see results from events you skated in.</p>
+    ${rows.length ? `<div class="list">${rows.slice(0, 40).map(r => `
+      <div class="item${r.retired ? " off" : ""}" style="cursor:default"><span class="code">${r.ahead}–${r.behind}</span>
+        <span><b>${esc(r.name)}</b><br><span class="why">${r.retired ? "Retired" : `${r.age} · ${esc(title(r.category))}`} · met ${r.met}×<br>Best: ${r.best.place}. at ${esc(r.best.event)}<br>Last: ${r.last.place}. at ${esc(r.last.event)}</span></span><span></span></div>`).join("")}</div>
+      <p class="small muted">The first number is how often she finished ahead of them.</p>` : `<div class="card"><p>Nobody yet. Rivals show up here once she meets them a second time.</p></div>`}`);
+  on("back", backToWeek);
 }
 
 // ------------------------------------------------------------------ program editor
@@ -772,7 +788,7 @@ const Competition = {
     const sp = rows.some(r => r.short !== null && r.short !== undefined);  // Novice: free skate only
     return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
       <tr><th class="l">Pl</th><th class="l">Skater</th>${sp ? "<th>SP</th>" : ""}${after === "short" ? "" : `${sp ? "<th>FS</th>" : ""}<th>Total</th>`}</tr>
-      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}${r.met ? `<br><span class="small muted">met ${r.met}×, you led ${r.ahead}</span>` : ""}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
     </table></div>`;
   },
 

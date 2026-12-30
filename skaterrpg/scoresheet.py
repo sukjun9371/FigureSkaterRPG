@@ -58,5 +58,6 @@ def format_standings(entries: list[Entry], after: str) -> str:
             for i, e in enumerate(entries, 1)
         ]
         title = "FINAL RESULTS"
-    marked = [r + ("   <== you" if e.is_player else "") for r, e in zip(rows, entries)]
+    marked = [r + ("   <== you" if e.is_player else f"   met {e.rival.met}x" if e.rival and e.rival.met else "")
+              for r, e in zip(rows, entries)]
     return "\n".join([title, header, "-" * len(header), *marked])

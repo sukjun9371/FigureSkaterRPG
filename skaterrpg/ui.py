@@ -14,6 +14,7 @@ from .condition import condition_modifier
 from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
 from .models import ElementDef, ElementType, Event, Rules, Skater
+from .rivals import record_event
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
 
@@ -190,11 +191,14 @@ def run_competition(
     rng: random.Random,
     category: str = "senior",
     season: str = "2026-27",
+    pool: list | None = None,
+    week: int = 14,
+    season_number: int = 1,
 ) -> tuple[int, int, float]:
     """Skate the category's programs. Returns (place, field size, total)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
-    competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season)
+    competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
     for segment in competition.segments:
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
         result = competition.skate(segment)
@@ -202,5 +206,7 @@ def run_competition(
         print("\n" + format_standings(competition.standings(segment), segment))
     final = competition.standings("free")
     place = [e.is_player for e in final].index(True) + 1
+    if pool is not None:
+        record_event(pool, [e.rival for e in final], event, season_number)
     print(f"\n{skater.name} finishes {place} of {len(final)} at the {event.name}.")
     return place, len(final), competition.player.total

@@ -14,6 +14,7 @@ lowering anything the skater already has.
     version 3  competition category and season year
     version 4  Competitive Judgment
     version 5  season plan: chosen competitions and what her results have earned
+    version 6  rivals: the opponents she has met
 """
 
 from __future__ import annotations
@@ -26,12 +27,13 @@ from pathlib import Path
 
 from .condition import roll_condition
 from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
-from .data_loader import skater_from_dict, skater_to_dict
+from .data_loader import load_events, skater_from_dict, skater_to_dict
 from .models import Rules, Skater
+from .rivals import Rival, new_season, rival_to_dict
 from .training import weekly_recovery
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 5
+SAVE_VERSION = 6
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -56,6 +58,8 @@ class Career:
     category_locked: bool = True
     plan: dict[str, str] = field(default_factory=dict)  # event id -> state, see season_plan.py
     earned: dict = field(default_factory=dict)  # what results have given her this season
+    rivals: list[Rival] = field(default_factory=list)  # active opponents she has met
+    retired_rivals: list[Rival] = field(default_factory=list)
     plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
 
     # -- calendar
@@ -114,6 +118,11 @@ class Career:
             self.skater.age += 1
             self.season_start_year += 1
             self.plan, self.earned, self.plan_ready = {}, {}, False
+            self.rivals, retired = new_season(self.rivals, {e.id: e for e in load_events()}, self.season - 1, rng)
+            known = sorted((r for r in retired if r.met >= 2), key=lambda r: -r.met)
+            self.retired_rivals += known  # one-time opponents are forgotten
+            if known:
+                news.append(f"Retired: {', '.join(r.name for r in known[:3])}{' and others' if len(known) > 3 else ''}.")
             self.category_locked = False  # player chooses again at the new season boundary
             news.append(f"Season {self.season - 1} is over. {self.skater.name} is now {self.skater.age}.")
         roll_condition(self.skater, rules, rng)
@@ -133,6 +142,8 @@ class Career:
             "plan": self.plan,
             "earned": self.earned,
             "plan_ready": self.plan_ready,
+            "rivals": [rival_to_dict(r) for r in self.rivals],
+            "retired_rivals": [rival_to_dict(r) for r in self.retired_rivals],
             "skater": skater_to_dict(self.skater),
         }
 
@@ -142,7 +153,9 @@ class Career:
         return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
                    history=data["history"], category=data["category"],
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
-                   plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"])
+                   plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"],
+                   rivals=[Rival(**r) for r in data["rivals"]],
+                   retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -165,6 +178,10 @@ def migrate_save(data: dict) -> dict:
         version = 4
     if version < 5:
         _v4_to_v5(data)
+        version = 5
+    if version < 6:
+        data.setdefault("rivals", [])  # rivals appear from her next competition on
+        data.setdefault("retired_rivals", [])
     data["version"] = SAVE_VERSION
     return data
 

@@ -116,8 +116,9 @@ class Event:
     id: str
     name: str
     level: str
-    winning_total: float
     field_size: int
+    tier: int = 0  # 0 Local, 1 Regional, 2 National, 3 International
+    strength: float = 66  # average talent of new opponents, see rivals.py
     categories: tuple[str, ...] = ("novice", "junior", "senior")
     entry: str = "open"  # how she gets in, see season_plan.py
     recognized: bool = False  # a podium here replaces Regionals

@@ -46,6 +46,7 @@ from .minigame import (
 from .models import ElementType, Outcome, Skater
 from .programs import program_warnings
 from .recruitment import generate_skater
+from .rivals import record_event, rivals_view
 from .scoresheet import SEGMENT_NAMES
 from . import season_plan
 from .scoring import bonus_positions
@@ -256,6 +257,10 @@ class WebGame:
         self.career.plan_ready = True
         return self.week()
 
+    def rivals(self) -> list[dict]:
+        """Opponents she has met at least twice, from the events they shared."""
+        return rivals_view(self.career.rivals, self.career.retired_rivals, self.events)
+
     # ------------------------------------------------------------ programs
 
     def program(self, segment: str) -> dict:
@@ -338,12 +343,9 @@ class WebGame:
             roll_condition(self.quick, self.rules, self.rng)
         self.event_id = event_id
         event = self.events[event_id]
-        self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng, self.current_category, self.season)
+        self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng, self.current_category, self.season,
+                                self.career.rivals if self.quick is None else None, self.career.week if self.quick is None else 14)
         if self.current_category == "novice":
-            for entry in self.comp.entries:
-                if not entry.is_player:
-                    entry.free = round((entry.short or 0) + (entry.free or 0), 2)
-                    entry.short = None
             return self._start_segment("free")
         return self._start_segment("short")
 
@@ -386,6 +388,7 @@ class WebGame:
         view = {"type": "competition_done", "event": self.comp.event.name, "place": place, "of": len(final),
                 "total": self.comp.player.total, "standings": self._standings("free")}
         if self.quick is None:
+            record_event(self.career.rivals, [e.rival for e in final], self.comp.event, self.career.season)
             self.career.record(self.event_id, place, len(final), self.comp.player.total)
             competition_energy(self.skater, self.rules)
             earned = season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
@@ -465,5 +468,6 @@ class WebGame:
         rows = []
         for i, e in enumerate(self.comp.standings(after), 1):
             rows.append({"place": i, "name": e.name, "club": e.club, "short": e.short, "free": e.free,
-                         "total": e.total, "you": e.is_player})
+                         "total": e.total, "you": e.is_player,
+                         "met": e.rival.met if e.rival else 0, "ahead": e.rival.losses if e.rival else 0})
         return rows

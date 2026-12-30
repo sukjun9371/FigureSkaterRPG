@@ -4,7 +4,7 @@
 
 Create a believable competitive environment with recurring rivals whose careers progress independently of the player. The initial system should be simple, lightweight, and reuse existing skater and competition systems wherever possible.
 
-This is a design specification, not an implementation claim. The rival simulation described here is not yet implemented.
+This is the design. Section 10 says what is built.
 
 The initial scope is deliberately limited:
 - Generate rivals independently of the player's attributes and capabilities.
@@ -107,4 +107,15 @@ Competitive behavior should emerge primarily from attributes, element proficienc
 
 ## 10. Current status
 
-All rules in this document represent the agreed initial design direction. They are not evidence that the rival simulation has been implemented. Exact numerical balance values and implementation details remain open.
+**Built 2026-12-30** (`rivals.py`, numbers in `data/rivals.json` and the `tier` and `strength` of each event in `data/events.json`). All numbers are provisional.
+
+| Section | As built |
+|---|---|
+| 2. Population | A pool per career. New rivals are created when a field needs them. Levels: Local, Regional, National, International |
+| 3. Generation | Talent is drawn around the event's strength (61 at the Club Cup to 78 at the Grand Prix Final; a recruit averages 70), then varied per attribute, with strengths and weaknesses. Never from the player's skater. Programs get more familiar during the season, so later fields skate better |
+| 4. Development | Potential, a development rate, and training weeks. Element skills are worked out from these with the player's training rules, so they are not stored. Attributes equal their potential, as for new recruits (D10) |
+| 5. Progression | At the season change: a podium at her level (seen, or drawn quickly) **and** enough ability moves her up one level |
+| 6. Recurrence | Suitable known rivals return by chance; there is no fixed share. They move to Junior and Senior when old enough and retire with age. Retired rivals she met at least twice keep their history; one-time opponents are forgotten |
+| 7. Visibility | Results only from shared events. Standings and the Rivals screen show how often they met and who was ahead |
+
+**Not built:** individual season schedules for rivals (they enter by level and chance), and links between a rival's own Regionals, Nationals, and Worlds results. The other skaters in the Grand Prix standings are still anonymous.

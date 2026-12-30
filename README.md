@@ -282,7 +282,8 @@ skaterrpg/
   data/
     elements.csv    every element: base value, key count, key layout, stat, difficulty
     rules.json      tunable numbers: keys, GOE, PCS, falls, timer, capability, training
-    events.json     competitions and their typical winning totals
+    events.json     competitions: who may enter, how, level and strength of the field
+    rivals.json     how rivals are generated, return, develop and retire
     calendar.json   the season: length, off-season, competition weeks, qualification numbers
     names.json      made-up names for opponents
   models.py         data classes only (Skater, Program, ElementDef, ...)
@@ -292,7 +293,8 @@ skaterrpg/
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
-  competition.py    simulated AI opponents and the standings
+  competition.py    one event: the field, both segments and the standings
+  rivals.py         opponents with their own careers: fields, comebacks, development
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls
   scoresheet.py     turns results into the printed score sheet
@@ -349,8 +351,11 @@ An executor is anything with an `attempt(task)` method.
   (artistry and composure, lower after falls), Skating Skills (skating). Marks are 0.25
   to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free), currently using the senior women's factors for all categories pending category-specific scoring verification.
 - **Deductions**: falls cost 1, 1, 2, 2, then 3 each.
-- **Opponents** are simulated element by element through the same engine. Their
-  category-specific programs and AI Plan B decisions use each opponent's Competitive Judgment.
+- **Rivals** (`rivals.py`) have their own talent, age and career, independent of your
+  skater, and skate through the same engine. Bigger events draw stronger fields. Skaters
+  you have met can come back, improve, move up a level or category, and retire; the
+  Rivals screen shows your record against them. You only see results from events you
+  skated in. All numbers are in `data/rivals.json` and `events.json`, and are provisional.
 
 Event names are in `events.json`. Real-sounding names are fine for private play;
 swap any trademarked names before sharing the game.
@@ -363,7 +368,7 @@ and [docs/COMPETITION_EXECUTION_SPEC.md](docs/COMPETITION_EXECUTION_SPEC.md).
 Planning happens in Markdown in `docs/` and the code is built from it: start with
 [docs/README.md](docs/README.md).
 
-Ideas: opponents that train and improve, qualification for the bigger events, money and
+Ideas: money and
 coaches, injuries from overtraining, skill loss when an element isn't practised, more
 skaters (the club), and a Pygame front end with graphics and two-key chords.
 

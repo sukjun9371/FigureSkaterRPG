@@ -14,7 +14,7 @@ the two: whatever is merged into `main` is the current truth.
 | [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md) | The athlete-development design spec. Section 15 = implementation status, section 16 = decisions log (D1-D19) | Planning writes the spec; coding records decisions and status |
 | [`COMPETITION_CATEGORIES_SPEC.md`](COMPETITION_CATEGORIES_SPEC.md) | Novice/Junior/Senior eligibility, season selection, program formats, and category-specific program requirements | Planning writes the spec; coding validates rules and implements them |
 | [`COMPETITION_EXECUTION_SPEC.md`](COMPETITION_EXECUTION_SPEC.md) | Jump execution outcomes, Plan B behavior, scoring/rule-evaluation boundaries, and AI Competitive Judgment | Planning writes the spec; coding audits and implements it |
-| [`RIVAL_SIMULATION_SPEC.md`](RIVAL_SIMULATION_SPEC.md) | Recurring rivals: generation, careers, and when they are simulated (design only, not built) | Planning writes the spec; coding implements it |
+| [`RIVAL_SIMULATION_SPEC.md`](RIVAL_SIMULATION_SPEC.md) | Recurring rivals: generation, careers, and when they are simulated. Section 10 = what is built | Planning writes the spec; coding implements it |
 | [`../README.md`](../README.md) | How to play and how the code is organised | Coding |
 
 The game itself: **https://sukjun9371.github.io/FigureSkaterRPG/** (phone or computer).

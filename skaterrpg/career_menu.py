@@ -16,6 +16,7 @@ from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
 from .models import ElementDef, ElementType, Program, Rules, Skater
 from .programs import program_warnings
+from .rivals import rivals_view
 from .scoresheet import SEGMENT_NAMES
 from .scoring import bonus_positions
 from .training import competition_energy, edit_familiarity, rest, run_through, train_element, train_fitness
@@ -119,6 +120,7 @@ class CareerScreens:
             "Edit programs",
             "View capabilities",
             "Season plan and results",
+            "Rivals",
             "Save and quit",
         ]
         print("What will she do this week?")
@@ -142,6 +144,8 @@ class CareerScreens:
             pause()
         elif pick == 6:
             self.plan_season()
+        elif pick == 7:
+            self.show_rivals()
         else:
             return None
         return False
@@ -155,6 +159,7 @@ class CareerScreens:
             "Edit programs",
             "View capabilities",
             "Season plan and results",
+            "Rivals",
             "Save and quit",
         ])
         if pick == 0:
@@ -162,7 +167,8 @@ class CareerScreens:
                 return False
             executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
             place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
-                                                 self.career.category, self.season)
+                                                 self.career.category, self.season, self.career.rivals,
+                                                 self.career.week, self.career.season)
             self.career.record(event_id, place, size, total)
             competition_energy(self.skater, self.rules)
             for line in season_plan.after_competition(self.career, event_id, self.calendar, self.events):
@@ -179,6 +185,8 @@ class CareerScreens:
             pause()
         elif pick == 4:
             self.plan_season()
+        elif pick == 5:
+            self.show_rivals()
         else:
             return None
         return False
@@ -245,6 +253,19 @@ class CareerScreens:
                 rule(c, event_id, yes, self.calendar, self.events)
             except ValueError as problem:
                 print(f"  ! {problem}")
+
+    # ------------------------------------------------------------ rivals
+
+    def show_rivals(self) -> None:
+        rows = rivals_view(self.career.rivals, self.career.retired_rivals, self.events)
+        print("\nRIVALS")
+        if not rows:
+            print("  Nobody yet: skaters she meets a second time show up here.")
+        for r in rows[:20]:
+            state = "retired" if r["retired"] else f"{r['age']}, {CATEGORY_LABELS[r['category']]}"
+            print(f"  {r['name']:<20}({state})  met {r['met']}x, you were ahead {r['ahead']}x"
+                  f"   best: {r['best']['place']}. {r['best']['event']}")
+        pause()
 
     # ------------------------------------------------------------ program editor
 
