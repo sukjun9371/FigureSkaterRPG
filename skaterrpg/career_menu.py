@@ -68,6 +68,8 @@ class CareerScreens:
         s.programs = programs_for_category(s, self.catalog, self.rules, self.career.category, self.season)
         for segment, program in s.programs.items():
             carry_over(old[segment], program)
+        for line in season_plan.open_season(self.career, self.calendar, self.events):
+            print(f"\n*** {line} ***")
 
     @property
     def events(self) -> dict:

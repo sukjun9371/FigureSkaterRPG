@@ -214,7 +214,7 @@ class WebGame:
             raise ValueError("Category selection is only available in career mode.")
         self.career.choose_category(category)
         self.career.skater.programs = self._programs_for(self.career.skater, self.career.category, season_id(self.career.season_start_year))
-        return self.week()
+        return self.week(season_plan.open_season(self.career, self.calendar, self.events))
 
     def elements(self, kind: str) -> list[dict]:
         """Every element of a kind with her training, status and limit (for pickers)."""

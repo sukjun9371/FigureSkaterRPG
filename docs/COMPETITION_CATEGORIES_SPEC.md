@@ -205,7 +205,7 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 | World and World Junior selection | top 2 at Nationals; no discretionary replacements |
 | Registration and invitation deadline | the week before the event |
 
-- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events, sent in week 14.
+- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events. They are sent as soon as she qualifies (owner's decision, 2026-12-30): at the start of the season, before the season plan, if last season's results are enough; otherwise after the competition that qualifies her, at the latest in week 14.
 - The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
 - Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
 - Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
@@ -450,7 +450,6 @@ Do not silently treat these as settled:
 - Spin revolutions, positions and level features.
 - The GOE basis of a `+REP` jump (section 5.5).
 - Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).
-- Senior Grand Prix invitation timing (who is invited is decided, section 4.9).
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.
 - Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
 - Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.
