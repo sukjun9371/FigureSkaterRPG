@@ -73,7 +73,7 @@ The initial game model uses the following competition access rules:
 |---|---:|---:|---:|---|
 | Local / regional events | Yes | Yes | Yes | Category eligibility and event registration |
 | National Championships | Yes | Yes | Yes | Category eligibility and applicable national qualification rules |
-| Grand Prix series events | No | No | Yes | Senior-only invitation using the hybrid qualification system below |
+| Grand Prix series events | No | Yes | Yes | Junior: assignment count determined by Junior Grand Prix National Qualifier; Senior: invitation-only |
 | World Junior Championships | No | Yes | No | Junior eligibility and national federation selection |
 | World Championships | No | No | Yes | Senior eligibility and national federation selection |
 
@@ -93,9 +93,7 @@ Apply this podium exemption:
 
 ### 4.3 Grand Prix invitations and assignments
 
-Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Grand Prix event entry lists.
-
-Use a **hybrid qualification model** for invitations:
+Senior Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Senior Grand Prix event entry lists. Junior Grand Prix uses the separate domestic qualification pathway in section 4.3.
 
 - A skater must meet a configurable minimum Grand Prix qualification-points threshold to be considered.
 - Among eligible skaters who meet the threshold, invitations are offered in ranking order until each event's available invitation slots are filled.
@@ -106,7 +104,21 @@ Use a **hybrid qualification model** for invitations:
 
 The exact qualification-points sources, threshold, tie-breakers, invitation timing, and event capacities remain configurable design values to be balanced. The initial model should support designated qualifying competitions and/or a season ranking as sources without requiring a rewrite.
 
-### 4.3 Grand Prix Final qualification
+### 4.3 Junior Grand Prix National Qualifier
+
+Junior Grand Prix participation is determined through a dedicated national-level qualifying competition held **before the Junior Grand Prix series begins**. This is a Junior-only pathway and is separate from the Senior Grand Prix invitation system.
+
+- Junior skaters who want to pursue Junior Grand Prix assignments must participate in this qualifying competition.
+- The skater's result determines how many Junior Grand Prix assignments she earns for the season: **zero, one, or two**.
+- A result that earns zero assignments means the skater does not participate in the Junior Grand Prix series that season.
+- A result that earns one assignment makes the skater eligible for one Junior Grand Prix event; a result that earns two makes her eligible for up to two.
+- The qualifying competition is held early enough for the assignment outcome to be known before Junior Grand Prix event entry and scheduling.
+- Assignment allocation is based on the qualifying competition result, not on the Senior Grand Prix qualification-points threshold or invitation ranking.
+- The exact placement-to-assignment mapping, tie-breakers, field size, and any country/federation-specific allocation rules remain to be defined and configurable.
+
+The event's working name is **Junior Grand Prix National Qualifier**. Whether it is a standalone event or integrated with an existing Junior national competition remains an open design question; it must be represented as a distinct qualification function even if it shares an event with another championship.
+
+### 4.4 Grand Prix Final qualification
 
 The Grand Prix Final is the culminating event of the Senior Grand Prix series:
 
@@ -119,7 +131,7 @@ The Grand Prix Final is the culminating event of the Senior Grand Prix series:
 
 The game should reward consistency across both assignments. Qualification should be based on cumulative series points, not a requirement to win both events. Exact placement-point values and tie-breakers are open configuration items. The standings calculation must also handle a skater with only one completed assignment, for example after a withdrawal or an unavailable second assignment, without treating a missing result as a zero-score performance unless that behavior is explicitly selected.
 
-### 4.4 National selection for championships
+### 4.5 National selection for championships
 
 World Championships and World Junior Championships require national federation selection in addition to category eligibility:
 
@@ -133,7 +145,7 @@ World Championships and World Junior Championships require national federation s
 
 The exact national quota rules, selection criteria, and discretionary policies are country- and season-dependent and remain configurable. Do not assume every country sends the same number of skaters.
 
-### 4.5 Competition points and standings are separate concepts
+### 4.6 Competition points and standings are separate concepts
 
 Keep these values distinct in the data model:
 
@@ -309,7 +321,8 @@ The program validator must return structured rule violations or warnings rather 
 20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
 
 21. Competition entry is category-aware: Grand Prix is Senior-only, World Junior Championships is Junior-only, and World Championships is Senior-only.
-22. Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
+22. Senior Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
+22a. Junior Grand Prix assignment entitlement is determined by a national qualifying competition held before the series and awards zero, one, or two assignments based on the result.
 23. A Senior skater receives no more than two Grand Prix assignments per season.
 24. Grand Prix event placement awards separate series points; cumulative series standings determine qualification for a six-skater Grand Prix Final.
 25. Grand Prix Final qualification is based on cumulative results, not a requirement to win both assignments; incomplete assignments are handled explicitly.
@@ -332,7 +345,8 @@ Do not silently treat these as settled:
 - Exact scoring treatment for invalid elements and rule violations.
 - Novice second-half bonus applicability and any separate novice bonus-point system.
 - Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
-- Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
+- Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, field size, and whether the qualifier is standalone or integrated with another Junior national event.
+- Senior Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
 - Grand Prix event placement-points table and Grand Prix Final tie-breakers; the initial Final field size is six.
 - Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
 - Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.
@@ -342,9 +356,10 @@ Do not silently treat these as settled:
 ## 9. Recommended implementation sequence
 
 1. Define the season competition calendar and data-driven event eligibility/entry pathways.
-2. Implement Grand Prix invitation qualification points, hybrid threshold-plus-ranking allocation, and the two-assignment cap.
-3. Implement Grand Prix event placement points, cumulative standings, and Grand Prix Final qualification.
-4. Implement national federation selection and country-specific entry quotas for World Championships and World Junior Championships.
+2. Implement the Junior Grand Prix National Qualifier and its zero-to-two assignment entitlement.
+3. Implement Senior Grand Prix invitation qualification points, hybrid threshold-plus-ranking allocation, and the two-assignment cap.
+4. Implement Grand Prix event placement points, cumulative standings, and Grand Prix Final qualification.
+5. Implement national federation selection and country-specific entry quotas for World Championships and World Junior Championships.
 5. Verify the applicable official ISU source documents and freeze the first supported season's category rule tables.
 6. Design the category/season rule-data schema.
 7. Implement age eligibility and season-boundary category selection.
