@@ -79,7 +79,19 @@ The initial game model uses the following competition access rules:
 
 This is the game's initial competition-access model. Additional competitions and country-specific qualification rules can be added through event data rather than hard-coded category checks.
 
-### 4.2 Grand Prix invitations and assignments
+### 4.2 Regional qualification and same-level podium exemption
+
+The player may select a championship pathway during season planning, but selection does not guarantee entry. Regional qualification is normally required before a skater can advance through the applicable national championship pathway.
+
+Apply this podium exemption:
+
+- A skater who finishes in **1st, 2nd, or 3rd place (podium)** at a recognized competition in a competitive level is exempt from the Regional Championships requirement for that same level.
+- The exemption applies only within the same competitive level: Novice results can exempt a Novice skater, Junior results can exempt a Junior skater, and Senior results can exempt a Senior skater.
+- A podium finish at a lower level does not grant an exemption after moving up. For example, a Novice podium does not exempt the skater from Junior Regionals.
+- The exemption removes only the Regional Championships requirement. It does not automatically qualify the skater for National Championships, guarantee a national entry, or replace any applicable federation selection or quota rules.
+- The set of competitions whose podium finishes count as recognized results, and the period for which a podium result remains valid, must be configurable. Do not treat an arbitrary exhibition or unrecognized event as qualifying without an explicit event-data designation.
+
+### 4.3 Grand Prix invitations and assignments
 
 Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Grand Prix event entry lists.
 
@@ -303,8 +315,11 @@ The program validator must return structured rule violations or warnings rather 
 25. Grand Prix Final qualification is based on cumulative results, not a requirement to win both assignments; incomplete assignments are handled explicitly.
 26. World Championships and World Junior Championships require national federation selection and respect country/season entry quotas.
 27. Competition scores, Grand Prix invitation qualification points, Grand Prix series points, and national selection status are stored and evaluated separately.
+28. A same-level podium finish at a recognized competition grants a Regional Championships exemption only for that same competitive level; it does not waive National Championships qualification or federation selection.
 
 ## 8. Open questions and validation required
+
+- Which competition types count as recognized podium results for the Regional exemption, and how long a podium result remains valid (for example, same season only or a defined carry-forward period).
 
 Do not silently treat these as settled:
 
