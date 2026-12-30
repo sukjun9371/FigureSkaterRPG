@@ -89,6 +89,7 @@ class Program:
     elements: list[str]  # planned element codes, combos joined by "+"
     choreo_quality: int = 50  # 0-100, who built the program
     familiarity: int = 50  # 0-100, how well the skater knows it
+    gaps: list = field(default_factory=list)  # empty places, [row, place id]; see layout.py
 
 
 @dataclass

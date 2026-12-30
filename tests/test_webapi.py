@@ -86,10 +86,10 @@ def test_program_edits_and_familiarity():
     before = game.program("free")["familiarity"]
     view = j(game.program_edit("free", "move", index=0, to=2))
     assert view["familiarity"] == before  # moving doesn't cost familiarity
-    view = j(game.program_edit("free", "replace", index=0, code="2T+2T"))
-    assert view["elements"][0]["code"] == "2T+2T" and view["familiarity"] < before
+    view = j(game.program_edit("free", "set", index=0, code="2T"))
+    assert view["elements"][0]["code"] == "2T" and view["familiarity"] < before
     with pytest.raises(ValueError):
-        game.program_edit("free", "add", code="9Q")
+        game.program_edit("free", "set", index=0, code="9Q")
 
 
 def test_a_whole_career_competition_through_json():

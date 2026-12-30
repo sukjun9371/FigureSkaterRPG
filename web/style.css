@@ -225,3 +225,6 @@ tr.you td { color: var(--blue); font-weight: 700; }
 .item.attr { grid-template-columns: 1fr auto; }
 .item.attr .meter { display: block; margin-top: 6px; }
 .note { display: inline-block; white-space: normal; min-width: 11em; font: 500 0.75rem/1.35 var(--font-body); color: var(--muted); }
+.place { font-size: 0.8rem; font-weight: 600; color: var(--blue); }
+.item.prog.empty { border-style: dashed; background: none; }
+details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }

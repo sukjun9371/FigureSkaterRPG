@@ -39,6 +39,7 @@ from .competition_categories import (
 from .condition import condition_modifier, roll_condition
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
+from .layout import choices, most_jumps, move_row, program_rows, set_row
 from .minigame import (
     ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, outcome_for_errors,
     outcome_label,
@@ -270,9 +271,15 @@ class WebGame:
         spec = get_segment_rules(self.current_category, self.season, segment)
         bonus = bonus_positions(p.elements, self.catalog, spec)
         calls = program_calls(p, self.catalog, self.current_category, self.season)
-        for i, code in enumerate(p.elements):
+        skated = iter(range(len(p.elements)))
+        for row in program_rows(p, self.catalog, spec):
+            place = {"place": row.place.label if row.place else "", "fits": self._fits(row.place)}
+            if row.code is None:
+                rows.append({**place, "code": None})
+                continue
+            i, code = next(skated), row.code
             parts = parse_element(code, self.catalog)
-            rows.append({"code": code, "training": [training(s, x) for x in parts],
+            rows.append({**place, "code": code, "training": [training(s, x) for x in parts],
                          "status": [status(s, x, self.catalog, self.rules) for x in parts],
                          "bonus": i in bonus, "notes": calls[i].notes if calls else [], "full": calls[i].full if calls else True})
         return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows, "category": self.current_category,
@@ -283,23 +290,35 @@ class WebGame:
                 "problems": program_problems(p, self.catalog, self.rules, self.current_category, self.season),
                 "warnings": program_warnings(p, s, self.catalog, self.rules)}
 
-    def program_edit(self, segment: str, op: str, index: int | None = None, code: str | None = None,
-                     to: int | None = None) -> dict:
-        """op: 'replace' (index, code), 'add' (code), 'remove' (index), 'move' (index, to).
-        Changing elements costs familiarity; moving doesn't."""
+    @staticmethod
+    def _fits(place) -> str:
+        """What an empty place takes, as codes: "FCSp or FSSp"."""
+        return " or ".join(place.families) if place and place.families and place.kind is ElementType.SPIN else ""
+
+    def program_choices(self, segment: str, index: int, picked: list | None = None) -> dict:
+        """What may go in one place of the program (`index` counts empty places
+        too), after the jumps of a combination `picked` so far."""
+        spec = get_segment_rules(self.current_category, self.season, segment)
+        rows = program_rows(self.skater.programs[segment], self.catalog, spec)
+        place = rows[index].place
+        allowed = {e.code for e in choices(place, self.catalog, list(picked or []))}
+        return {"place": place.label, "min_jumps": place.min_jumps, "max_jumps": most_jumps(rows, index, spec),
+                "place_max": place.max_jumps, "rows": [r for r in self.elements(place.kind.value) if r["code"] in allowed]}
+
+    def program_edit(self, segment: str, op: str, index: int, code: str | None = None, to: int | None = None) -> dict:
+        """op: 'set' (index, code), 'clear' (index), 'move' (index, to). `index`
+        counts empty places too. Changing elements costs familiarity; moving doesn't."""
         p = self.skater.programs[segment]
-        if code is not None:
-            parse_element(code, self.catalog)  # raises for unknown elements
-        if op == "replace":
-            p.elements[index] = code
-        elif op == "add":
-            p.elements.append(code)
-        elif op == "remove":
-            p.elements.pop(index)
-        elif op == "move":
-            p.elements.insert(to, p.elements.pop(index))
-        if op != "move":
+        spec = get_segment_rules(self.current_category, self.season, segment)
+        if op == "move":
+            move_row(p, index, to, self.catalog, spec)
+        elif op in ("set", "clear"):
+            if op == "set":
+                parse_element(code, self.catalog)  # raises for unknown elements
+            set_row(p, index, code if op == "set" else None, self.catalog, spec)
             edit_familiarity(p, self.rules)
+        else:
+            raise ValueError(f"Unknown edit: {op}")
         return self.program(segment)
 
     def program_check(self) -> list[str]:

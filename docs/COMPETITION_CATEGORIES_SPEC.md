@@ -336,6 +336,22 @@ Checked against, for season 2026–27: [Technical Panel Handbook, Single Skating
 - The ISU -0.5 for Novice falls outside elements does not occur, since the game has no such falls.
 - **Later seasons:** any season without its own table uses the latest earlier one and is labelled as carried over.
 
+### 5.6 Fixed places in the program editor (built, PR #15)
+
+A program has one place per element its category and season allow (`skaterrpg/layout.py`,
+from `SEASON_RULES`), and a place only takes elements that belong there:
+
+| Program | Places |
+|---|---|
+| Short (Junior, Senior) | Axel jump, jump combination, solo jump, flying spin, combination spin, spin in one position, step sequence |
+| Senior free | 6 jump elements, combination, flying and choreographic spin, step sequence, choreographic sequence |
+| Junior free | the same without the step sequence |
+| Novice free | 5 jump elements, combination spin, spin in one position, step sequence |
+
+A free skate jump place takes one jump or a combination while combinations are left.
+Empty places stay where they are, can be moved, and are saved (`Program.gaps`). An element
+in an older program that fits no place is shown as "No place for this" and can be removed.
+
 ## 6. Rule data and validation architecture
 
 Requirements must be data-driven and keyed by at least:

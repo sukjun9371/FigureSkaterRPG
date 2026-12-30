@@ -296,6 +296,7 @@ skaterrpg/
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
   competition.py    one event: the field, both segments and the standings
   judging.py        what each element counts for: +REP, no value, program limits
+  layout.py         the fixed places of a program, and what each one takes
   rivals.py         opponents with their own careers: fields, comebacks, development
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls

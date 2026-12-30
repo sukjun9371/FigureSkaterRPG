@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "judging.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "judging.py", "layout.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
   "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rivals.json", "data/rules.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -407,7 +407,7 @@ function programScreen(segment, back) {
       ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>
     <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
-    ${p.rule_spec ? '<div class="card"><h3>' + esc(p.season) + ' rule baseline</h3><p>' +
+    ${p.rule_spec ? '<details class="card"><summary>' + esc(p.season) + ' rules</summary><p>' +
       (p.rule_spec.duration_seconds !== undefined ? 'Duration: ' + Math.floor(p.rule_spec.duration_seconds / 60) + ':' + String(p.rule_spec.duration_seconds % 60).padStart(2, '0') + ' ± ' + (p.rule_spec.duration_tolerance_seconds || 0) + 's<br>' : '') +
       (p.rule_spec.max_jump_elements !== undefined ? 'Jump elements: max ' + p.rule_spec.max_jump_elements + '<br>' : '') +
       (p.rule_spec.requires_axel ? 'Axel-type jump required<br>' : '') +
@@ -425,28 +425,30 @@ function programScreen(segment, back) {
       (p.rule_spec.max_spins !== undefined ? 'Maximum spins: ' + p.rule_spec.max_spins + '<br>' : '') +
       (p.rule_spec.spin_types && p.rule_spec.spin_types.length ? 'Spin types: ' + p.rule_spec.spin_types.join(', ') + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
-      (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</div>' : ""}
+      (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</details>' : ""}
     <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity; a run-through brings it back.</p>
-    <p class="small"><b>To reorder:</b> drag an element by its handle, or press and hold anywhere on it.</p>
+    <p class="small"><b>To reorder:</b> drag an element by its handle, or press and hold anywhere on it. Each place only takes the kind of element it is for.</p>
     ${p.problems.length ? `<div class="banner warn">${p.problems.map(esc).join("<br>")}</div>` : ""}
     ${p.warnings.length ? `<div class="banner">${p.warnings.map(esc).join("<br>")}</div>` : ""}
     <div class="list" id="program">${p.elements.map((e, i) => `
-      <div class="item prog" data-i="${i}">
-        <button class="handle" aria-label="Move ${esc(e.code)}: drag, or use the arrow keys"><span class="num">${i + 1}</span><span class="grip">≡</span></button>
-        <span><span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}${e.notes.map(n => `<br><span class="why ${e.full ? "" : "loss"}">${esc(n)}</span>`).join("")}</span>
+      <div class="item prog${e.code ? "" : " empty"}" data-i="${i}">
+        <button class="handle" aria-label="Move ${esc(e.code || e.place)}: drag, or use the arrow keys"><span class="num">${i + 1}</span><span class="grip">≡</span></button>
+        <span><span class="place">${esc(e.place || "No place for this")}</span><br>${e.code ? `<span class="mono"><b>${esc(e.code)}</b></span><br><span class="why">${e.training.map(pct).join(" / ")} · ${e.status.join(" / ")}</span>${e.bonus ? `<br><span class="why status-mastered">Second-half bonus</span>` : ""}${e.notes.map(n => `<br><span class="why ${e.full ? "" : "loss"}">${esc(n)}</span>`).join("")}` : `<span class="why">Empty${e.fits ? ` · ${esc(e.fits)}` : ""}</span>`}</span>
         <span class="row">
-          <button class="link" data-act="replace" data-i="${i}">Change</button>
-          <button class="link" data-act="remove" data-i="${i}" aria-label="Remove">✕</button>
+          ${e.place ? `<button class="link" data-act="set" data-i="${i}">${e.code ? "Change" : "Choose"}</button>` : ""}
+          ${e.code ? `<button class="link" data-act="clear" data-i="${i}" aria-label="Empty this place">✕</button>` : ""}
         </span>
-      </div>`).join("")}</div>
-    <button class="btn" id="add">Add an element</button>`);
+      </div>`).join("")}</div>`);
   on("back", backToWeek);
   onAll("[data-seg]", el => programScreen(el.dataset.seg, back));
-  on("add", () => pickElement(segment, "add", null));
   onAll("[data-act]", el => {
     const i = Number(el.dataset.i), act = el.dataset.act;
-    if (act === "remove") { api("program_edit", segment, "remove", i, null, null); writeSave(); programScreen(segment, back); }
-    else if (act === "replace") pickElement(segment, "replace", i);
+    if (act === "set") return pickElement(segment, i);
+    const y = window.scrollY;
+    api("program_edit", segment, "clear", i);
+    writeSave();
+    programScreen(segment, back);
+    window.scrollTo(0, y);
   });
   dragToReorder(document.getElementById("program"), (from, to) => {
     const y = window.scrollY;
@@ -530,25 +532,28 @@ function dragToReorder(list, moved) {
   });
 }
 
-function pickElement(segment, op, index, kind = "jump", combo = []) {
-  const tabs = [...KIND_TABS.slice(0, 1), ["combo", "Combination"], ...KIND_TABS.slice(1)];
-  const listKind = kind === "combo" ? "jump" : kind;
-  const rows = api("elements", listKind);
-  const building = kind === "combo";
+// Fill one place of the program. Only elements that belong there are offered.
+function pickElement(segment, index, combo = null, picked = []) {
+  const c = api("program_choices", segment, index, picked);
+  const building = c.min_jumps > 1 || (combo && c.max_jumps > 1);
+  const apply = code => { api("program_edit", segment, "set", index, code); writeSave(); programScreen(segment, "week"); };
+  if (building && picked.length >= c.max_jumps) return apply(picked.join("+"));
   render(`
-    <div class="topbar"><button class="link" id="back">‹ Program</button><h3>${op === "add" ? "Add" : "Change"} element</h3></div>
-    <div class="chips">${tabs.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
-    ${building ? `<div class="card"><p>Combination: <b class="mono">${combo.length ? esc(combo.join("+")) : "pick the first jump"}</b></p>
-      ${combo.length >= 2 ? `<button class="btn primary" id="use">Use ${esc(combo.join("+"))}</button>` : ""}
-      ${combo.length ? `<button class="link" id="clear">Start again</button>` : ""}</div>` : ""}
-    <p class="small muted">You can pick anything, even elements she hasn't learned: they rarely land.</p>
-    <div class="list">${elementRows(rows, () => !(building && combo.length >= 3))}</div>`);
-  const apply = code => { api("program_edit", segment, op, index, code, null); writeSave(); programScreen(segment, "week"); };
+    <div class="topbar"><button class="link" id="back">‹ Program</button><h3>${esc(c.place)}</h3></div>
+    ${c.min_jumps === 1 && c.max_jumps > 1 ? `<div class="chips">
+      <button class="chip" data-combo="" aria-pressed="${!building}">One jump</button>
+      <button class="chip" data-combo="1" aria-pressed="${building}">Combination</button></div>` : ""}
+    ${c.max_jumps === 1 && c.place_max > 1 ? `<p class="small muted">One jump only: the program already has all its combinations.</p>` : ""}
+    ${building ? `<div class="card"><p>Combination: <b class="mono">${picked.length ? esc(picked.join("+")) : "pick the first jump"}</b></p>
+      ${picked.length >= 2 ? `<button class="btn primary" id="use">Use ${esc(picked.join("+"))}</button>` : ""}
+      ${picked.length ? `<button class="link" id="clear">Start again</button>` : ""}</div>` : ""}
+    <p class="small muted">You can pick elements she hasn't learned yet, but they rarely land.</p>
+    <div class="list">${elementRows(c.rows, () => true)}</div>`);
   on("back", () => programScreen(segment, "week"));
-  onAll(".chip", el => pickElement(segment, op, index, el.dataset.kind, []));
-  on("use", () => apply(combo.join("+")));
-  on("clear", () => pickElement(segment, op, index, "combo", []));
-  onAll(".item", el => building ? pickElement(segment, op, index, "combo", combo.concat(el.dataset.code)) : apply(el.dataset.code));
+  onAll("[data-combo]", el => pickElement(segment, index, !!el.dataset.combo));
+  on("use", () => apply(picked.join("+")));
+  on("clear", () => pickElement(segment, index, combo));
+  onAll(".item", el => building ? pickElement(segment, index, true, picked.concat(el.dataset.code)) : apply(el.dataset.code));
 }
 
 // ------------------------------------------------------------------ competition: the pad mini-game

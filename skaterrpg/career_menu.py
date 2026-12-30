@@ -14,7 +14,8 @@ from .career import Career, save_career
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
                                      season_id, segments_for_category)
 from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
-from .models import ElementDef, ElementType, Program, Rules, Skater
+from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
+from .models import ElementDef, Program, Rules, Skater
 from .programs import program_warnings
 from .rivals import rivals_view
 from .scoresheet import SEGMENT_NAMES
@@ -285,55 +286,60 @@ class CareerScreens:
     def edit_programs(self) -> None:
         segment = self.pick_segment("Edit which program?")
         program = self.skater.programs[segment]
+        spec = get_segment_rules(self.career.category, self.season, segment)
         while True:
             self.show_program(program)
-            pick = choose("Change", ["Replace an element", "Add an element", "Remove an element", "Move an element", "Done"])
-            if pick == 4:
+            pick = choose("Change", ["Fill or change a place", "Empty a place", "Move an element", "Done"])
+            if pick == 3:
                 return
-            if pick in (0, 2, 3) and not program.elements:
+            rows = program_rows(program, self.catalog, spec)
+            i = choose("Which place?", [self.row_name(r) for r in rows])
+            if pick == 2:
+                print("\nMove it to before which place?")
+                rest_of = [r for k, r in enumerate(rows) if k != i]
+                to = choose("Position", [self.row_name(r) for r in rest_of] + ["(the end)"])
+                move_row(program, i, to, self.catalog, spec)
                 continue
-            if pick == 0:
-                i = self.pick_slot(program, "Replace which?")
-                program.elements[i] = self.build_element()
-            elif pick == 1:
-                program.elements.append(self.build_element())
-            elif pick == 2:
-                program.elements.pop(self.pick_slot(program, "Remove which?"))
-            else:
-                i = self.pick_slot(program, "Move which?")
-                code = program.elements.pop(i)
-                print("\nMove it to before which element?")
-                options = [f"{c}" for c in program.elements] + ["(the end)"]
-                program.elements.insert(choose("Position", options), code)
-            if pick != 3:  # moving keeps the same elements
-                edit_familiarity(program, self.rules)
-                print(f"  Familiarity is now {program.familiarity} (a run-through week brings it back up).")
+            if pick == 0 and rows[i].place is None:
+                print("  There is no place for this element in the program. You can only empty it.")
+                continue
+            if pick == 1 and not rows[i].code:
+                continue
+            set_row(program, i, self.build_element(rows, i, spec) if pick == 0 else None, self.catalog, spec)
+            edit_familiarity(program, self.rules)
+            print(f"  Familiarity is now {program.familiarity} (a run-through session brings it back up).")
+
+    @staticmethod
+    def row_name(row: Row) -> str:
+        return f"{row.place.label if row.place else 'No place for this':<24} {row.code or '(empty)'}"
 
     def show_program(self, program: Program) -> None:
         print(f"\n{SEGMENT_NAMES[program.segment].upper()}   familiarity {program.familiarity}   "
               f"choreography {program.choreo_quality}")
         bonus = bonus_positions(program.elements, self.catalog,
                                 get_segment_rules(self.career.category, self.season, program.segment))
-        for i, code in enumerate(program.elements):
-            print(f"  {i + 1:>2}. {describe_planned(code, self.skater, self.catalog, self.rules)}"
-                  f"{'   x1.1 bonus' if i in bonus else ''}")
+        skated = iter(range(len(program.elements)))
+        spec = get_segment_rules(self.career.category, self.season, program.segment)
+        for n, row in enumerate(program_rows(program, self.catalog, spec), 1):
+            line = "(empty)"
+            if row.code:
+                line = describe_planned(row.code, self.skater, self.catalog, self.rules)
+                line += "   x1.1 bonus" if next(skated) in bonus else ""
+            print(f"  {n:>2}. {row.place.label if row.place else 'No place for this':<24} {line}")
         for problem in program_problems(program, self.catalog, self.rules, self.career.category, self.season):
             print(f"  ! Rule: {problem}")
         for warning in program_warnings(program, self.skater, self.catalog, self.rules):
             print(f"  ! {warning}")
 
-    def pick_slot(self, program: Program, prompt: str) -> int:
-        return choose(prompt, program.elements)
-
-    def build_element(self) -> str:
-        """Pick a single element or build a jump combination."""
-        kinds = ["Jump", "Jump combination", "Spin", "Step sequence", "Choreographic sequence"]
-        kind = choose("What kind?", kinds)
-        if kind == 1:
-            jumps = [pick_from(ElementType.JUMP, self.skater, self.catalog, self.rules, "First jump").code]
-            jumps.append(pick_from(ElementType.JUMP, self.skater, self.catalog, self.rules, "Second jump").code)
-            if choose("Add a third jump?", ["No", "Yes"]) == 1:
-                jumps.append(pick_from(ElementType.JUMP, self.skater, self.catalog, self.rules, "Third jump").code)
-            return "+".join(jumps)
-        element_type = {0: ElementType.JUMP, 2: ElementType.SPIN, 3: ElementType.STEP, 4: ElementType.CHOREO}[kind]
-        return pick_from(element_type, self.skater, self.catalog, self.rules, "Which one?").code
+    def build_element(self, rows: list[Row], index: int, spec: dict) -> str:
+        """Pick what goes in one place; only elements that belong there are offered."""
+        place = rows[index].place
+        size = most_jumps(rows, index, spec)
+        if size > place.min_jumps:
+            size = place.min_jumps + choose("How many jumps?", ["One jump", "Two jumps", "Three jumps"][place.min_jumps - 1:size])
+        picked: list[str] = []
+        for n in range(size):
+            prompt = place.label if size == 1 else f"Jump {n + 1} of {size}"
+            options = choices(place, self.catalog, picked)
+            picked.append(pick_from(place.kind, self.skater, self.catalog, self.rules, prompt, options).code)
+        return "+".join(picked)

@@ -10,6 +10,7 @@ import copy
 from typing import Any
 
 from .judging import judge_program
+from .layout import program_rows
 
 CATEGORIES = ("novice", "junior", "senior")
 CATEGORY_LABELS = {"novice": "Novice", "junior": "Junior", "senior": "Senior"}
@@ -260,7 +261,9 @@ def program_problems(program, catalog: dict, rules, category: str, season: str) 
     what is missing, and which elements would not count in full."""
     entries = [entry.split("+") for entry in program.elements]
     found = _missing(entries, catalog, category, season, program.segment)
-    for i, call in enumerate(program_calls(program, catalog, category, season), 1):
+    rows = program_rows(program, catalog, get_segment_rules(category, season, program.segment))
+    numbers = [n for n, row in enumerate(rows, 1) if row.code]  # as listed, empty places counted
+    for i, call in zip(numbers, program_calls(program, catalog, category, season)):
         found += [f"{i}. {note}." for note in call.notes if not call.full]
     return found
 

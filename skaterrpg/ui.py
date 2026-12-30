@@ -127,8 +127,10 @@ CATEGORIES = [
 ]
 
 
-def pick_from(kind: ElementType, skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str) -> ElementDef:
-    elements = [e for e in catalog.values() if e.type is kind]
+def pick_from(kind: ElementType, skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str,
+              elements: list[ElementDef] | None = None) -> ElementDef:
+    """One element of a kind, or of the given `elements`."""
+    elements = elements or [e for e in catalog.values() if e.type is kind]
     print(f"\n        {'Element':<38}{'trained':>8}  {'status':<9}")
     return elements[choose(prompt, [element_line(skater, e, catalog, rules) for e in elements])]
 
