@@ -62,6 +62,14 @@ def load_names(path: Path | None = None) -> dict[str, list[str]]:
     return data
 
 
+def load_week_events(path: Path | None = None) -> dict:
+    return _read_json(path or DATA_DIR / "week_events.json")
+
+
+def load_milestones(path: Path | None = None) -> list[dict]:
+    return _read_json(path or DATA_DIR / "milestones.json")["milestones"]
+
+
 def skater_from_dict(data: dict) -> Skater:
     data = dict(data)
     programs = {}

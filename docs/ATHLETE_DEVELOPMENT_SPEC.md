@@ -552,3 +552,17 @@ All numbers are PROVISIONAL, in `data/rules.json`.
 4. **Attribute sessions:** skating skills (also some Footwork), musicality (some Artistry), performance (Artistry), mental training (a little Composure, up to 80), and fitness (Stamina). Jumping, Spinning and Footwork grow from training their elements; choreographic elements build Artistry. An element at her limit can still be practised for its attribute.
 5. **Effects of the new attributes, to be confirmed by the owner:** Presentation is 40% Artistry, 30% Musicality and 30% Composure (was 70% Artistry). Mentality softens the penalty a bad landing puts on the next jump of a combination: none at 50, 40% less at 100.
 6. **Old saves (format 7)** keep every value. Skating becomes Skating Skills. Musicality starts equal to Artistry with at least 10 points of room, Mentality at the neutral 50 with potential 70, and the choreographic spin at the level of her choreographic sequence.
+
+### D21. Easier PCS, reputation, more chance (2026-12-30)
+
+Owner feedback after playing: components were too hard to raise, reputation should count, and
+rest and attribute sessions should vary too. Replaces D20 points 4 and 5 where they differ. All numbers PROVISIONAL.
+
+1. **Attribute sessions give more:** 3 points per session (was 2), at full speed until 20 points below her limit (was 40).
+2. **More weight on trainable attributes:** Composition is 40% choreography, 30% familiarity and 30% Musicality (was 60/40 without Musicality). Presentation is 45% Artistry, 45% Musicality and 10% Composure (was 40/30/30).
+3. **Limits can rise:** at her potential, an attribute session raises the potential itself, about 1 point per 2 sessions, at most 10 points per attribute. Only the five attributes with their own session (skating skills, musicality, artistry, mentality, stamina), so jump and spin limits do not move. An event between weeks never raises a limit.
+4. **Reputation (0-100)** adds up to 1.0 to each of the three component marks, about 12 points over both programs in Senior. Every placing earns some, more at bigger events (win: Local 4, Regional 7, National 12, International 18), less the closer she is to the limit of that level (20, 40, 65, 100) and category (Novice 20, Junior 50, Senior 100). Bad results cost nothing; 8% fades each season. Rivals have a reputation from their level and ability. This is the skater's reputation; the club reputation of recruiting is separate.
+5. **Every session varies:** breakthrough (7%, double), good (20%, x1.4), normal (45%), slow (21%, x0.6), nothing worked (7%, x0.1). Rest varies less (x0.3 to x1.6). The average stays about the same.
+6. **Week events:** about one week in five has a small surprise (a cold, a good weekend, a visiting coach), from `data/week_events.json`. None is a lasting setback.
+7. **Pacing** still meets D9 (at 13: all singles and doubles, 2.3 of 5 triples, 3.1 of 4 spins at level 4). In the simulated childhood, 12% of the sessions go to other things and 15% of the rest to attributes. Thirty sessions on the three component attributes now give about +17 PCS at age 13 (was +7), +8 at 17 (was +6) and +5 at 19 (was +2).
+8. **Save format 8:** her past results count for reputation; everything else is kept.

@@ -69,7 +69,7 @@ The weeks and all these numbers are in `data/calendar.json`. The Grand Prix rule
 | Session | Effect |
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
-| Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential; energy -5 (fitness -8) |
+| Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
 | Program run-through | familiarity +7 for one program; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
@@ -84,11 +84,19 @@ long-term attribute that only matters while she skates a program (late elements 
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
 
+**No two sessions are alike.** Every session, rest included, can be a breakthrough or a
+day when nothing works, and about one week in five brings a small surprise.
+
+**Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
+to each component mark. **Career record** shows her medals, best scores, achievements and
+the results of every season.
+
 **Current attributes and potential.** Each of the eight attributes (jumping, spinning,
 skating skills, footwork, musicality, artistry, stamina, mentality) has a current value
 and its own potential, shown as `Jumping 70/76`. The current value counts when she
 skates; the potential sets how fast and how far she can learn. Growth slows close to her
-potential and stops there. Musicality and artistry shape the Presentation mark, and
+potential. The five attributes with their own session can then still raise the potential
+itself, by at most 10 points. Musicality and artistry shape the Presentation mark, and
 mentality helps her recover from a bad landing inside a combination. All numbers are
 provisional.
 
@@ -297,6 +305,9 @@ skaterrpg/
   competition.py    one event: the field, both segments and the standings
   judging.py        what each element counts for: +REP, no value, program limits
   layout.py         the fixed places of a program, and what each one takes
+  records.py        career record: medals, best scores, achievements, seasons
+  reputation.py     how reputation is earned and what it adds to the components
+  week_events.py    small surprises between weeks
   rivals.py         opponents with their own careers: fields, comebacks, development
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls
@@ -354,7 +365,7 @@ An executor is anything with an `attempt(task)` method.
   `+REP`, 80% of its base value; elements beyond the program's limits get `*`, no value.
   The program editor shows this before she skates, the score sheet afterwards. The full
   list and the sources are in `docs/COMPETITION_CATEGORIES_SPEC.md`, section 5.5.
-- **Components**: Composition (choreography quality and familiarity), Presentation
+- **Components** (all rise with reputation): Composition (choreography quality, familiarity, musicality), Presentation
   (artistry, musicality and composure, lower after falls), Skating Skills. Marks are 0.25
   to 10 in quarter steps. PCS = sum x 1.33 (short) or 2.67 (free); Novice x 1.7.
 - **Falls** cost 1, 1, 2, 2, then 3 each in Senior, 1 each in Junior, nothing in Novice.

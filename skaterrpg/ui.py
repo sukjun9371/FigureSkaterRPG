@@ -71,7 +71,7 @@ def show_skater(skater: Skater, rules: Rules | None = None) -> None:
     condition = skater.condition
     if rules:
         condition += f" ({condition_modifier(skater.condition, rules):+d})"
-    print(f"  Composure {skater.composure}  Energy {skater.energy}  Condition {condition}"
+    print(f"  Reputation {skater.reputation}  Composure {skater.composure}  Energy {skater.energy}  Condition {condition}"
           f"  Traits: {', '.join(skater.traits) or '-'}")
     print(f"  Strengths: {', '.join(skater.strengths) or '-'}   Weaknesses: {', '.join(skater.weaknesses) or '-'}")
     for seg, prog in skater.programs.items():

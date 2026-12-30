@@ -4,7 +4,8 @@ in any mix, also twice the same (design decision D18):
     train an element   +training % on one element (see element_gain), and a
                        little of its attribute (jumping, spinning, footwork, artistry)
     attribute session  skating skills, musicality, performance, mental training
-                       or fitness: that attribute grows toward its potential
+                       or fitness: that attribute grows toward its potential,
+                       and once there, slowly raises the potential itself
     run-through        +familiarity with one program
     rest               restores Energy
 
@@ -14,6 +15,9 @@ Low Energy makes a bad week more likely and hurts in competition; for now it
 does not change training gains (design decision D7). Costs are the same for
 every skater: Stamina does not change them, it only matters while skating a
 program (design decision D4).
+
+No session is quite like another: each one, rest included, rolls how it went
+(session_days: from "Breakthrough" to "Nothing worked"), which scales what it gives.
 
 All numbers are in data/rules.json under "training". Functions change the
 skater and return a short report line for the screen.
@@ -37,18 +41,58 @@ def use_energy(skater: Skater, amount: float) -> None:
     skater.energy = _clamp(skater.energy - amount)
 
 
+def roll_session(rules: Rules, rng: random.Random) -> dict:
+    """How this session goes: {"name", "rest", "factor"}, from session_days."""
+    days = rules.training["session_days"]
+    return rng.choices(days, [d["chance"] for d in days])[0]
+
+
+def _scaled(points: float, factor: float, rng: random.Random) -> int:
+    """points x factor as a whole number; the fraction is a chance of one more."""
+    exact = points * factor
+    return int(exact) + (rng.random() < exact % 1)
+
+
+def _day(day: dict, key: str = "name") -> str:
+    return f"{day[key]}! " if day["factor"] > 1 else f"{day[key]}. " if day["factor"] < 1 else ""
+
+
 def attribute_gain(skater: Skater, name: str, base: float, rules: Rules) -> int:
     """Points an attribute grows from one session aimed at it.
 
     base x how much room is left under her potential (full speed while she is
-    at least attribute_room points below it). At least 1 while below
+    at least session_room points below it). At least 1 while below
     potential, never past it, nothing once she has reached it.
     """
     room = skater.potential_of(name) - skater.stat(name)
     if room <= 0:
         return 0
-    gain = base * min(1.0, room / rules.training["attribute_room"])
+    gain = base * min(1.0, room / rules.training["session_room"])
     return min(room, max(1, round(gain)))
+
+
+def limit_room(skater: Skater, name: str, rules: Rules) -> float:
+    """How many points training can still raise this potential."""
+    if name not in rules.training["attributes"]:
+        return 0
+    left = rules.training["limit_most"] - skater.limit_raised.get(name, 0)
+    return max(0, min(left, 99 - skater.potential_of(name)))
+
+
+def can_train_attribute(skater: Skater, name: str, rules: Rules) -> bool:
+    return skater.stat(name) < skater.potential_of(name) or limit_room(skater, name, rules) > 0
+
+
+def raise_limit(skater: Skater, name: str, rules: Rules, factor: float = 1) -> int:
+    """A session at her potential pushes it up: limit_step x factor points,
+    counted until a whole one is reached. Returns the points gained."""
+    before = skater.limit_raised.get(name, 0)
+    after = min(rules.training["limit_most"], before + rules.training["limit_step"] * factor)
+    skater.limit_raised[name] = after
+    up = int(after) - int(before)
+    skater.potential[name] = skater.potential_of(name) + up
+    skater.stats[name] = skater.stat(name) + up
+    return up
 
 
 def small_gain(skater: Skater, name: str, average: float, rules: Rules, rng: random.Random) -> int:
@@ -112,14 +156,15 @@ def train_element(
         raise ValueError(f"Can't train {element.code}: {why}")
     before_status = status(skater, element, catalog, rules)
     before = training(skater, element)
-    gain = element_gain(skater, element, rules, rng)
+    day = roll_session(rules, rng)
+    gain = min(ceiling(skater, element, rules) - before, _scaled(element_gain(skater, element, rules, rng), day["factor"], rng))
     skater.consistency[element.code] = before + gain
     fill_ladders(skater, catalog)
     extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat], rules, rng)
     cost = rules.training["energy"]
     use_energy(skater, cost["jump"] if element.is_jump else cost["element"])
     after_status = status(skater, element, catalog, rules)
-    line = f"{element.code} training: {before}% -> {before + gain}% (+{gain})" + _also(element.stat, extra)
+    line = _day(day) + f"{element.code} training: {before}% -> {before + gain}% (+{gain})" + _also(element.stat, extra)
     if after_status != before_status and after_status in (LEARNED, MASTERED):
         line += f"  {after_status.upper()}!"
     top = ceiling(skater, element, rules)
@@ -132,26 +177,38 @@ def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random)
     """One session aimed at an attribute (rules.json "attributes")."""
     session = rules.training["attributes"][name]
     before = skater.stat(name)
-    skater.stats[name] = before + attribute_gain(skater, name, session["gain"], rules)
+    if not can_train_attribute(skater, name, rules):
+        raise ValueError(f"She can't get any better at {name.replace('_', ' ')}.")
+    day = roll_session(rules, rng)
+    at_limit = before >= skater.potential_of(name)
+    if at_limit:
+        raise_limit(skater, name, rules, day["factor"])
+    else:
+        gain = _scaled(attribute_gain(skater, name, session["gain"], rules), day["factor"], rng)
+        skater.stats[name] = min(skater.potential_of(name), before + gain)
     extra = "".join(_also(k, small_gain(skater, k, v, rules, rng)) for k, v in session["also"].items())
     use_energy(skater, rules.training["energy"]["fitness" if name == "stamina" else "attribute"])
-    line = f"{session['label']}: {name.replace('_', ' ')} {before} -> {skater.stats[name]}" + extra
-    if skater.stat(name) >= skater.potential_of(name):
-        line += f"  (at her potential, {skater.potential_of(name)})"
+    line = _day(day) + f"{session['label']}: {name.replace('_', ' ')} {before} -> {skater.stats[name]}" + extra
+    if at_limit:
+        line += "  Her limit went up!" if skater.stat(name) > before else "  (at her limit; keep going to raise it)"
+    elif skater.stat(name) >= skater.potential_of(name):
+        line += "  (she reached her limit; more training can raise it a little)"
     return line
 
 
-def run_through(skater: Skater, program: Program, rules: Rules) -> str:
+def run_through(skater: Skater, program: Program, rules: Rules, rng: random.Random) -> str:
     before = program.familiarity
-    program.familiarity = _clamp(before + rules.training["run_through_familiarity"])
+    day = roll_session(rules, rng)
+    program.familiarity = _clamp(before + rules.training["run_through_familiarity"] * day["factor"])
     use_energy(skater, rules.training["energy"]["run_through"])
-    return f"Run-through: {program.segment} program familiarity {before} -> {program.familiarity}"
+    return _day(day) + f"Run-through: {program.segment} program familiarity {before} -> {program.familiarity}"
 
 
-def rest(skater: Skater, rules: Rules, sessions: int = 1) -> str:
+def rest(skater: Skater, rules: Rules, rng: random.Random, sessions: int = 1) -> str:
     before = skater.energy
-    use_energy(skater, -rules.training["energy"]["rest"] * sessions)
-    return f"Rest: energy {before} -> {skater.energy}"
+    day = roll_session(rules, rng)
+    use_energy(skater, -rules.training["energy"]["rest"] * sessions * day["rest_factor"])
+    return _day(day, "rest") + f"Rest: energy {before} -> {skater.energy}"
 
 
 def competition_energy(skater: Skater, rules: Rules) -> None:

@@ -51,6 +51,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #13: docs | 2026-12-30 | Season planning, qualification, two sessions a week, eight attributes, rivals (design only); `CLAUDE.md` | Merged |
 | PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version. Season plan: events by category, qualification, Grand Prix, Worlds selection | Merged |
 | PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
+| PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, reputation, variable sessions and week events (D21), career record with achievements | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -81,7 +82,7 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 - **Under-rotated** (`<`) jumps keep 80% of base value; a repeated solo triple (`+REP`) 80%;
   an element beyond the limits (`*`) nothing.
 - **Spins/steps** that go wrong lose a level (CCoSp4 becomes CCoSp3).
-- **Components (PCS):** Composition (choreography quality + familiarity), Presentation
+- **Components (PCS):** all rise with reputation (up to +1.0 each). Composition (choreography quality, familiarity, musicality), Presentation
   (artistry, musicality and composure, minus per fall), Skating Skills. Marks 0.25-10 in
   quarter steps. Factor x1.33 short, x2.67 free, x1.7 Novice.
 - **Fall deductions:** Senior -1, -1, -2, -2, then -3 each; Junior -1 each; Novice none.
@@ -196,13 +197,15 @@ A fall is always -5.
 | Session | Effect |
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
-| Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential; energy -5 (fitness -8) |
+| Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
 | Program run-through | familiarity +7 for one program; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
 - Energy costs are the same for every skater; stamina only matters inside programs.
 - Every week 6 energy comes back on its own.
+- **How a session goes** varies, rest included: from a breakthrough (double) to nothing worked (x0.1).
+  About one week in five also has a small surprise (`week_events.json`).
 - **Gain per session** = base x potential/70 x (room left under her limit, never below 25%) x
   condition, +-25% random, at least 1. Energy doesn't change gains for now (D7). Base by
   element (D8, provisional):

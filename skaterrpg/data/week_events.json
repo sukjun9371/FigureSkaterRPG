@@ -1,0 +1,19 @@
+{
+  "_comment": "Small surprises between weeks (week_events.py). chance: how often a week has one. weight: how likely each is among them. effect: energy, composure, familiarity (every program), reputation, or an attribute, in points; attributes never pass her limit. No event is a lasting setback. PROVISIONAL.",
+  "chance": 0.2,
+  "events": [
+    {"text": "She caught a cold.", "weight": 3, "effect": {"energy": -15}},
+    {"text": "She slept badly all week.", "weight": 3, "effect": {"energy": -8}},
+    {"text": "The rink was closed for two days, so she rested.", "weight": 3, "effect": {"energy": 12, "familiarity": -3}},
+    {"text": "New boots: she had to find her balance again.", "weight": 2, "effect": {"familiarity": -5}},
+    {"text": "A bad fall in practice shook her confidence.", "weight": 2, "effect": {"composure": -2}},
+    {"text": "School exams kept her up late.", "weight": 2, "effect": {"energy": -10}},
+    {"text": "A weekend with friends did her good.", "weight": 3, "effect": {"energy": 10, "composure": 1}},
+    {"text": "An ice show inspired her.", "weight": 2, "effect": {"artistry": 2}},
+    {"text": "She discovered a composer she loves.", "weight": 2, "effect": {"musicality": 2}},
+    {"text": "A visiting coach worked on her edges.", "weight": 2, "effect": {"skating_skills": 2}},
+    {"text": "She watched old programs and found new ideas for hers.", "weight": 2, "effect": {"familiarity": 5}},
+    {"text": "A video of her skating went around online.", "weight": 1, "effect": {"reputation": 2}},
+    {"text": "A talk with a retired champion calmed her nerves.", "weight": 2, "effect": {"composure": 2, "mentality": 1}}
+  ]
+}

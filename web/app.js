@@ -8,8 +8,8 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "judging.py", "layout.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "webapi.py",
-  "data/calendar.json", "data/elements.csv", "data/events.json", "data/names.json", "data/rivals.json", "data/rules.json",
+  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "training.py", "week_events.py", "webapi.py",
+  "data/calendar.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 const SAVE_KEY = "figure-skater-rpg.career";
@@ -121,7 +121,7 @@ function skaterCard(s, withPrograms = true, categoryOverride = null) {
       <div class="row"><h2>${esc(s.name)}</h2><span class="mono muted">${s.age}</span></div>
       <p class="muted small">${esc(s.club)} · ${esc(s.blurb)}</p>
       <div class="stack">${stats}</div>
-      <p class="small muted">Current / potential · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)} · Competitive Judgment ${s.competitive_judgment} <span class="muted">(simulation only)</span></p>
+      <p class="small muted">Current / potential · reputation ${s.reputation}${s.reputation_bonus ? ` (+${s.reputation_bonus} on each component)` : ""} · composure ${s.composure} · energy ${s.energy} · condition ${esc(s.condition)} · Competitive Judgment ${s.competitive_judgment} <span class="muted">(simulation only)</span></p>
       ${tags ? `<div class="tags">${tags}</div>` : ""}
       ${programs}
     </div>`;
@@ -245,11 +245,11 @@ function weekScreen(w) {
       <button class="btn primary" id="train">Train an element<small>Jumps, spins, steps</small></button>
       <div class="grid2">
         <button class="btn" id="attributes">Train an attribute<small>Skating, music, performance, mind, fitness</small></button>
-        <button class="btn" id="rest">Rest<small>Energy +${w.rest_gain}</small></button>
+        <button class="btn" id="rest">Rest<small>Energy about +${w.rest_gain}</small></button>
       </div>
       <div class="grid2">
-        ${w.category === "novice" ? "" : `<button class="btn" id="run-short">Run-through SP<small>Familiarity +${w.run_through_gain}</small></button>`}
-        <button class="btn" id="run-free">Run-through FS<small>Familiarity +${w.run_through_gain}</small></button>
+        ${w.category === "novice" ? "" : `<button class="btn" id="run-short">Run-through SP<small>Familiarity about +${w.run_through_gain}</small></button>`}
+        <button class="btn" id="run-free">Run-through FS<small>Familiarity about +${w.run_through_gain}</small></button>
       </div>`;
   render(`
     <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(w.season_label)} · ${esc(title(w.category))} · week ${w.week} of ${w.weeks}</h3></div>
@@ -270,7 +270,11 @@ function weekScreen(w) {
       <button class="btn" id="calendar">Season plan</button>
       <button class="btn" id="skater">Her profile</button>
     </div>
-    <button class="btn" id="rivals">Rivals</button>`);
+    <div class="grid2">
+      <button class="btn" id="record">Career record</button>
+      <button class="btn" id="rivals">Rivals</button>
+    </div>`);
+  on("record", recordScreen);
   on("rivals", rivalsScreen);
   const done = r => { writeSave(); weekScreen(r); };
   on("menu", startScreen);
@@ -333,10 +337,10 @@ function trainScreen(kind) {
 function attributeScreen() {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train an attribute</h3></div>
-    <p class="muted small">One session. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
+    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
     <div class="list">${api("attributes").map(a => `
       <button class="item attr" data-id="${a.id}" ${a.trainable ? "" : "disabled"}>
-        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>
+        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}
           <span class="meter"><span class="pot" style="width:${a.potential}%"></span><span class="cur" style="width:${a.current}%"></span></span></span>
         <span class="mono small">${a.current}/${a.potential}</span>
       </button>`).join("")}</div>`);
@@ -393,6 +397,30 @@ function rivalsScreen() {
       <div class="item${r.retired ? " off" : ""}" style="cursor:default"><span class="code">${r.ahead}–${r.behind}</span>
         <span><b>${esc(r.name)}</b><br><span class="why">${r.retired ? "Retired" : `${r.age} · ${esc(title(r.category))}`} · met ${r.met}×<br>Best: ${r.best.place}. at ${esc(r.best.event)}<br>Last: ${r.last.place}. at ${esc(r.last.event)}</span></span><span></span></div>`).join("")}</div>
       <p class="small muted">The first number is how often she finished ahead of them.</p>` : `<div class="card"><p>Nobody yet. Rivals show up here once she meets them a second time.</p></div>`}`);
+  on("back", backToWeek);
+}
+
+// ------------------------------------------------------------------ career record
+
+function recordScreen() {
+  const r = api("record");
+  const [gold, silver, bronze] = r.medals;
+  const medal = n => n <= 3 ? `<span class="medal m${n}">${n}</span>` : `<span class="medal">${n}</span>`;
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Career record</h3></div>
+    ${r.competitions ? `
+    <div class="card">
+      <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
+      <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation} of 100</p>
+      ${r.best.map(b => `<p class="small">Best ${esc(b.category)} score: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}, ${esc(b.season)}</span></p>`).join("")}
+    </div>
+    <h3>Achievements</h3>
+    <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}, ${esc(a.season)}</span></p>`).join("")}</div>
+    ${r.seasons.map(s => `<h3>${esc(s.label)} · ${esc(s.category)}</h3>
+      <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
+        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
+        <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`
+    : `<div class="card"><p>No competitions yet. Her results, medals and achievements will be kept here, season by season.</p></div>`}`);
   on("back", backToWeek);
 }
 

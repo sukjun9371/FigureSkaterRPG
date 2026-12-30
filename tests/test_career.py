@@ -11,7 +11,7 @@ from skater_fixtures import load_skater, load_skaters
 from skaterrpg.minigame import hold_chance, landing_check
 from skaterrpg.models import ATTRIBUTES, ElementType, Outcome, Program
 from skaterrpg.programs import program_warnings, validate_program
-from skaterrpg.training import attribute_gain, element_gain, rest, train_element, train_attribute, use_energy
+from skaterrpg.training import attribute_gain, can_train_attribute, element_gain, rest, train_element, train_attribute, use_energy
 
 CATALOG = load_catalog()
 RULES = load_rules()
@@ -150,8 +150,8 @@ def test_energy_costs_do_not_depend_on_stamina():  # D4: stamina only matters in
 
 def test_rest_restores_energy_within_limits():
     skater = blank_skater(energy=50)
-    rest(skater, RULES)
-    assert skater.energy == 50 + RULES.training["energy"]["rest"]
+    rest(skater, RULES, random.Random(0))
+    assert 50 < skater.energy <= 100
     use_energy(skater, -500)
     assert skater.energy == 100
     use_energy(skater, 500)
@@ -187,17 +187,20 @@ def test_higher_spin_and_step_levels_learn_slower():
 # ---------------------------------------------------------------- attributes and potential
 
 
-def test_fitness_grows_stamina_toward_potential_and_stops_there():
+def test_fitness_grows_stamina_to_her_limit_then_raises_the_limit():
     skater = blank_skater(potential={"stamina": 90})
     skater.stats["stamina"] = 40
     gains, rng = [], random.Random(0)
-    for _ in range(60):
+    while can_train_attribute(skater, "stamina", RULES):
         skater.energy = 100
         before = skater.stat("stamina")
         train_attribute(skater, "stamina", RULES, rng)
         gains.append(skater.stat("stamina") - before)
-    assert skater.stat("stamina") == 90
-    assert gains[0] > gains[30] > gains[-1] == 0  # diminishing, then nothing at potential
+    limit = 90 + RULES.training["limit_most"]
+    assert skater.stat("stamina") == skater.potential_of("stamina") == min(99, limit)
+    assert 30 < len(gains) < 80 and sum(gains[:15]) > 2 * sum(gains[-15:])  # quick at first, slow once she raises her limit
+    with pytest.raises(ValueError):
+        train_attribute(skater, "stamina", RULES, rng)
 
 
 def test_more_room_under_potential_grows_faster():

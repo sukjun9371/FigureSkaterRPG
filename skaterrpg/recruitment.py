@@ -134,8 +134,10 @@ def _attribute_pick(skater: Skater, rules: Rules) -> str | None:
 
 
 def _childhood_session(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random) -> None:
+    if rng.random() < rules.recruitment["idle_share"]:
+        return
     if skater.energy - rules.training["energy"]["jump"] < rules.recruitment["rest_below_energy"]:
-        rest(skater, rules)
+        rest(skater, rules, rng)
         return
     attribute = _attribute_pick(skater, rules)
     element = None if attribute and rng.random() < rules.recruitment["attribute_share"] else _coach_pick(skater, catalog, rules, rng)
@@ -144,7 +146,7 @@ def _childhood_session(skater: Skater, catalog: dict[str, ElementDef], rules: Ru
     elif attribute:
         train_attribute(skater, attribute, rules, rng)
     else:
-        rest(skater, rules)
+        rest(skater, rules, rng)
 
 
 def simulate_childhood(
