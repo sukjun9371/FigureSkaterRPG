@@ -6,9 +6,22 @@ this screen existed. Achievements are listed in data/milestones.json.
 
 from __future__ import annotations
 
-from .competition_categories import CATEGORIES, CATEGORY_LABELS, season_id
+from collections.abc import Callable
+
+from .competition_categories import CATEGORIES, CATEGORY_LABELS
 from .data_loader import load_milestones
 from .models import Event
+
+
+def season_label(age: int, season: int, levels: dict[int, str], number: int) -> str:
+    """How seasons are named on screen: her age and how many seasons she has been
+    at that level, "Age 18 · Senior season 3". Never a calendar year. `age` and
+    `season` are the current ones; levels is the category of each season."""
+    then = f"Age {age - (season - number)}"
+    level = levels.get(number)
+    if level is None:
+        return then
+    return f"{then} · {CATEGORY_LABELS[level]} season {sum(n <= number and x == level for n, x in levels.items())}"
 
 
 def _reached(m: dict, h: dict, events: dict[str, Event]) -> bool:
@@ -18,10 +31,9 @@ def _reached(m: dict, h: dict, events: dict[str, Event]) -> bool:
             and ("tier" not in m or (event is not None and event.tier >= m["tier"])))
 
 
-def career_record(history: list[dict], season: int, start_year: int, events: dict[str, Event]) -> dict:
-    """Everything the record screens show. `season` and `start_year` are the current ones."""
-    label = lambda n: season_id(start_year - season + n)  # noqa: E731
-    name = lambda h: events[h["event"]].name if h["event"] in events else h["event"]  # noqa: E731
+def career_record(history: list[dict], label: Callable[[int], str], events: dict[str, Event]) -> dict:
+    """Everything the record screens show. label: names a season by its number."""
+    name = lambda h: h.get("name") or (events[h["event"]].name if h["event"] in events else h["event"])  # noqa: E731
     best: dict[str, dict] = {}
     seasons: dict[int, dict] = {}
     for h in history:
@@ -39,7 +51,7 @@ def career_record(history: list[dict], season: int, start_year: int, events: dic
         first = next(((i, h) for i, h in enumerate(history) if _reached(m, h, events)), None)
         if first:
             i, h = first
-            achievements.append((i, {"label": m["label"], "event": name(h), "season": label(h["season"]), "place": h["place"]}))
+            achievements.append((i, {"label": m["label"], "event": name(h), "season": label(h["season"]), "season_number": h["season"], "place": h["place"]}))
     achievements = sorted(reversed(achievements), key=lambda a: -a[0])  # newest first
     return {
         "competitions": len(history),

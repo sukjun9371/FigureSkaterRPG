@@ -70,6 +70,8 @@ class Competition:
         field = build_field(pool or [], event, category, skater.name, names, catalog, rules, rng)
         self.entries = skate_field(field, week, catalog, rules, category, season, rng) + [self.player]
         self.results: dict[str, SegmentResult] = {}
+        # What she came with. Changes between the segments count here only.
+        self._entered = {s: (list(p.elements), list(p.gaps), p.familiarity) for s, p in skater.programs.items()}
 
     def skate(self, segment: str) -> SegmentResult:
         """Skate a segment with the competition's executor (terminal, auto)."""
@@ -83,6 +85,27 @@ class Competition:
         self.results[segment] = result
         setattr(self.player, segment, result.total)
         return result
+
+    def restore_programs(self) -> bool:
+        """After the event: her programs are again as she entered them. True if one had been changed."""
+        changed = False
+        for segment, (elements, gaps, familiarity) in self._entered.items():
+            p = self.skater.programs[segment]
+            changed |= p.elements != elements
+            p.elements, p.gaps, p.familiarity = list(elements), list(gaps), familiarity
+        return changed
+
+    def situation(self) -> str:
+        """Where she stands after the short program, to decide what the free skate needs."""
+        order = self.standings("short")
+        at = next(i for i, e in enumerate(order) if e.is_player)
+        gap = lambda i: f"{abs((order[i].short or 0) - (order[at].short or 0)):.2f}"  # noqa: E731
+        parts = [] if at == 0 else [f"{gap(0)} behind the leader"]
+        if at > 2:
+            parts.append(f"{gap(2)} behind third place")
+        if at + 1 < len(order):
+            parts.append(f"{gap(at + 1)} ahead of place {at + 2}")
+        return f"Place {at + 1} after the short: {', '.join(parts)}."
 
     def standings(self, after: str) -> list[Entry]:
         """Ranking after 'short' (by short score) or 'free' (by total)."""

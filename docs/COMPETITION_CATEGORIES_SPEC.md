@@ -61,6 +61,13 @@ Competition orchestration must therefore be category-aware:
 - Novice: start directly with Free Skate, then finish the event.
 - Junior/Senior: Short Program first, then Free Skate, then finish the event.
 
+### Changing the free skate after the short (owner's request, built 2026-12-30)
+
+- Between the segments the player sees her place, the gaps to the leader, to third place and to the next skater, and may edit the free skate with the normal editor and rules. The editor shows the planned base value.
+- Changes count for this competition only. Afterwards the free skate and its familiarity are back to what she entered with.
+- Each changed element costs familiarity for that free skate, as in training weeks; reordering is free. PROVISIONAL.
+- Not for Novice, which has only a free skate. Opponents do not change their programs.
+
 ## 4. Competition calendar, eligibility, and qualification
 
 Competition availability is determined by the skater's selected category for the season and the event's entry pathway. Being age-eligible for a category does not automatically make a skater eligible for every competition in that category.
@@ -198,10 +205,14 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 | World and World Junior selection | top 2 at Nationals; no discretionary replacements |
 | Registration and invitation deadline | the week before the event |
 
-- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events, sent in week 14.
+- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events. They are sent as soon as she qualifies (owner's decision, 2026-12-30): at the start of the season, before the season plan, if last season's results are enough; otherwise after the competition that qualifies her, at the latest in week 14.
 - The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
 - Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
 - Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
+
+### Grand Prix hosts (owner's request, built 2026-12-30)
+
+The two Senior and the two Junior Grand Prix events get their hosts at random each season, from the lists in `data/events.json` ("hosts"; six Senior, eight Junior). The two events of a series never have the same host. Only the name changes: weeks, field strength, fees and prizes stay. Results keep the name of the event as it was.
 
 ## 5. Program requirements — design baseline
 
@@ -439,7 +450,6 @@ Do not silently treat these as settled:
 - Spin revolutions, positions and level features.
 - The GOE basis of a `+REP` jump (section 5.5).
 - Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).
-- Senior Grand Prix invitation timing (who is invited is decided, section 4.9).
 - Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.
 - Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
 - Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.

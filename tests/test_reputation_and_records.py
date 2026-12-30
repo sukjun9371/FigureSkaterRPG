@@ -8,7 +8,7 @@ from skater_fixtures import load_skater
 from skaterrpg.career import Career
 from skaterrpg.data_loader import load_events, load_rules, load_week_events
 from skaterrpg.models import ATTRIBUTES
-from skaterrpg.records import career_record
+from skaterrpg.records import career_record, season_label
 from skaterrpg.reputation import fade, reputation_gain
 from skaterrpg.training import rest, roll_session, run_through, train_attribute
 from skaterrpg.week_events import apply_effect, week_event
@@ -56,7 +56,7 @@ def test_a_version_7_save_is_credited_for_its_results():
 
 def test_record_reports_reputation():
     career = Career(load_skater())
-    assert career.record("nationals", 1, 16, 200.0) == [f"Reputation +12, now {career.skater.reputation}."]
+    assert career.record("nationals", 1, 16, 200.0)[:1] == [f"Reputation +12, now {career.skater.reputation}."]
     assert career.record("club_cup", 8, 8, 100.0) == []
 
 
@@ -70,11 +70,11 @@ def result(season, event, place, total, category="senior", week=20):
 def test_career_record():
     history = [result(1, "club_cup", 3, 50, "novice"), result(1, "nationals", 1, 55, "novice"),
                result(2, "club_cup", 6, 140, "junior"), result(3, "worlds", 2, 205), result(3, "nationals", 5, 190)]
-    r = career_record(history, 3, 2028, EVENTS)
+    r = career_record(history, lambda n: season_label(17, 3, {1: "novice", 2: "junior", 3: "senior"}, n), EVENTS)
     assert r["medals"] == [1, 1, 1] and r["competitions"] == 5
-    assert [s["label"] for s in r["seasons"]] == ["2028-29", "2027-28", "2026-27"]
+    assert [s["label"] for s in r["seasons"]] == ["Age 17 · Senior season 1", "Age 16 · Junior season 1", "Age 15 · Novice season 1"]
     assert [x["personal_best"] for x in r["seasons"][0]["results"]] == [True, False]
-    assert r["best"][0] == {"category": "Senior", "total": 205, "event": EVENTS["worlds"].name, "season": "2028-29"}
+    assert r["best"][0] == {"category": "Senior", "total": 205, "event": EVENTS["worlds"].name, "season": "Age 17 · Senior season 1"}
     labels = [a["label"] for a in r["achievements"]]
     assert {"First podium", "National champion, Novice", "World medal", "200 points"} <= set(labels)
     assert "World champion" not in labels and "National champion, Senior" not in labels
@@ -82,7 +82,7 @@ def test_career_record():
 
 
 def test_an_empty_record():
-    assert career_record([], 1, 2026, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "best": [], "achievements": [], "seasons": []}
+    assert career_record([], str, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "best": [], "achievements": [], "seasons": []}
 
 
 # ---------------------------------------------------------------- chance

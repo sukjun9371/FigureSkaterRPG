@@ -2,6 +2,8 @@
   "_comment": "Rivals (rivals.py). PROVISIONAL, all of it. An event's strength (events.json) is the average talent of a new opponent there, on the 0-100 scale of the attributes; a recruit of the player averages 70. level_strength: what counts as normal at Local, Regional, National and International level.",
   "level_strength": [61, 66, 70, 74],
   "_reputation_comment": "Reputation of a rival by her level, plus reputation_per_ability for each point of ability above what is normal there; at most the category limit in rules.json.",
+  "_choreo_comment": "Better choreography at higher levels, as the player's club can buy it.",
+  "choreo_by_level": [0, 4, 9, 15],
   "reputation_by_level": [6, 18, 38, 58],
   "reputation_per_ability": 3,
   "skater_spread": 3.5,

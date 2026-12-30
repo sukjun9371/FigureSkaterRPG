@@ -16,6 +16,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable
 
+from .choreography import costume_bonus
 from .models import ElementDef, Program, Skater
 from .reputation import component_bonus
 
@@ -101,18 +102,18 @@ def component_mark(raw: float) -> float:
 def program_components(skater: Skater, program: Program, falls: int, rules: Rules) -> dict[str, float]:
     """The three components, each 0.25-10, from stats and the program.
 
-    Composition    <- choreography quality, familiarity and musicality
-    Presentation   <- artistry, musicality and composure, minus 0.5 per fall
+    Composition    <- choreography quality and musicality
+    Presentation   <- artistry, musicality, familiarity, composure and a little
+                      the costume, minus 0.5 per fall
     Skating Skills <- skating skills
     All three rise with her reputation.
     """
     known = component_bonus(skater, rules)
     share = rules.composition
-    composition = (program.choreo_quality * share["choreography"] + program.familiarity * share["familiarity"]
-                   + skater.stat("musicality") * share["musicality"]) / 10
+    composition = (program.choreo_quality * share["choreography"] + skater.stat("musicality") * share["musicality"]) / 10
     share = rules.presentation
     presentation = (skater.stat("artistry") * share["artistry"] + skater.stat("musicality") * share["musicality"]
-                    + skater.composure * share["composure"]) / 10 - 0.5 * falls
+                    + program.familiarity * share["familiarity"] + skater.composure * share["composure"]) / 10 + costume_bonus(skater, program) - 0.5 * falls
     skating_skills = skater.stat("skating_skills") / 10 - 0.25 * falls
     return {
         "Composition": component_mark(composition + known),

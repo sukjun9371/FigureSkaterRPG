@@ -1,6 +1,6 @@
 # Figure Skater RPG: Design and History
 
-*A living design document. Last updated 2026-12-29 (after PR #9, documentation refresh).*
+*A living design document. Last updated 2026-12-30 (club management).*
 *Repo: github.com/sukjun9371/FigureSkaterRPG*
 
 This document collects the vision, every system built so far (with its numbers), the
@@ -51,7 +51,9 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #13: docs | 2026-12-30 | Season planning, qualification, two sessions a week, eight attributes, rivals (design only); `CLAUDE.md` | Merged |
 | PR #14: 2026-27 rules | 2026-12-30 | Second-half jump bonus (fixed number of last jumps), Junior short program layout, six-jump free skate with new combination and repetition limits, categories in the terminal version. Season plan: events by category, qualification, Grand Prix, Worlds selection | Merged |
 | PR #15 | 2026-12-30 | Rivals with their own careers and stronger fields at bigger events; two training sessions a week and eight attributes; ISU 2026-27 rule check (+REP, no-value elements, choreographic spin, new base values, Junior and Novice scoring); drag to reorder programs | Merged |
-| PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, reputation, variable sessions and week events (D21), career record with achievements | In review |
+| PR #16 | 2026-12-30 | Components easier to raise, limits that training can raise, skater reputation, variable sessions and week events (D21), career record with achievements | Merged |
+| PR #17 | 2026-12-30 | Club-management design specification (club reputation, finances, training investments, seasonal programs; multiple skaters deferred) | Documentation only |
+| PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34); seasons named by age and level; changing the free skate after the short; random Grand Prix hosts | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -63,7 +65,7 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 
 **Tests:** run `python -m pytest`; GitHub runs them on every pull request.
 
-**Current design work:** The athlete development plan and every decision since (D1-D17, with an implementation status table) are documented separately in [`docs/ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). It distinguishes implemented behavior from planned behavior; where decisions supersede older descriptions, the decision log takes precedence.
+**Current design work:** Athlete development is documented in [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md). Club reputation, finances, training investments, and seasonal programs are documented in [`CLUB_MANAGEMENT_SPEC.md`](CLUB_MANAGEMENT_SPEC.md). Both specs distinguish agreed direction from implemented behavior and provisional values.
 
 ---
 
@@ -82,8 +84,8 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 - **Under-rotated** (`<`) jumps keep 80% of base value; a repeated solo triple (`+REP`) 80%;
   an element beyond the limits (`*`) nothing.
 - **Spins/steps** that go wrong lose a level (CCoSp4 becomes CCoSp3).
-- **Components (PCS):** all rise with reputation (up to +1.0 each). Composition (choreography quality, familiarity, musicality), Presentation
-  (artistry, musicality and composure, minus per fall), Skating Skills. Marks 0.25-10 in
+- **Components (PCS):** all rise with reputation (up to +1.0 each). Composition (choreography quality, musicality), Presentation
+  (artistry, musicality, familiarity, composure and a very little costume, minus per fall), Skating Skills. Marks 0.25-10 in
   quarter steps. Factor x1.33 short, x2.67 free, x1.7 Novice.
 - **Fall deductions:** Senior -1, -1, -2, -2, then -3 each; Junior -1 each; Novice none.
 
@@ -198,7 +200,7 @@ A fall is always -5.
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
 | Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
-| Program run-through | familiarity +7 for one program; energy -5 |
+| Program run-through | familiarity up to +8 for one program, less when she knows it well; polishes the choreography; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
@@ -246,7 +248,8 @@ program built from what she can do. Don't like her? Roll another one.
 
 As your club grows more popular, recruits get more talented on average (club
 reputation raises the average potential, up to +15 at full reputation). It shifts the
-odds; it never guarantees a star. Club reputation itself isn't in the game yet.
+odds; it never guarantees a star. Club reputation comes from
+whole seasons (club D31).
 
 ---
 
@@ -332,7 +335,7 @@ Open, as of PR #9:
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Club reputation** exists only as a recruiting knob (D12); the club itself isn't built.
+- [ ] **Club management** is built for one skater at a time (club D28 to D34), with provisional amounts. Not built: music, paid extra searches, several skaters. A strong player still earns more than there is to buy.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome); the career is saved only in that one browser; first load
@@ -343,7 +346,7 @@ Open, as of PR #9:
 ## 6. Ideas and open questions for brainstorming
 
 **Career and progression**
-- How long is a career? Ageing, peak years, retirement?
+- Ageing and peak years? (Retiring is up to the player, club D33.)
 - Qualification: which results let you enter Nationals, the Grand Prix, Worlds?
 - Rankings and season goals ("make the podium at Nationals")?
 - Should natural talent (stats) grow slowly, for example artistry from choreography
@@ -353,8 +356,7 @@ Open, as of PR #9:
 
 **Coaching layer (the "RPG" part)**
 - The club: several skaters at once? Then one training choice per skater per week?
-- Money: fees, prize money, paying for a choreographer?
-- Choreographers who raise choreography quality; music choice?
+- Music choice?
 - Coaches or assistants with specialities (jump coach, spin coach)?
 - Personality and traits beyond Perfectionist (e.g. Clutch, Nervous, Hard worker)?
 - Story events between weeks (growth spurt, new boot, rivalry, homesick)?
@@ -398,6 +400,7 @@ The code is organised so most balance changes are data edits:
 | `rules.json` → `recruitment` | random skaters: average potential and spread, club reputation bonus, start ages, coaching plan |
 | `calendar.json` | season length, off-season, competition weeks |
 | `events.json` | competitions: name, categories, entry, field size, level and strength |
+| `club.json` | the club: fees, prizes, training upgrades, choreography, costumes, reputation, candidates |
 | `rivals.json` | rivals: talent, returning, development, retirement |
 | `names.json` | made-up opponent names and clubs |
 

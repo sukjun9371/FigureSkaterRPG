@@ -27,6 +27,7 @@ from __future__ import annotations
 import random
 
 from .capability import can_train, ladder, training
+from .choreography import quality_limit
 from .condition import roll_condition
 from .data_loader import load_calendar, load_catalog, load_names, load_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Rules, Skater
@@ -51,9 +52,9 @@ def mean_potential(rules: Rules, reputation: float = 0) -> float:
     return r["mean_potential"] + r["reputation_bonus"] * max(0, min(100, reputation)) / 100
 
 
-def roll_potential(rng: random.Random, rules: Rules, reputation: float = 0) -> dict[str, int]:
+def roll_potential(rng: random.Random, rules: Rules, reputation: float = 0, shift: float = 0) -> dict[str, int]:
     r = rules.recruitment
-    mean = mean_potential(rules, reputation)
+    mean = mean_potential(rules, reputation) + shift
     return {a: int(max(r["min_potential"], min(r["max_potential"], round(rng.gauss(mean, r["spread"]))))) for a in ATTRIBUTES}
 
 
@@ -188,6 +189,7 @@ def generate_skater(
     rules: Rules | None = None,
     calendar: dict | None = None,
     names: dict[str, list[str]] | None = None,
+    talent_shift: float = 0,
 ) -> Skater:
     """A random skater of this age, with a childhood of training behind her."""
     catalog = catalog or load_catalog()
@@ -196,7 +198,7 @@ def generate_skater(
     names = names or load_names()
     r = rules.recruitment
 
-    potential = roll_potential(rng, rules, reputation)
+    potential = roll_potential(rng, rules, reputation, talent_shift)
     stats = {a: round(v * r["start_share"]) for a, v in potential.items()}
     strengths, weaknesses = roll_affinities(rng, catalog, rules)
     skater = Skater(
@@ -220,5 +222,6 @@ def generate_skater(
     for program in skater.programs.values():
         program.choreo_quality = rng.randint(40, 60)
         program.familiarity = 50
+        quality_limit(program)
     skater.blurb = describe(skater, start_age, catalog)
     return skater

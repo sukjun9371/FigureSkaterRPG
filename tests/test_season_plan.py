@@ -5,7 +5,7 @@ import pytest
 
 from skaterrpg import season_plan as sp
 from skaterrpg.career import Career
-from skaterrpg.data_loader import load_calendar, load_events, skater_to_dict
+from skaterrpg.data_loader import load_rules, load_calendar, load_events, skater_to_dict
 from skaterrpg.webapi import WebGame
 
 from skater_fixtures import load_skater
@@ -198,6 +198,62 @@ def test_who_gets_grand_prix_invitations(season, event, place, total, invited):
     c.week = CAL["qualification"]["gp_invitations"]["week"]
     sp.advance(c, CAL, EVENTS, random.Random(0))
     assert list(c.plan.values()).count("invited") == (2 if invited else 0)
+
+
+def new_season_after(total, category="senior"):
+    c = career(season=2)
+    c.history = [{"season": 2, "week": 22, "event": "nationals", "place": 4, "of": 16, "total": total}]
+    c.week = CAL["season_weeks"]
+    c.finish_week(CAL, load_rules(), random.Random(0))
+    assert sp.advance(c, CAL, EVENTS, random.Random(0)) == []  # not before she has a category
+    c.skater.age = 18
+    c.choose_category(category)
+    return c, sp.open_season(c, CAL, EVENTS)
+
+
+def test_last_season_brings_the_invitation_before_the_plan():
+    c, news = new_season_after(185.0)
+    assert c.week == 1 and c.plan == {"grand_prix": "invited", "grand_prix_2": "invited"} and "invitations" in news[0]
+    sp.answer_invitation(c, "grand_prix", True, CAL, EVENTS)
+    sp.answer_invitation(c, "grand_prix_2", False, CAL, EVENTS)
+    for week in range(2, 16):  # an answer stands, and nothing is sent twice
+        c.week = week
+        assert not any("invitation" in line for line in sp.advance(c, CAL, EVENTS, random.Random(0)))
+    assert (c.plan["grand_prix"], c.plan["grand_prix_2"]) == ("accepted", "declined")
+
+
+def test_no_early_invitation_without_the_result_or_in_junior():
+    assert new_season_after(150.0)[0].plan == {} and new_season_after(185.0, "junior")[0].plan == {}
+
+
+def test_qualifying_during_the_season_brings_it_the_next_week():
+    c, news = new_season_after(150.0)
+    assert news == []
+    c.history.append({"season": 3, "week": 10, "event": "club_cup", "place": 1, "of": 8, "total": 190.0})
+    c.week = 11
+    assert "190.00" in sp.advance(c, CAL, EVENTS, random.Random(0))[0]
+    assert c.plan["grand_prix"] == "invited"
+
+
+def test_the_refusal_comes_once_in_the_last_week():
+    c, _ = new_season_after(150.0)
+    lines = []
+    for week in range(2, 20):
+        c.week = week
+        lines += [(week, x) for x in sp.advance(c, CAL, EVENTS, random.Random(0)) if "No Grand Prix invitation" in x]
+    assert [w for w, _ in lines] == [CAL["qualification"]["gp_invitations"]["week"]]
+
+
+def test_the_web_plan_shows_the_early_invitation():
+    game = WebGame(6)
+    game.roll_recruit(18)
+    game.take_recruit("career", "senior")
+    c = game.career
+    c.history = [{"season": 1, "week": 27, "event": "worlds", "place": 10, "of": 24, "total": 170.0}]
+    c.season, c.category_locked, c.plan, c.plan_ready = 2, False, {}, False
+    game.set_category("senior")
+    assert [r["state"] for r in game.plan_view()["events"] if r["id"].startswith("grand_prix")] == ["invited"] * 2
+    assert game.plan_answer("grand_prix", True)["message"] == ""
 
 
 def test_series_standings():

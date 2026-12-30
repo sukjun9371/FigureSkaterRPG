@@ -19,7 +19,7 @@
     {"week": 26, "event": "world_juniors"},
     {"week": 27, "event": "worlds"}
   ],
-  "_qualification_comment": "See COMPETITION_CATEGORIES_SPEC.md section 4.9. Decided by the owner (2026-12-30): jgp_assignments, gp_invitations min_total and worlds_place. The rest is PROVISIONAL. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. selection_quota: Nationals places sent to Worlds. gp_invitations: sent at the start of 'week' to a Senior who has scored at least min_total in one competition this season or last, or placed worlds_place or better at last season's World Championships. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
+  "_qualification_comment": "See COMPETITION_CATEGORIES_SPEC.md section 4.9. Decided by the owner (2026-12-30): jgp_assignments, gp_invitations min_total and worlds_place. The rest is PROVISIONAL. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. selection_quota: Nationals places sent to Worlds. gp_invitations: sent as soon as she qualifies, from the start of the season and at the latest in 'week', to a Senior who has scored at least min_total in one competition this season or last, or placed worlds_place or better at last season's World Championships. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
   "qualification": {
     "jgp_assignments": [[4, 2], [8, 1]],
     "nationals_from_regionals": 6,

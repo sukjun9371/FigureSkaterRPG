@@ -30,14 +30,18 @@ import random
 
 from .capability import can_practise, ceiling, ladder, status, training
 from .career import Career, new_career
+from . import choreography, scouting
+from .choreography import carry_over
+from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition import Competition
 from .competition_categories import (
     DEFAULT_SEASON_START_YEAR,
     category_view, get_segment_rules, program_problems, programs_for_category, recommended_category, season_id,
-    segments_for_category, validate_category_choice, missing_elements, program_calls,
+    segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
 from .condition import condition_modifier, roll_condition
-from .data_loader import load_calendar, load_catalog, load_events, load_names, load_rules
+from .hosts import season_events
+from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
 from .layout import choices, most_jumps, move_row, program_rows, set_row
 from .minigame import (
@@ -64,7 +68,6 @@ class WebGame:
         self.catalog = load_catalog()
         self.rules = load_rules()
         self.calendar = load_calendar()
-        self.events = {e.id: e for e in load_events()}
         self.names = load_names()
         self.career: Career | None = None
         self.recruit: Skater | None = None
@@ -91,7 +94,8 @@ class WebGame:
         """One line about a saved career, for the start screen."""
         try:
             data = json.loads(text)
-            return {"name": data["skater"]["name"], "season": data["season"], "week": data["week"]}
+            saved = Career.from_dict(data)
+            return {"name": saved.skater.name, "season": saved.season_label(), "week": saved.week}
         except (ValueError, KeyError, TypeError):
             return None
 
@@ -123,7 +127,7 @@ class WebGame:
         for seg, program in fresh.items():
             old = skater.programs.get(seg)
             if old is not None:
-                program.familiarity, program.choreo_quality = old.familiarity, old.choreo_quality
+                carry_over(old, program)
         return fresh
 
     def take_recruit(self, mode: str = "career", category: str | None = None) -> dict:
@@ -141,6 +145,11 @@ class WebGame:
                                                                for e in self.events.values() if self.quick_category in e.categories]}
 
     # ------------------------------------------------------------ views
+
+    @property
+    def events(self) -> dict:
+        """This season's events by id."""
+        return self.career.events() if self.quick is None else season_events(self.quick.name, 0)
 
     @property
     def skater(self) -> Skater:
@@ -180,7 +189,7 @@ class WebGame:
         nxt = c.next_competition(self.calendar)
         t = self.rules.training
         return {
-            "season": c.season, "season_label": season_id(c.season_start_year), "week": c.week, "weeks": self.calendar["season_weeks"],
+            "retired": c.retired, "season": c.season, "season_label": c.season_label(), "week": c.week, "weeks": self.calendar["season_weeks"],
             "category": c.category, "category_locked": c.category_locked, "plan_ready": c.plan_ready,
             "invitations": [self.events[e].name for e, state in c.plan.items() if state == "invited"],
             "category_options": category_view(c.skater.age, c.season_start_year)["eligible"],
@@ -188,6 +197,9 @@ class WebGame:
             "off_season": c.is_off_season(self.calendar),
             "skater": self.skater_view(c.skater),
             "competition": self.events[event_id].name if event_id else None,
+            "funds": money(c.club.funds),
+            "entry_fee": money(entry_fee(event_id)) if event_id and entry_fee(event_id) else "",
+            "can_enter": not event_id or can_enter(c.club, event_id),
             "next": {"name": self.events[nxt[1]].name, "week": nxt[0], "in": nxt[0] - c.week} if nxt else None,
             "low_energy": c.skater.energy <= 30,
             "rule_problems": self._rule_problems() if c.category_locked else [],
@@ -202,7 +214,7 @@ class WebGame:
             raise ValueError("Category selection is only available in career mode.")
         self.career.choose_category(category)
         self.career.skater.programs = self._programs_for(self.career.skater, self.career.category, season_id(self.career.season_start_year))
-        return self.week()
+        return self.week(season_plan.open_season(self.career, self.calendar, self.events))
 
     def elements(self, kind: str) -> list[dict]:
         """Every element of a kind with her training, status and limit (for pickers)."""
@@ -238,9 +250,86 @@ class WebGame:
 
     def plan_view(self, message: str = "") -> dict:
         c = self.career
-        return {"season": self.season, "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
+        return {"season": c.season_label(), "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
                 "off_season_until": self.calendar["off_season_until"], "events": self.calendar_view(),
-                "competitions": sum(row["entered"] for row in self.calendar_view())}
+                "competitions": sum(row["entered"] for row in self.calendar_view()), **self._funds_view()}
+
+    def _funds_view(self) -> dict:
+        fees = season_plan.planned_fees(self.career, self.calendar, self.events)
+        return {"funds": money(self.career.club.funds), "planned_fees": money(fees), "fees_too_high": fees > self.career.club.funds}
+
+    def club(self) -> dict:
+        """The club's money: funds, and income and expenses by season."""
+        c = self.career
+        view = club_view(c.club)
+        for s in view["seasons"]:
+            s["label"] = c.season_label(s["season"])
+        return {**view, **self._funds_view(), "scouting_closed": scouting.search_state(c, self.calendar), "skater": self.skater.name,
+                "alumni": scouting.alumni_view(c)}
+
+    def buy_upgrade(self, area: str) -> dict:
+        c = self.career
+        return self._attempt(lambda: buy_upgrade(c.club, area, c.season, c.week), self.club)
+
+    @staticmethod
+    def _attempt(action, view) -> dict:
+        """Do something the club may not be able to pay for, then show the screen again."""
+        try:
+            return {"message": action(), "ok": True, **view()}
+        except ValueError as problem:
+            return {"message": str(problem), "ok": False, **view()}
+
+    # -- choreography and costumes
+
+    def preparation(self, segment: str) -> dict:
+        """One program's choreography, costume and what the club could buy for it."""
+        c = self.career
+        return choreography.preparation_view(c.club, self.skater, self.skater.programs[segment], c.season, c.is_off_season(self.calendar))
+
+    def commission(self, segment: str, tier: str) -> dict:
+        c = self.career
+        return self._attempt(lambda: choreography.commission(c.club, self.skater.programs[segment], tier, c.season, c.week,
+                                                             c.is_off_season(self.calendar), self.rng), lambda: self.preparation(segment))
+
+    def refresh_program(self, segment: str) -> dict:
+        c = self.career
+        return self._attempt(lambda: choreography.refresh(c.club, self.skater.programs[segment], c.season, c.week),
+                             lambda: self.preparation(segment))
+
+    def buy_costume(self, segment: str, tier: str, colour: str) -> dict:
+        c = self.career
+        return self._attempt(lambda: choreography.buy_costume(c.club, self.skater, self.skater.programs[segment], tier, colour, c.season, c.week),
+                             lambda: self.preparation(segment))
+
+    def wear(self, segment: str, index: int | None) -> dict:
+        choreography.wear(self.skater, self.skater.programs[segment], index)
+        return self.preparation(segment)
+
+    # -- the next skater
+
+    def candidates(self) -> list[dict]:
+        """This season's recruits, for the club's off-season search."""
+        c, rows = self.career, []
+        for x in scouting.candidates(c, self.catalog, self.rules, self.calendar, self.names, self.rng):
+            skater = skater_from_dict(x["skater"])
+            rows.append({**self.skater_view(skater), "category": recommended_category(skater.age), "fee": money(x["fee"]),
+                         "affordable": c.club.funds >= x["fee"]})
+        return rows
+
+    def retire(self) -> dict:
+        """Ends her career; the week screen then only leads to her farewell and the candidates."""
+        scouting.retire(self.career, self.calendar)
+        return self.farewell()
+
+    def farewell(self) -> dict:
+        """Her whole career in one view, also shown before she decides."""
+        c, r = self.career, self.record()
+        return {**r, "name": self.skater.name, "age": self.skater.age, "club": c.club.name, "retired": c.retired,
+                "years": len(r["seasons"])}
+
+    def sign(self, index: int) -> dict:
+        """She joins, and the current skater retires."""
+        return self.week(scouting.sign(self.career, index, self.calendar, self.rules, self.rng))
 
     def plan_set(self, event_id: str, wanted: bool) -> dict:
         """Enter (or aim for) an event, or take it out of the plan."""
@@ -269,7 +358,7 @@ class WebGame:
     def record(self) -> dict:
         """Medals, best scores, achievements and results of every season."""
         c = self.career
-        return {**career_record(c.history, c.season, c.season_start_year, self.events), "reputation": self.skater.reputation}
+        return {**career_record(c.history, c.season_label, self.events), "reputation": self.skater.reputation}
 
     # ------------------------------------------------------------ programs
 
@@ -294,6 +383,7 @@ class WebGame:
                 "available_segments": list(segments_for_category(self.current_category)),
                 "season": self.season,
                 "rule_spec": spec,
+                "base": planned_base(p, self.catalog, self.current_category, self.season),
                 "familiarity": p.familiarity, "choreo": p.choreo_quality,
                 "problems": program_problems(p, self.catalog, self.rules, self.current_category, self.season),
                 "warnings": program_warnings(p, s, self.catalog, self.rules)}
@@ -367,12 +457,13 @@ class WebGame:
         ok, why = can_practise(self.skater, element, self.catalog, self.rules)
         if not ok:
             return {"error": f"She can't train {code} now: {why}."}
-        return self._end_session(train_element(self.skater, element, self.catalog, self.rules, self.rng))
+        return self._end_session(train_element(self.skater, element, self.catalog, self.rules, self.rng,
+                                               training_boost(self.career.club, element.stat)))
 
     def train_attribute(self, name: str) -> dict:
         if not can_train_attribute(self.skater, name, self.rules):
             return {"error": "She has gone as far as she can there."}
-        return self._end_session(train_attribute(self.skater, name, self.rules, self.rng))
+        return self._end_session(train_attribute(self.skater, name, self.rules, self.rng, training_boost(self.career.club, name)))
 
     def run_through(self, segment: str) -> dict:
         return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))
@@ -388,6 +479,8 @@ class WebGame:
     def start_competition(self, event_id: str | None = None) -> dict:
         if self.quick is None:
             event_id = self.career.competition_this_week(self.calendar)
+            if not can_enter(self.career.club, event_id):
+                raise ValueError("The club can't pay the entry fee.")
         else:
             roll_condition(self.quick, self.rules, self.rng)
         self.event_id = event_id
@@ -426,6 +519,10 @@ class WebGame:
             response = None
         return self._advance(lambda: self.steps.send(response))
 
+    def free_plan(self) -> dict:
+        """The free skate between the segments, for the program editor (program_edit works as always)."""
+        return {**self.program("free"), "situation": self.comp.situation()}
+
     def next_segment(self) -> dict:
         if self.segment == "short" and self.current_category != "novice":
             return self._start_segment("free")
@@ -434,14 +531,17 @@ class WebGame:
     def _finish_competition(self) -> dict:
         final = self.comp.standings("free")
         place = [e.is_player for e in final].index(True) + 1
+        changed = self.comp.restore_programs()
         view = {"type": "competition_done", "event": self.comp.event.name, "place": place, "of": len(final),
-                "total": self.comp.player.total, "standings": self._standings("free")}
+                "total": self.comp.player.total, "standings": self._standings("free"),
+                "earned": ["Her free skate is back to the program she came with."] if changed else []}
         if self.quick is None:
             record_event(self.career.rivals, [e.rival for e in final], self.comp.event, self.career.season)
+            mileage = self.career.program_mileage(place, self.rules, self.rng)
             news = self.career.record(self.event_id, place, len(final), self.comp.player.total)
             competition_energy(self.skater, self.rules)
-            earned = news + season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
-            view["earned"] = earned
+            earned = news + mileage + season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
+            view["earned"] += earned
             view["week"] = self._end_week([f"{self.comp.event.name}: placed {place} of {len(final)}.", *earned])
         self.comp = self.steps = self.request = None
         return view

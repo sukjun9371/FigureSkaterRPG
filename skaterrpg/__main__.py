@@ -17,6 +17,7 @@ import random
 
 from .career import SAVE_PATH, load_career, new_career, save_career
 from .career_menu import CareerScreens
+from .choreography import carry_over
 from .competition_categories import DEFAULT_SEASON_START_YEAR, programs_for_category, season_id
 from .data_loader import load_catalog, load_events, load_names, load_rules
 from .recruitment import generate_skater
@@ -92,7 +93,7 @@ def main(argv: list[str] | None = None) -> None:
     saved = load_career()
     options = ["New career"]
     if saved:
-        options.append(f"Continue career  ({saved.skater.name}, season {saved.season} week {saved.week})")
+        options.append(f"Continue career  ({saved.skater.name}, {saved.season_label()}, week {saved.week})")
     options.append("Quick competition")
     pick = options[choose("Start", options)]
 
@@ -107,8 +108,11 @@ def main(argv: list[str] | None = None) -> None:
         rules = load_rules()
         skater = pick_skater(rules, rng)
         career = new_career(skater, rules, rng, choose_category(skater))
+        hers = skater.programs
         skater.programs = programs_for_category(skater, load_catalog(), rules, career.category,
                                                 season_id(career.season_start_year))
+        for segment, program in skater.programs.items():
+            carry_over(hers[segment], program)
         save_career(career)
         print(f"\nCareer started. Saved to {SAVE_PATH}")
     CareerScreens(career, rng, True if args.auto else None, args.no_live).run()

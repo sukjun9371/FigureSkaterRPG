@@ -17,6 +17,7 @@ lowering anything the skater already has.
     version 6  rivals: the opponents she has met
     version 7  eight attributes, two training sessions a week
     version 8  reputation, and limits that training can raise
+    version 9  the club: money, upgrades, reputation; choreography limits and costumes
 """
 
 from __future__ import annotations
@@ -24,20 +25,25 @@ from __future__ import annotations
 import copy
 import json
 import random
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .choreography import after_competition, quality_limit
+from .club import Club, new_club, season_reputation, settle
 from .condition import roll_condition
-from .competition_categories import (DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category, validate_category_choice)
+from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category,
+                                     segments_for_category, validate_category_choice)
 from .data_loader import load_events, load_rules, skater_from_dict, skater_to_dict
-from .models import Rules, Skater
+from .hosts import season_events
+from .models import Event, Rules, Skater
+from .records import career_record, season_label
 from .reputation import fade, from_history, reputation_gain
 from .rivals import Rival, new_season, rival_to_dict
 from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 8
+SAVE_VERSION = 9
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -60,12 +66,21 @@ class Career:
     category: str = "senior"
     season_start_year: int = DEFAULT_SEASON_START_YEAR
     category_locked: bool = True
+    levels: dict[int, str] = field(default_factory=dict)  # category of each season she has finished
     plan: dict[str, str] = field(default_factory=dict)  # event id -> state, see season_plan.py
     earned: dict = field(default_factory=dict)  # what results have given her this season
     sessions: list[str] = field(default_factory=list)  # report lines of this week's training sessions so far
     rivals: list[Rival] = field(default_factory=list)  # active opponents she has met
     retired_rivals: list[Rival] = field(default_factory=list)
+    club: Club = None  # money and what else outlasts a skater; a new one if not given
+    retired: bool = False  # she has stopped; the club has to sign its next skater now
     plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
+
+    def __post_init__(self) -> None:
+        if self.club is None:
+            self.club = new_club(self.skater.club)
+        for program in self.skater.programs.values():
+            quality_limit(program)  # older programs get their limit once, here
 
     # -- calendar
 
@@ -96,6 +111,24 @@ class Career:
         self.category = validate_category_choice(category, self.skater.age)
         self.category_locked = True
 
+    def all_levels(self) -> dict[int, str]:
+        return {**self.levels, self.season: self.category}
+
+    def events(self) -> dict[str, Event]:
+        """This season's events by id, with their hosts."""
+        return season_events(self.skater.name, self.season)
+
+    def season_label(self, number: int | None = None) -> str:
+        """Her age and season at her level; seasons before her carry the name of the skater who had them."""
+        number = self.season if number is None else number
+        levels = self.all_levels()
+        if number not in levels:
+            for a in self.club.alumni:
+                hers = {int(n): x for n, x in a["levels"].items()}
+                if number in hers:
+                    return f"{a['name']} · {season_label(a['age'], a['season'], hers, number)}"
+        return season_label(self.skater.age, self.season, levels, number)
+
     # -- progress
 
     def record(self, event_id: str, place: int, field_size: int, total: float) -> list[str]:
@@ -105,12 +138,24 @@ class Career:
             self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
         self.history.append(
             {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total,
-             "category": self.category}
+             "category": self.category, "name": self.events()[event_id].name if event_id in self.events() else event_id}
         )
-        event = {e.id: e for e in load_events()}.get(event_id)
+        event = self.events().get(event_id)
         gain = reputation_gain(self.skater.reputation, event, self.category, place, field_size, load_rules()) if event else 0
         self.skater.reputation += gain
-        return [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
+        news = [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
+        return news + (settle(self.club, event_id, event.name, place, self.season, self.week) if event else [])
+
+    def program_mileage(self, place: int, rules: Rules, rng: random.Random) -> list[str]:
+        """The programs she just competed with are more familiar now."""
+        gains = [(s, after_competition(self.skater.programs[s], place <= 3, rules, rng)) for s in segments_for_category(self.category)]
+        return ["Familiarity from competing: " + ", ".join(f"{s} +{g}" for s, g in gains) + "."] if any(g for _, g in gains) else []
+
+    def _club_season(self) -> list[str]:
+        """The club's reputation after the season that ends now. Returns news lines."""
+        before = self.club.reputation
+        self.club.reputation = club_reputation(before, self.history, self.season)
+        return [f"{self.club.name}: club reputation {before} -> {self.club.reputation}."]
 
     def season_results(self, season: int | None = None) -> list[dict]:
         season = self.season if season is None else season
@@ -129,6 +174,9 @@ class Career:
         self.sessions = []
         self.week += 1
         if self.week > calendar["season_weeks"]:
+            news += self._club_season()
+            over = f"{CATEGORY_LABELS[self.category]} season {self.season_label().rsplit(' ', 1)[1]}"
+            self.levels[self.season] = self.category
             self.season += 1
             self.week = 1
             self.skater.age += 1
@@ -141,7 +189,7 @@ class Career:
             if known:
                 news.append(f"Retired: {', '.join(r.name for r in known[:3])}{' and others' if len(known) > 3 else ''}.")
             self.category_locked = False  # player chooses again at the new season boundary
-            news.append(f"Season {self.season - 1} is over. {self.skater.name} is now {self.skater.age}.")
+            news.append(f"Her {over} is over. {self.skater.name} is now {self.skater.age}.")
         roll_condition(self.skater, rules, rng)
         return news
 
@@ -156,12 +204,15 @@ class Career:
             "category": self.category,
             "season_start_year": self.season_start_year,
             "category_locked": self.category_locked,
+            "levels": self.levels,
             "plan": self.plan,
             "earned": self.earned,
             "plan_ready": self.plan_ready,
             "sessions": self.sessions,
+            "retired": self.retired,
             "rivals": [rival_to_dict(r) for r in self.rivals],
             "retired_rivals": [rival_to_dict(r) for r in self.retired_rivals],
+            "club": asdict(self.club),
             "skater": skater_to_dict(self.skater),
         }
 
@@ -171,10 +222,23 @@ class Career:
         return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
                    history=data["history"], category=data["category"],
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
+                   levels={int(n): x for n, x in data["levels"].items()},
                    plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"],
-                   sessions=data["sessions"],
+                   sessions=data["sessions"], retired=data.get("retired", False), club=Club(**data["club"]),
                    rivals=[Rival(**r) for r in data["rivals"]],
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
+
+
+def club_reputation(reputation: int, history: list[dict], season: int) -> int:
+    """The club's reputation after `season` of this career."""
+    events = {e.id: e for e in load_events()}
+    done = [h for h in history if h["season"] <= season]
+    results = [h for h in done if h["season"] == season]
+    rank = lambda n: max((CATEGORIES.index(h.get("category", "senior")) for h in done if h["season"] == n), default=None)  # noqa: E731
+    now, last = rank(season), rank(season - 1)
+    achieved = career_record(done, str, events)["achievements"]
+    milestones = sum(a["season_number"] == season for a in achieved)
+    return season_reputation(reputation, results, milestones, now is not None and last is not None and now > last, events)
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -207,6 +271,17 @@ def migrate_save(data: dict) -> dict:
         version = 7
     if version < 8:  # her results so far count
         data["skater"]["reputation"] = from_history(data["history"], data["season"], {e.id: e for e in load_events()}, load_rules())
+        version = 8
+    if version < 9:  # an earlier career starts with a new club's funds
+        club = new_club(data["skater"].get("club", ""))
+        for season in range(1, data["season"]):  # her finished seasons count for its reputation
+            club.reputation = club_reputation(club.reputation, data["history"], season)
+        data["club"] = asdict(club)
+        data["levels"] = {}  # from her results; a season without any was at the same level as the one before
+        level = next((h["category"] for h in data["history"] if h.get("category")), data["category"])
+        for season in range(1, data["season"]):
+            level = next((h["category"] for h in data["history"] if h["season"] == season and h.get("category")), level)
+            data["levels"][season] = level
     data["version"] = SAVE_VERSION
     return data
 

@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from .competition import Entry
-from .models import SegmentResult
+from .models import SEGMENT_NAMES, SegmentResult
 
-SEGMENT_NAMES = {"short": "Short Program", "free": "Free Skating"}
 
 
 def _signed(x: float) -> str:

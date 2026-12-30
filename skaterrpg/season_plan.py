@@ -28,6 +28,7 @@ from __future__ import annotations
 import random
 
 from .career import ENTERED, Career
+from .club import entry_fee, money, prizes
 from .models import Event
 
 DIRECT = ("open", "regional", "jgp_qualifier")  # she can simply register
@@ -68,7 +69,7 @@ def how_to_enter(event: Event, calendar: dict) -> str:
         "nationals": f"Goal. Needs a top {q['nationals_from_regionals']} at Regionals, or a podium at a recognized event",
         "worlds": f"Goal. The federation sends the top {q['selection_quota'].get(event.id, 0)} from Nationals",
         "jgp": "Earned at the Junior Grand Prix National Qualifier",
-        "gp": f"By invitation in week {q['gp_invitations']['week']}: a total of {q['gp_invitations']['min_total']}+ this season or last, "
+        "gp": f"By invitation: a total of {q['gp_invitations']['min_total']}+ this season or last (by week {q['gp_invitations']['week']}), "
               f"or top {q['gp_invitations']['worlds_place']} at last season's Worlds",
         "jgp_final": f"Top {q['final_size']} of the Junior Grand Prix standings",
         "gp_final": f"Top {q['final_size']} of the Grand Prix standings",
@@ -201,7 +202,7 @@ def advance(career: Career, calendar: dict, events: dict[str, Event], rng: rando
         if week <= career.week and career.plan.get(event.id) == "planned":
             career.plan[event.id] = "missed"
             news.append(f"She did not qualify for the {event.name}.")
-    if career.category == "senior" and career.week == calendar["qualification"]["gp_invitations"]["week"]:
+    if career.category_locked:  # at a new season she chooses her category first, see open_season
         news += _send_invitations(career, calendar, events)
     for series, final in (("jgp", "jgp_final"), ("gp", "gp_final")):
         news += _final_places(career, series, final, calendar, events, rng)
@@ -225,11 +226,21 @@ def invitation_reason(career: Career, calendar: dict) -> str | None:
     return None
 
 
+def open_season(career: Career, calendar: dict, events: dict[str, Event]) -> list[str]:
+    """Call once she has chosen her category: last season may already have
+    earned her Grand Prix invitations, in time for the season plan."""
+    return _send_invitations(career, calendar, events)
+
+
 def _send_invitations(career: Career, calendar: dict, events: dict[str, Event]) -> list[str]:
+    """Invitations go out once a season, in the first week she meets the
+    condition. The invitation week is the last chance."""
     g = calendar["qualification"]["gp_invitations"]
+    if career.category != "senior" or career.week > g["week"] or any(e.id in career.plan for _, e in _with_entry(career, calendar, events, "gp")):
+        return []
     reason = invitation_reason(career, calendar)
     if reason is None:
-        return [f"No Grand Prix invitation: she needs a total of {g['min_total']} or a top {g['worlds_place']} at Worlds."]
+        return [] if career.week < g["week"] else [f"No Grand Prix invitation: she needs a total of {g['min_total']} or a top {g['worlds_place']} at Worlds."]
     offered = [e for w, e in _with_entry(career, calendar, events, "gp") if w > career.week]
     for e in offered:
         career.plan[e.id] = "invited"
@@ -294,6 +305,16 @@ def _final_places(career: Career, series: str, final_entry: str, calendar: dict,
 # ---------------------------------------------------------------- for the screens
 
 
+def _money_text(event_id: str) -> str:
+    fee, table = entry_fee(event_id), prizes(event_id)
+    return (f"Entry {money(fee)}" if fee else "Free entry") + (f", prizes {money(table[0])} to {money(table[-1])}" if table else "")
+
+
+def planned_fees(career: Career, calendar: dict, events: dict[str, Event]) -> int:
+    """Entry fees still to come for everything she has entered or is aiming for."""
+    return sum(r["fee"] for r in season_view(career, calendar, events) if r["chosen"] and not r["past"])
+
+
 def season_view(career: Career, calendar: dict, events: dict[str, Event]) -> list[dict]:
     """One row per event of her category, for the plan and calendar screens."""
     results = {h["event"]: h for h in career.season_results()}
@@ -305,6 +326,7 @@ def season_view(career: Career, calendar: dict, events: dict[str, Event]) -> lis
             "state": state, "state_text": STATE_TEXT.get(state, ""), "entered": state in ENTERED,
             "chosen": state in ENTERED + ("planned",), "can_change": can_change(career, week, event),
             "past": week < career.week, "now": week == career.week,
+            "fee": entry_fee(event.id), "money": _money_text(event.id),
             "place": r["place"] if r else None, "of": r["of"] if r else None, "total": r["total"] if r else None,
         })
     return rows

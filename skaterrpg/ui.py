@@ -196,16 +196,21 @@ def run_competition(
     pool: list | None = None,
     week: int = 14,
     season_number: int = 1,
+    before_free=None,  # called with the competition between the short and the free
 ) -> tuple[int, int, float]:
     """Skate the category's programs. Returns (place, field size, total)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
     for segment in competition.segments:
+        if before_free and segment == "free" and "short" in competition.results:
+            before_free(competition)
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
         result = competition.skate(segment)
         print("\n" + format_segment(result, event.name))
         print("\n" + format_standings(competition.standings(segment), segment))
+    if competition.restore_programs():
+        print("\nHer free skate is back to the program she came with.")
     final = competition.standings("free")
     place = [e.is_player for e in final].index(True) + 1
     if pool is not None:
