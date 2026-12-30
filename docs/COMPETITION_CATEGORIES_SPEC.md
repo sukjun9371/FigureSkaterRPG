@@ -1,10 +1,10 @@
 # Competition Categories and Program Rules Specification
 
-*Status: Category structure and season-selection design agreed; detailed ISU-derived requirements require final rule-source validation before implementation.*
+*Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, are now explicit design baselines for the next scoring/rule implementation pass.*
 *Last updated: 2026-12-29.*
 *Scope: Women's singles; Novice, Junior, and Senior categories.*
 
-This document formalizes the agreed competition categories, age eligibility, seasonal category selection, competition formats, and the current draft of program requirements. It intentionally distinguishes agreed game design from detailed rule values that still need verification against the applicable ISU season rules.
+This document formalizes the agreed competition categories, age eligibility, seasonal category selection, competition formats, and the game's season-specific program requirements. The core category framework is implemented, but rule data, generation, validation, and scoring must remain aligned with the selected season's official ISU rules. The 2026–27 Junior/Senior Free Skate limits below are the active baseline; later seasons must be checked against their own publications.
 
 ## 1. Design goals
 
@@ -61,11 +61,132 @@ Competition orchestration must therefore be category-aware:
 - Novice: start directly with Free Skate, then finish the event.
 - Junior/Senior: Short Program first, then Free Skate, then finish the event.
 
-## 4. Program requirements — design baseline
+## 4. Competition calendar, eligibility, and qualification
+
+Competition availability is determined by the skater's selected category for the season and the event's entry pathway. Being age-eligible for a category does not automatically make a skater eligible for every competition in that category.
+
+### 4.1 Competition eligibility overview
+
+The initial game model uses the following competition access rules:
+
+| Competition | Novice | Junior | Senior | Entry pathway |
+|---|---:|---:|---:|---|
+| Local / regional events | Yes | Yes | Yes | Category eligibility and event registration |
+| National Championships | Yes | Yes | Yes | Category eligibility and applicable national qualification rules |
+| Grand Prix series events | No | Yes | Yes | Junior: assignment count determined by Junior Grand Prix National Qualifier; Senior: invitation-only |
+| World Junior Championships | No | Yes | No | Junior eligibility and national federation selection |
+| World Championships | No | No | Yes | Senior eligibility and national federation selection |
+
+This is the game's initial competition-access model. Additional competitions and country-specific qualification rules can be added through event data rather than hard-coded category checks.
+
+### 4.2 Season competition planning and player selection
+
+At the beginning of each competition season, after choosing the skater's category, the player reviews the season calendar and selects the competitions the skater intends to pursue. This is a season plan, not a guarantee of entry: each event's eligibility, qualification, assignment, invitation, and selection rules still apply.
+
+Classify season-plan choices by entry pathway:
+
+- **Direct registration:** The player may select eligible local, regional, and other open-entry competitions and register during the season-planning window, subject to event capacity and schedule conflicts.
+- **Qualification target:** The player may select National Championships and the applicable World or World Junior Championships as season objectives. Selecting a championship does not grant entry. The skater must complete the required regional/national pathway and, where applicable, receive federation selection and fit within the country's quota.
+- **Junior Grand Prix pathway:** A Junior skater may select the standalone Junior Grand Prix National Qualifier during season planning. The qualifier result determines entitlement to zero, one, or two Junior Grand Prix assignments. The player does not directly choose individual Junior Grand Prix events before earning that entitlement; event assignment and scheduling follow the qualifier outcome and applicable allocation rules.
+- **Senior Grand Prix pathway:** Senior Grand Prix events are invitation-only. The player cannot pre-register for or select a specific Senior Grand Prix event at season planning. If an invitation is later offered, the player may choose whether to accept it, subject to the two-assignment seasonal maximum.
+- **Grand Prix Finals:** Neither the Junior nor Senior Grand Prix Final is selectable during season planning. Entry is earned automatically by finishing in the top six of the corresponding category's Grand Prix series standings.
+
+The season plan should distinguish a selected objective, a submitted registration, an earned assignment, an invitation offered, an invitation accepted, a qualified entry, and a final confirmed entry. These are different states and must not be represented as interchangeable.
+
+The player may revise the plan only within configurable registration deadlines. After a deadline, changes require an explicit withdrawal or late-entry rule rather than silently changing the original plan. Event dates and deadlines must be checked for schedule conflicts. The season plan should not automatically enter the skater into every available event.
+
+**New invitations and newly available opportunities may be handled flexibly after the season begins.** The season plan is not a one-time lock on all participation:
+
+- When a new invitation is offered after season planning, the player receives a decision prompt and may accept or decline it within the invitation's response deadline.
+- Accepting a new invitation adds the event to the active season plan and must re-check category eligibility, assignment limits, schedule conflicts, and any event-specific conditions.
+- Declining an invitation does not automatically withdraw the skater from other events or invalidate the original season plan.
+- The same principle may apply to newly opened direct-entry opportunities or late-entry windows when the event explicitly permits them.
+- This flexibility does not allow the player to bypass qualification, earn an assignment without the required result, self-enter an invitation-only event, or register for a Grand Prix Final without qualifying.
+- The player must be able to review the updated season plan after an invitation is accepted or declined.
+
+### 4.3 Regional qualification and same-level podium exemption
+
+The player may select a championship pathway during season planning, but selection does not guarantee entry. Regional qualification is normally required before a skater can advance through the applicable national championship pathway.
+
+Apply this podium exemption:
+
+- A skater who finishes in **1st, 2nd, or 3rd place (podium)** at a recognized competition in a competitive level is exempt from the Regional Championships requirement for that same level.
+- The exemption applies only within the same competitive level: Novice results can exempt a Novice skater, Junior results can exempt a Junior skater, and Senior results can exempt a Senior skater.
+- A podium finish at a lower level does not grant an exemption after moving up. For example, a Novice podium does not exempt the skater from Junior Regionals.
+- The exemption removes only the Regional Championships requirement. It does not automatically qualify the skater for National Championships, guarantee a national entry, or replace any applicable federation selection or quota rules.
+- The set of competitions whose podium finishes count as recognized results, and the period for which a podium result remains valid, must be configurable. Do not treat an arbitrary exhibition or unrecognized event as qualifying without an explicit event-data designation.
+
+### 4.4 Senior Grand Prix invitations and assignments
+
+Senior Grand Prix is a Senior-only international invitation series. Novice and Junior skaters must never appear in Senior Grand Prix event entry lists. Junior Grand Prix uses the separate domestic qualification pathway in section 4.5.
+
+- A skater must meet a configurable minimum Grand Prix qualification-points threshold to be considered.
+- Among eligible skaters who meet the threshold, invitations are offered in ranking order until each event's available invitation slots are filled.
+- Meeting the threshold does not guarantee an invitation; ranking and event capacity still matter.
+- A skater may receive assignments to **no more than two Grand Prix events in one season**.
+- Event-specific invitation capacity and the qualification-points threshold must be configurable data, not constants scattered through event logic.
+- The qualification-points system used to determine invitations is distinct from the placement points awarded at Grand Prix events.
+
+The exact qualification-points sources, threshold, tie-breakers, invitation timing, and event capacities remain configurable design values to be balanced. The initial model should support designated qualifying competitions and/or a season ranking as sources without requiring a rewrite.
+
+### 4.5 Junior Grand Prix National Qualifier
+
+Junior Grand Prix participation is determined through a dedicated national-level qualifying competition held **before the Junior Grand Prix series begins**. This is a Junior-only pathway and is separate from the Senior Grand Prix invitation system.
+
+- Junior skaters who want to pursue Junior Grand Prix assignments must participate in this qualifying competition.
+- The skater's result determines how many Junior Grand Prix assignments she earns for the season: **zero, one, or two**.
+- A result that earns zero assignments means the skater does not participate in the Junior Grand Prix series that season.
+- A result that earns one assignment makes the skater eligible for one Junior Grand Prix event; a result that earns two makes her eligible for up to two.
+- The qualifying competition is held early enough for the assignment outcome to be known before Junior Grand Prix event entry and scheduling.
+- Assignment allocation is based on the qualifying competition result, not on the Senior Grand Prix qualification-points threshold or invitation ranking.
+- The exact placement-to-assignment mapping, tie-breakers, field size, and any country/federation-specific allocation rules remain to be defined and configurable.
+
+The **Junior Grand Prix National Qualifier is a standalone competition**, separate from the Junior National Championships and other domestic championship events. It must have its own event entry, schedule, results, and qualification outcome. Its sole qualification purpose is to determine each participating skater's Junior Grand Prix assignment entitlement for the season.
+
+### 4.6 Junior and Senior Grand Prix Final qualification
+
+The Junior and Senior Grand Prix Finals are separate culminating events for their respective Grand Prix series:
+
+- Only Junior skaters who participated in the Junior Grand Prix series are eligible for the Junior Grand Prix Final; only Senior skaters who participated in the Senior Grand Prix series are eligible for the Senior Grand Prix Final.
+- Each Grand Prix event awards **Grand Prix series points** according to the skater's final placement.
+- A skater's results from their assigned Grand Prix events are combined to produce their season Grand Prix standing. A skater with two assignments has both results counted.
+- The **top six skaters in each category's final series standings** qualify for that category's Grand Prix Final, subject to eligibility and tie-break rules.
+- Neither Final is a third regular-season Grand Prix assignment; each is a separate championship event.
+- The points awarded for Grand Prix event placement are separate from the qualification points used earlier to issue Grand Prix invitations.
+
+The game should reward consistency across assignments. Junior and Senior standings must be calculated separately. Qualification should be based on cumulative series points, not a requirement to win every assignment. Exact placement-point values and tie-breakers are open configuration items. The standings calculation must also handle a skater with only one completed assignment, for example after a withdrawal or an unavailable second assignment, without treating a missing result as a zero-score performance unless that behavior is explicitly selected.
+
+### 4.7 National selection for championships
+
+World Championships and World Junior Championships require national federation selection in addition to category eligibility:
+
+- World Championships: Senior skaters only.
+- World Junior Championships: Junior skaters only.
+- A skater cannot enter either event merely by reaching a score threshold or registering independently; the national federation must select the skater.
+- National Championships results should be the primary selection input in the initial game model.
+- Selection must respect the number of entries available to the skater's country. That quota may vary by country and season.
+- The selection process should consider national championship placement and may include configurable discretionary selection rules, such as injury replacement or exceptional circumstances.
+- Selection outcomes must be recorded explicitly so the event-entry system can distinguish eligible, selected, and not-selected skaters.
+
+The exact national quota rules, selection criteria, and discretionary policies are country- and season-dependent and remain configurable. Do not assume every country sends the same number of skaters.
+
+### 4.8 Competition points and standings are separate concepts
+
+Keep these values distinct in the data model:
+
+1. **Competition score:** the score earned in an individual event (for example, TES + PCS minus deductions).
+2. **Grand Prix qualification points:** points or ranking values used to determine who receives Grand Prix invitations.
+3. **Grand Prix series points:** placement points earned at each Grand Prix event and accumulated to determine Grand Prix Final qualification.
+4. **National selection status:** a federation decision for World Championships or World Junior Championships; it is not a competition score.
+5. **Junior Grand Prix assignment entitlement:** zero, one, or two assignments earned through the Junior Grand Prix National Qualifier; this is distinct from Senior invitation qualification points and Grand Prix series points.
+
+Do not use raw TES/PCS totals as a substitute for series placement points or national selection decisions.
+
+## 5. Program requirements — design baseline
 
 The game should use a simplified ISU-inspired rule model. The following values are the current design baseline from the planning discussion, not a claim that every detail has been fully source-verified for every season. Before implementation, validate the complete rule tables against the official ISU communications/rules applicable to the selected season and encode season-dependent requirements as data.
 
-### 4.1 Novice — Free Skate only
+### 5.1 Novice — Free Skate only
 
 Current draft baseline for the game's Novice category (based on ISU Intermediate Novice women's singles):
 
@@ -82,7 +203,7 @@ Current draft baseline for the game's Novice category (based on ISU Intermediate
 
 The exact spin revolution requirements, flying-entry constraints, sequence definition, jump-family repetition details, and any season-specific exceptions remain to be verified before implementation.
 
-### 4.2 Junior — Short Program and Free Skate
+### 5.2 Junior — Short Program and Free Skate
 
 #### Junior Short Program
 
@@ -109,17 +230,19 @@ The 2024–25 through 2026–27 entries reflect the season requirements identifi
 
 #### Junior Free Skate
 
-Current 2026–27-inspired draft baseline:
+Current 2026–27 baseline:
 
 - Duration: **3:30 ± 10 seconds**.
-- Maximum **6 jump elements**, including one Axel-type jump.
+- Maximum **6 jump elements** (a solo jump, combination, or sequence each occupies one jump-element slot), including at least one Axel-type jump.
+- Up to **2 jump combinations**, or **1 jump combination without an Euler plus 1 jump sequence**. Only one jump sequence is permitted.
+- Of the two combination/sequence groups, one may contain up to **3 listed jumps** and the other up to **2 listed jumps**. An Euler may be used only once between two listed jumps in the Free Skate.
 - Maximum **3 spins**: one spin combination, one flying spin, and one choreographic spin.
 - Maximum **1 choreographic sequence**.
-- No step sequence in the 2026–27 Junior Free Skate draft.
+- No step sequence in the 2026–27 Junior Free Skate.
 
-The exact jump-combination/sequence limits, repeated jump rules, spin requirements, and future-season changes require official rule validation. Do not copy Senior Free Skate requirements into Junior automatically.
+The 2026–27 jump-combination/sequence limits above are part of the active Junior baseline. Repetition details, spin requirements, and future-season changes still require official rule validation. Do not copy other Senior requirements into Junior automatically.
 
-### 4.3 Senior — Short Program and Free Skate
+### 5.3 Senior — Short Program and Free Skate
 
 #### Senior Short Program
 
@@ -135,14 +258,32 @@ The exact seven-element list should be stored as structured rule data and checke
 Current design baseline:
 
 - Duration: **4:00 ± 10 seconds**.
-- Maximum **6 jump elements**, including one Axel-type jump.
-- Maximum **3 spins**.
+- Maximum **6 jump elements** (a solo jump, combination, or sequence each occupies one jump-element slot), including at least one Axel-type jump.
+- Up to **2 jump combinations**, or **1 jump combination without an Euler plus 1 jump sequence**. Only one jump sequence is permitted.
+- Of the two combination/sequence groups, one may contain up to **3 listed jumps** and the other up to **2 listed jumps**. An Euler may be used only once between two listed jumps in the Free Skate.
+- Maximum **3 spins**: one spin combination, one flying spin, and one choreographic spin.
 - Maximum **1 step sequence**.
 - Maximum **1 choreographic sequence**.
 
-The exact spin composition, jump combination/sequence limits, repetition rules, and scoring details must be represented in the season's rule data and validated against the applicable official requirements.
+The 2026–27 jump-element and combination/sequence limits above follow the ISU 2026–27 Singles rules. The detailed repetition constraints and any later-season changes must also be stored in season rule data and revalidated when the official rules change.
 
-## 5. Rule data and validation architecture
+### 5.4 Second-half jump bonus — Junior and Senior
+
+For the 2026–27 Junior and Senior singles baseline, apply the ISU second-half factor to jump elements as follows:
+
+- Multiply the **Base Value only** by **1.1**; do not multiply GOE.
+- The second half begins at the midpoint of the prescribed program duration. Ignore the allowed ±10-second duration tolerance when calculating this midpoint.
+- Short Program: only the **last 1 jump element** started in the second half receives the factor.
+- Free Skate: only the **last 3 jump elements** started in the second half receive the factor.
+- A solo jump, jump combination, or jump sequence each counts as one jump element for this limit. For a combination/sequence, apply the factor to the jump element's combined Base Value, not separately as multiple eligible jump elements.
+- For the current program durations, the cutoffs are **1:20** for the 2:40 Short Program, **1:45** for the 3:30 Junior Free Skate, and **2:00** for the 4:00 Senior Free Skate.
+- Determine eligibility from when the jump element starts, not when it lands or finishes. Apply the factor to the element actually scored after execution and rule evaluation, not merely to the planned program entry.
+
+The Novice category uses a separate rule baseline and must not inherit the Junior/Senior 1.1 rule automatically. Its applicable bonus treatment must be verified and represented separately before implementation.
+
+Rule source: [ISU 2026 Sports Rules — Single & Pair Skating and Ice Dance, Rule 353](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-FS---Pair-Sports-Rules-FINAL-20260513-1778685370-9916.pdf); [ISU Technical Panel Handbook, Single Skating 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf).
+
+## 6. Rule data and validation architecture
 
 Requirements must be data-driven and keyed by at least:
 
@@ -155,7 +296,8 @@ The data model should be able to represent:
 - Required element slots and allowed element families/codes.
 - Maximum counts by element type.
 - Jump-element count, Axel requirement, and jump difficulty restrictions.
-- Combination and sequence limits, including jumps per combination/sequence.
+- Combination and sequence limits, including the maximum number of groups, permitted combination/sequence mix, jumps per group, and Euler restrictions.
+- Second-half bonus factor, prescribed-time midpoint, eligible jump-element count, and whether the rule applies to the category/segment.
 - Jump repetition rules.
 - Spin count, spin-type requirements, and level limits.
 - Step-sequence and choreographic-sequence limits.
@@ -163,7 +305,7 @@ The data model should be able to represent:
 
 The program validator must return structured rule violations or warnings rather than relying only on free-form text. Program editor validation and post-performance rule evaluation should use the same underlying rule definitions, while evaluating the appropriate record (planned program versus executed program).
 
-### 5.1 Competition flow
+### 6.1 Competition flow
 
 - The event controller reads the skater's selected category for the current season.
 - Novice starts with Free Skate and ends after it.
@@ -171,14 +313,17 @@ The program validator must return structured rule violations or warnings rather 
 - Score sheets and standings must identify the category and segment.
 - Do not create a Short Program result or request for Novice.
 
-### 5.2 Program generation
+### 6.2 Program generation
 
 - Automatic program generation must use the skater's selected category and season.
 - It must not build Senior-style programs for every age group.
+- For the Junior Short Program, the generated program must contain the exact season-prescribed solo-jump family as a **solo jump** (not merely somewhere inside a combination), the exact season-prescribed flying-spin family, one permitted one-position spin, and a change-foot combination spin. The seven required element slots must be retained.
+- If the skater has not learned the prescribed family, generation may choose the best available code within that required family, but it must not substitute a different family to make the program appear valid. If no catalog element can satisfy the requirement, expose a clear unmet requirement.
+- Revalidate the active program against category and season after loading a save or changing season. Do not silently treat a stale prior-season Junior Short Program as compliant; preserve valid player edits and report any remaining mismatch.
 - It should build a valid layout when possible, based on the category's requirements and the skater's current capability.
 - Technical readiness does not alter the rulebook. If the skater cannot meet a requirement, the generator/editor should expose the unmet requirement rather than silently changing the category rules.
 
-## 6. Acceptance criteria
+## 7. Acceptance criteria
 
 1. The game exposes exactly three initial competition categories: Novice, Junior, Senior.
 2. Eligibility uses age on July 1 preceding the season.
@@ -192,32 +337,64 @@ The program validator must return structured rule violations or warnings rather 
 10. The six Junior prescribed jump/flying-spin pairings can be represented without code changes.
 11. The one-position spin's season-specific alternatives are represented separately.
 12. Program validation and automatic generation use the selected category and season.
-13. Competition flow does not start a Short Program for Novice.
-14. Detailed rule values are traceable to the official season source used to validate them.
+13. Junior Short Program generation uses the exact season-specific solo jump and flying spin families, plus a permitted one-position spin and a change-foot combination spin.
+14. The prescribed solo jump is a solo element, not only a jump included in a combination.
+15. Existing saves are revalidated against the active category/season and stale Junior requirements are surfaced rather than silently accepted.
+16. Competition flow does not start a Short Program for Novice.
+17. Detailed rule values are traceable to the official season source used to validate them.
+18. Junior and Senior Free Skate generation and validation enforce six jump-element slots and the 2026–27 limit of up to two combinations, or one combination without an Euler plus one sequence.
+19. Junior and Senior Free Skate validation enforces the three-listed-jump / two-listed-jump group limits and the one-sequence / one-Euler restrictions.
+20. Junior and Senior Short Program and Free Skate scoring apply the 1.1 second-half factor to the correct last jump element(s), using the prescribed-duration midpoint and multiplying Base Value only.
 
-## 7. Open questions and validation required
+21. Competition entry is category-aware: Grand Prix is available to Junior and Senior through separate pathways, World Junior Championships is Junior-only, and World Championships is Senior-only.
+21a. At season start, the player selects a competition plan; direct registrations, championship targets, Junior qualifier entry, later Senior GP invitations, and automatic Grand Prix Final qualification are represented as distinct entry states.
+21b. New invitations and explicitly permitted late-entry opportunities may be accepted after season start; acceptance updates the plan and revalidates eligibility, limits, and schedule conflicts without bypassing qualification or invitation rules.
+22. Senior Grand Prix invitations use a configurable minimum qualification-points threshold followed by ranking-based allocation up to each event's capacity.
+22a. Junior Grand Prix assignment entitlement is determined by a national qualifying competition held before the series and awards zero, one, or two assignments based on the result.
+23. A Senior skater receives no more than two Grand Prix assignments per season.
+24. Grand Prix event placement awards separate series points; cumulative series standings determine qualification for a six-skater Grand Prix Final.
+25. Junior and Senior Grand Prix Final qualification is based on separate cumulative category standings, not a requirement to win every assignment; incomplete assignments are handled explicitly.
+26. World Championships and World Junior Championships require national federation selection and respect country/season entry quotas.
+27. Competition scores, Grand Prix invitation qualification points, Grand Prix series points, and national selection status are stored and evaluated separately.
+28. A same-level podium finish at a recognized competition grants a Regional Championships exemption only for that same competitive level; it does not waive National Championships qualification or federation selection.
+
+## 8. Open questions and validation required
+
+- Which competition types count as recognized podium results for the Regional exemption, and how long a podium result remains valid (for example, same season only or a defined carry-forward period).
 
 Do not silently treat these as settled:
 
 - Final source-verified Novice jump-combination, repetition, spin-revolution, and flying-entry rules.
-- Final source-verified Junior Free Skate combination/sequence and repetition rules.
+- Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 5.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
-- Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 4.2 is an extrapolation only.
+- Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 5.2 is an extrapolation only.
 - Complete Senior Short Program required-element list and any season-specific changes.
 - Complete Senior/Junior/Novice spin requirements and technical-level constraints.
 - Exact scoring treatment for invalid elements and rule violations.
+- Novice second-half bonus applicability and any separate novice bonus-point system.
+- Detailed eligibility interactions between the second-half factor and pops, falls, rotation calls, and invalid elements; follow the season's official scoring rules rather than infer eligibility from a generic execution outcome.
+- Junior Grand Prix National Qualifier placement-to-assignment mapping, tie-breakers, and field size.
+- Senior Grand Prix invitation qualification-points sources, minimum threshold, ranking tie-breakers, event capacities, and invitation timing.
+- Junior and Senior Grand Prix event placement-points tables and Final tie-breakers; each category's initial Final field size is six.
+- Whether an uncompleted second Grand Prix assignment is ignored or treated differently for Final qualification after withdrawal or other exceptional circumstances.
+- Country- and season-specific World/World Junior entry quotas and national selection criteria, including discretionary replacements.
 - How the category recommendation algorithm measures readiness.
 - Whether later game versions should add other disciplines or categories. Initial scope remains women's singles only.
 
-## 8. Recommended implementation sequence
+## 9. Recommended implementation sequence
 
-1. Verify the applicable official ISU source documents and freeze the first supported season's category rule tables.
-2. Design the category/season rule-data schema.
-3. Implement age eligibility and season-boundary category selection.
-4. Make program validation category-, segment-, and season-aware.
-5. Update automatic program generation to use category rules and current skater capability.
-6. Update competition orchestration for Novice Free-only versus Junior/Senior Short+Free.
-7. Update score sheets, standings, and UI to display category.
-8. Add unit and integration tests for age boundaries, seasonal changes, program validation, generation, and event flow.
+1. Define the season competition calendar, season-start player planning/registration flow, and data-driven event eligibility/entry pathways.
+2. Implement the Junior Grand Prix National Qualifier and its zero-to-two assignment entitlement.
+3. Implement Senior Grand Prix invitation qualification points, hybrid threshold-plus-ranking allocation, and the two-assignment cap.
+4. Implement Grand Prix event placement points, cumulative standings, and Grand Prix Final qualification.
+5. Implement national federation selection and country-specific entry quotas for World Championships and World Junior Championships.
+5. Verify the applicable official ISU source documents and freeze the first supported season's category rule tables.
+6. Design the category/season rule-data schema.
+7. Implement age eligibility and season-boundary category selection.
+8. Make program validation category-, segment-, and season-aware.
+9. Update automatic program generation to use category rules and current skater capability.
+10. Update competition orchestration for Novice Free-only versus Junior/Senior Short+Free.
+11. Update score sheets, standings, and UI to display category.
+12. Add unit and integration tests for age boundaries, seasonal changes, program validation, generation, event flow, invitations, standings, and national selection.
 
 Do not implement the entire category system in one rewrite. Keep each stage testable and playable.
