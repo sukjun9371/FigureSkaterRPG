@@ -4,8 +4,8 @@ A training session that leaves her Energy under a safe level can injure her;
 the lower the Energy and the harder the session, the more likely. Rested
 skaters never get hurt. An injured skater can't train her elements or compete
 until it has healed, only rest and do light sessions off the ice. A severe
-injury also costs her some of her jumps and spins, and very rarely one ends
-her career.
+injury also costs her some of her jumps and spins, and now and then one
+ends her career.
 
 Skater.injury is {} or {"name", "severity", "weeks"}: the weeks she is still
 out, this one included. Numbers are in data/injuries.json.
@@ -106,4 +106,4 @@ def risk_warning(skater: Skater, rules: Rules) -> str:
     chance = session_chance(max(0, skater.energy - rules.training["energy"]["jump"]), "jump")
     if skater.injury or not chance:
         return ""
-    return f"She is tired, so training can injure her: about {max(1, round(chance * 100))}% for a jump session now, more the lower her energy gets. Very rarely, an injury ends a career."
+    return f"She is tired, so training can injure her: about {max(1, round(chance * 100))}% for a jump session now, more the lower her energy gets. Some injuries end a career."

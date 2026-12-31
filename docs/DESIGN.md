@@ -222,7 +222,7 @@ A fall is always -5.
 - Every week 6 energy comes back on its own. A new season starts at 100.
 - **Injuries (athlete D50):** a session that leaves her under 50 energy can injure her, for 1 to 6 weeks
   of rest without competitions. A severe injury also costs training on jumps and spins, and
-  about 2 in 100 end her career.
+  about 6 in 100 end her career.
 - **How a session goes** varies, rest included: from a breakthrough (double) to nothing worked (x0.1).
   About one week in five also has a small surprise (`week_events.json`).
 - **Gain per session** = base x potential/70 x (room left under her limit, never below 25%) x

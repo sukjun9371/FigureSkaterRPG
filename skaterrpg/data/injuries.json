@@ -6,10 +6,10 @@
   "safe_attributes": ["mentality", "musicality"],
   "light_sessions": ["mentality", "musicality"],
   "severities": [
-    {"name": "minor", "weight": 55, "weeks": [1, 1], "setback": false, "injuries": ["bruised hip", "sore knee", "tight back"]},
-    {"name": "moderate", "weight": 30, "weeks": [2, 3], "setback": false, "injuries": ["sprained ankle", "strained groin", "inflamed shin"]},
-    {"name": "severe", "weight": 15, "weeks": [3, 6], "setback": true, "injuries": ["torn ankle ligament", "stress fracture in her foot", "injured lower back"]},
-    {"name": "career-ending", "weight": 2, "weeks": [0, 0], "setback": false, "ends_career": true, "injuries": ["ruptured Achilles tendon", "destroyed knee cartilage", "broken hip"]}
+    {"name": "minor", "weight": 52, "weeks": [1, 1], "setback": false, "injuries": ["bruised hip", "sore knee", "tight back"]},
+    {"name": "moderate", "weight": 28, "weeks": [2, 3], "setback": false, "injuries": ["sprained ankle", "strained groin", "inflamed shin"]},
+    {"name": "severe", "weight": 14, "weeks": [3, 6], "setback": true, "injuries": ["torn ankle ligament", "stress fracture in her foot", "injured lower back"]},
+    {"name": "career-ending", "weight": 6, "weeks": [0, 0], "setback": false, "ends_career": true, "injuries": ["ruptured Achilles tendon", "destroyed knee cartilage", "broken hip"]}
   ],
   "setback_per_week": {"jumps": {"1": 0, "2": 1, "3": 2, "4": 2.5}, "spins": 1}
 }

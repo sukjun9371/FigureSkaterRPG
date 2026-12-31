@@ -113,10 +113,10 @@ def test_a_hard_session_when_tired_can_injure_her_and_then_she_can_only_rest():
     game.rest()
 
 
-def test_very_rarely_an_injury_ends_her_career(monkeypatch):
+def test_now_and_then_an_injury_ends_her_career(monkeypatch):
     severities = load_injury_rules()["severities"]
     last = [s for s in severities if s.get("ends_career")]
-    assert len(last) == 1 and 0 < last[0]["weight"] / sum(s["weight"] for s in severities) < 0.03
+    assert len(last) == 1 and 0 < last[0]["weight"] / sum(s["weight"] for s in severities) < 0.1
     game = career_game()
     game.career.week = 28  # the last session of the season: she still gets her farewell
     game.rest()
