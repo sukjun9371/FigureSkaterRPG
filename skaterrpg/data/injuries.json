@@ -1,6 +1,7 @@
 {
-  "_comment": "Injuries from overtraining (injuries.py, athlete D50). PROVISIONAL, all of it. Only training can injure her, and only when it leaves her Energy under safe_energy: chance per session = (safe_energy - Energy) x per_point x session_risk (by the session's kind, the same names as the energy costs in rules.json). safe_attributes: sessions without any risk. light_sessions: attribute sessions she can still do while injured. severities: weight = how likely; weeks = how long she is out after the week it happens; ends_career: she has to retire. setback: she also loses training on jumps and spins, setback_per_week points for every week out (jumps by rotation, spins: mastery).",
+  "_comment": "Injuries from training (injuries.py, athlete D50). PROVISIONAL, all of it. Only training can injure her: chance per session = (always + per_point for each point her Energy is under safe_energy after it) x session_risk (by the session's kind, the same names as the energy costs in rules.json). safe_attributes: sessions without any risk. light_sessions: attribute sessions she can still do while injured. severities: weight = how likely; weeks = how long she is out after the week it happens; ends_career: she has to retire. setback: she also loses training on jumps and spins, setback_per_week points for every week out (jumps by rotation, spins: mastery).",
   "safe_energy": 50,
+  "always": 0.003,
   "per_point": 0.002,
   "session_risk": {"jump": 1.5, "element": 1.0, "fitness": 1.0, "run_through": 1.0, "attribute": 0.5},
   "safe_attributes": ["mentality", "musicality"],

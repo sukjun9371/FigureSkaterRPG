@@ -90,7 +90,7 @@ long-term attribute that only matters while she skates a program (late elements 
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
 
-**Injuries.** Training that leaves her under 50 energy can injure her, more likely the lower it gets
+**Injuries.** Training can injure her: rarely while she is rested, more and more often the further it leaves her under 50 energy,
 and most of all with jumps. She is then out for one to six weeks: only rest, mental training and
 musicality, no competitions. A severe injury also costs her some of her jumps and spins,
 and about 6 in 100 injuries end her career.

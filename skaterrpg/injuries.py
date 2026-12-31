@@ -1,8 +1,8 @@
 """Injuries: the price of training a tired skater.
 
-A training session that leaves her Energy under a safe level can injure her;
-the lower the Energy and the harder the session, the more likely. Rested
-skaters never get hurt. An injured skater can't train her elements or compete
+Any training session can injure her, but it is rare while she is rested. Under
+a safe level of Energy it becomes much more likely, the lower the Energy and
+the harder the session. An injured skater can't train her elements or compete
 until it has healed, only rest and do light sessions off the ice. A severe
 injury also costs her some of her jumps and spins, and now and then one
 ends her career.
@@ -32,7 +32,7 @@ def attribute_kind(name: str, rules: Rules) -> str:
 def session_chance(energy: int, kind: str) -> float:
     """How likely a session of this kind injures her if it leaves her at this Energy."""
     r = load_injury_rules()
-    return max(0, r["safe_energy"] - energy) * r["per_point"] * r["session_risk"].get(kind, 0)
+    return (r["always"] + max(0, r["safe_energy"] - energy) * r["per_point"]) * r["session_risk"].get(kind, 0)
 
 
 def blocked(skater: Skater, attribute: str = "") -> str:
@@ -57,9 +57,10 @@ def maybe_injure(skater: Skater, kind: str, catalog: dict[str, ElementDef], rng:
     how = rng.choices(severities, [s["weight"] for s in severities])[0]
     weeks = rng.randint(*how["weeks"])
     skater.injury = {"name": rng.choice(how["injuries"]), "severity": how["name"], "weeks": weeks + 1}
+    cause = "She trained too hard while tired" if skater.energy < load_injury_rules()["safe_energy"] else "A bad fall in practice"
     if how.get("ends_career"):
-        return f"INJURY! She trained too hard while tired: {skater.injury['name']}. She can never compete again and has to retire."
-    news = f"INJURY! She trained too hard while tired: {skater.injury['name']} ({how['name']}), {weeks_left(weeks + 1)}."
+        return f"INJURY! {cause}: {skater.injury['name']}. She can never compete again and has to retire."
+    news = f"INJURY! {cause}: {skater.injury['name']} ({how['name']}), {weeks_left(weeks + 1)}."
     if how["setback"]:
         _setback(skater, weeks, catalog)
         news += " It costs her some of her jumps and spins."
@@ -103,7 +104,8 @@ def injury_view(skater: Skater) -> dict | None:
 
 def risk_warning(skater: Skater, rules: Rules) -> str:
     """For the week screen, before she trains: what one jump session now would risk."""
-    chance = session_chance(max(0, skater.energy - rules.training["energy"]["jump"]), "jump")
-    if skater.injury or not chance:
+    after = max(0, skater.energy - rules.training["energy"]["jump"])
+    if skater.injury or after >= load_injury_rules()["safe_energy"]:
         return ""
-    return f"She is tired, so training can injure her: about {max(1, round(chance * 100))}% for a jump session now, more the lower her energy gets. Some injuries end a career."
+    chance = session_chance(after, "jump")
+    return f"She is tired, so training is risky: about {max(1, round(chance * 100))}% for a jump session now, more the lower her energy gets. Some injuries end a career."

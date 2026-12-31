@@ -364,7 +364,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Two sessions a week, attribute training (steps 3 and 6, D18) | Done 2026-12-30, see D20 |
 | Harder game: jump patterns, nerves, combination training, jump quality, overcoming weaknesses (D40-D45) | Done 2026-12-31 |
 | 4. Spins | Partly done 2026-12-31: one mastery per spin, flying and combination rules (D48) |
-| Injuries from training a tired skater (D50) | Done 2026-12-31 |
+| Injuries from training, mostly when tired (D50) | Done 2026-12-31 |
 | 5, 7-9 | Not started |
 
 ## 16. Decisions log
@@ -652,10 +652,10 @@ Owner's feedback on a simulation: PCS grew a little too fast. A session on Perfo
 
 Owner's request: too much training, with some randomness, can injure a skater; a severe injury can last a few weeks and cost her mastery of jumps and spins. The numbers are Claude's proposals, PROVISIONAL, in `data/injuries.json`; rules in `skaterrpg/injuries.py`.
 
-1. **When:** only from a training session that leaves her Energy under 50. The chance is 0.2% per point under 50, times 1.5 for jump sessions and 0.5 for attribute sessions: 3% for a jump session that ends at 40, 9% at 20. Rest, mental training and musicality are safe, and so is a skater with Energy 50 or more. The week screen warns and shows the chance.
+1. **When:** from any training session. The chance is 0.3% (owner: rarely also above 50 Energy), plus 0.2% for each point the session leaves her Energy under 50, times 1.5 for jump sessions and 0.5 for attribute sessions: about 0.5% for a jump session of a rested skater, 3.5% for one that ends at 40, 9.5% at 20. Rest, mental training and musicality are safe. The week screen warns and shows the chance when a jump session would end under 50.
 2. **How bad:** minor (52%) out for the rest of the week and 1 more, moderate (28%) 2 to 3 more, severe (14%) 3 to 6 more. About 6 in 100 injuries end her career (owner's request, 2026-12-31; raised from 2 in 100 because the owner wanted it more often): she retires at once, with the usual farewell, and the club signs its next skater (club D41).
 3. **While injured** she can only rest or do mental training and musicality, and she can't compete, so she withdraws from events in that time.
 4. **A severe injury** also costs, for every week out, 1 point on double jumps, 2 on triples, 2.5 on quads (alone and in combination) and 1 on every spin's mastery. Single jumps stay, and nothing is forgotten altogether.
 5. **The break between seasons** heals everything.
-6. **Measured** over 1,500 simulated seasons each: about 0.1 injuries a season for a coach who rests her as soon as Energy is under 50, 0.6 when resting under 40, 1.0 under 30, 1.4 under 20 and 1.8 without resting by choice.
+6. **Measured** over 3,000 simulated seasons each: about 0.2 injuries a season for a coach who rests her whenever Energy is under 60 (so no session ends under 50), 0.3 when resting under 50, 0.8 under 40, 1.2 under 30 and 1.5 under 20.
 7. **Not affected:** recruits' childhoods and rivals have no injuries. Save format 12.

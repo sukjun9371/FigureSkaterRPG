@@ -220,7 +220,7 @@ A fall is always -5.
 
 - Energy costs are the same for every skater; stamina only matters inside programs.
 - Every week 6 energy comes back on its own. A new season starts at 100.
-- **Injuries (athlete D50):** a session that leaves her under 50 energy can injure her, for 1 to 6 weeks
+- **Injuries (athlete D50):** any session can injure her, rarely while rested, much more often when it leaves her under 50 energy, for 1 to 6 weeks
   of rest without competitions. A severe injury also costs training on jumps and spins, and
   about 6 in 100 end her career.
 - **How a session goes** varies, rest included: from a breakthrough (double) to nothing worked (x0.1).

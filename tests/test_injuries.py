@@ -42,9 +42,10 @@ def career_game(category="junior"):
     return game
 
 
-def test_only_a_tired_skater_gets_hurt_and_more_the_more_tired_she_is():
+def test_a_rested_skater_rarely_gets_hurt_and_a_tired_one_more_often():
     safe = load_injury_rules()["safe_energy"]
-    assert session_chance(safe, "jump") == session_chance(100, "jump") == 0
+    assert session_chance(safe, "jump") == session_chance(100, "jump")
+    assert 0 < session_chance(100, "jump") < 0.01 < session_chance(safe - 10, "jump")
     assert 0 < session_chance(safe - 10, "jump") < session_chance(10, "jump") < 0.2
     assert session_chance(20, "jump") > session_chance(20, "element") > session_chance(20, "attribute") > 0
     assert session_chance(0, "rest") == session_chance(0, attribute_kind("mentality", RULES)) == 0
@@ -131,11 +132,13 @@ def test_now_and_then_an_injury_ends_her_career(monkeypatch):
     assert not week["retired"] and week["season"] == 2 and week["injury"] is None
 
 
-def test_a_rested_skater_never_gets_hurt():
+def test_a_rested_skater_gets_no_warning_but_can_be_unlucky():
     game = career_game()
     game.rng = Unlucky(1)
     game.skater.energy = 100
-    assert game.train_attribute("jumping")["injury"] is None
+    assert not game.week()["injury_risk"]
+    view = game.train_attribute("jumping")
+    assert view["injury"] and "bad fall" in view["sessions"]["reports"][-1]
 
 
 def test_injuries_are_saved_and_older_saves_have_none():
