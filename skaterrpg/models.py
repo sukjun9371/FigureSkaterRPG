@@ -83,6 +83,8 @@ class Rules:
     plan_b: dict  # mid-combination choices and make-up, see engine.ComboPlan
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
+    hidden: dict  # buttons to memorize or guess, see pad.py
+    pressure: dict  # what bigger events ask of her mentality, see pressure.py
     nerves: dict  # composure -> how often keys change, see minigame.nerves_factor
     strength_bonus: int
     weakness_penalty: int
@@ -167,6 +169,7 @@ class Event:
     categories: tuple[str, ...] = ("novice", "junior", "senior")
     entry: str = "open"  # how she gets in, see season_plan.py
     recognized: bool = False  # a podium here replaces Regionals
+    mentality: int = 0  # what it asks for, on the Senior scale, see pressure.py
     prestige: float = 1.0  # worth of a placing for reputation, next to others of its tier
 
 

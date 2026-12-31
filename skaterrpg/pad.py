@@ -10,6 +10,9 @@ Three buttons per thumb: L1 L2 L3 (blue) and R1 R2 R3 (red), top to bottom.
 
 Surprises: while she skates, a button a little ahead can change (never the
 hand, so the jump's pattern holds). A nervous skater has more of them.
+
+Hidden buttons: now and then a run of buttons is marked and goes dark after the
+first press (memorize), or one button never shows at all, only its thumb (guess).
 """
 
 from __future__ import annotations
@@ -63,3 +66,17 @@ def surprises(steps: list[list[str]], task: ElementTask, rules: Rules, rng: rand
         steps[k][i] = _button(steps[k][i][0], around, steps[k][i], rng)
         found.append({"after": k - 1, "step": k, "btns": list(steps[k])})
     return found
+
+
+def hide(steps: list[list[str]], task: ElementTask, rules: Rules, rng: random.Random) -> dict | None:
+    """Buttons she has to remember or guess: {"kind": "memorize" or "guess", "steps":
+    their positions}, or None. Never the first one, so there is time to look."""
+    h, n = rules.hidden, len(steps)
+    if n < h["min_steps"] or rng.random() >= surprise_probability(task, h["chance"]):
+        return None
+    single = [i for i in range(1, n) if len(steps[i]) == 1]
+    if single and rng.random() < h["guess_share"]:
+        return {"kind": "guess", "steps": [rng.choice(single)]}
+    count = min(rng.choice(h["lengths"]), n - 1)
+    start = rng.randint(1, n - count)
+    return {"kind": "memorize", "steps": list(range(start, start + count))}

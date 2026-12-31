@@ -147,6 +147,16 @@ tr.you td { color: var(--blue); font-weight: 700; }
 .step.ok { border-color: var(--good); opacity: 0.55; }
 .step.miss { border-color: var(--bad); opacity: 0.55; }
 .step.changed { border-color: var(--magenta); box-shadow: 0 0 0 2px var(--magenta); }
+/* hidden buttons: memo = remember it, dark = gone, guess = only the thumb's color shows */
+.step.memo, .step.dark, .step.guess { border-color: var(--magenta); border-style: dashed; }
+.step.memo { box-shadow: 0 0 0 2px var(--magenta); }
+.step.dark .dot, .step.guess .dot { visibility: hidden; }
+.step.dark::before, .step.guess::before {
+  content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.3rem var(--font-display); color: var(--magenta);
+}
+.step.guess.L { background: var(--blue-soft); } .step.guess.R { background: var(--red-soft); }
+.step.guess.L::before { color: var(--blue); } .step.guess.R::before { color: var(--red); }
+.step.dark.current, .step.guess.current { border-color: var(--ink); }
 .step.covered { border-style: dashed; }
 .step.covered .dot { background: var(--line); border-color: var(--line); }
 .step.chord::after {

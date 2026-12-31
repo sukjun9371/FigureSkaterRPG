@@ -16,7 +16,8 @@ from skaterrpg.data_loader import load_catalog, load_events, load_rules
 from skaterrpg.engine import ComboPlan, decide_goe
 from skaterrpg.minigame import jump_pace, nerves_factor
 from skaterrpg.models import Outcome, Program
-from skaterrpg.pad import make_steps, surprises
+from skaterrpg.pad import hide, make_steps, surprises
+from skaterrpg.pressure import mentality_needed, shortfall
 from skaterrpg.training import element_gain, train_attribute, train_combo, train_element
 from skaterrpg.webapi import WebGame
 
@@ -292,3 +293,56 @@ def test_the_page_gets_buttons_and_combination_training():
     for t in view["planned"]:
         assert len(t["steps"]) == t["n_keys"] and all(c["step"] < t["n_keys"] for c in t["changes"])
     assert replace(task("3T"), nerves=2).nerves == 2
+
+
+# ---------------------------------------------------------------- hidden buttons (D52)
+
+
+def test_hidden_buttons_can_be_seen_or_guessed_first():
+    kinds = {None: 0, "memorize": 0, "guess": 0}
+    t, rng = task("3Lz"), random.Random(2)
+    for _ in range(3000):
+        steps = make_steps(t, RULES, rng)
+        h = hide(steps, t, RULES, rng)
+        kinds[h and h["kind"]] += 1
+        if h:
+            assert 0 < h["steps"][0] and h["steps"][-1] < len(steps)
+            assert h["steps"] == list(range(h["steps"][0], h["steps"][0] + len(h["steps"])))
+        if h and h["kind"] == "guess":
+            assert len(h["steps"]) == 1 and len(steps[h["steps"][0]]) == 1
+        elif h:
+            assert 2 <= len(h["steps"]) <= max(RULES.hidden["lengths"])
+    assert 0.1 < 1 - kinds[None] / 3000 < 0.3 and kinds["memorize"] > kinds["guess"] > 0
+
+
+def test_short_elements_hide_nothing_and_nervous_skaters_more():
+    rng = random.Random(3)
+    easy = task("1T")
+    assert all(hide(make_steps(easy, RULES, rng), easy, RULES, rng) is None for _ in range(300))
+
+    def share(nerves):
+        t = replace(task("3Lz"), nerves=nerves)
+        return sum(hide(make_steps(t, RULES, rng), t, RULES, rng) is not None for _ in range(1500))
+
+    assert share(2) > 1.5 * share(1)
+
+
+# ---------------------------------------------------------------- pressure (D53)
+
+
+def test_bigger_events_ask_for_more_mentality():
+    events = {e.id: e for e in load_events()}
+    order = ["club_cup", "regional", "nationals", "grand_prix", "worlds", "olympics"]
+    needed = [mentality_needed(events[e], "senior", RULES) for e in order]
+    assert needed == sorted(set(needed)) and all(e.mentality for e in events.values())
+    assert mentality_needed(events["nationals"], "novice", RULES) < mentality_needed(events["nationals"], "junior", RULES) < needed[2]
+
+
+def test_short_of_mentality_means_less_consistency_and_more_nerves():
+    s, worlds = load_skater(), next(e for e in load_events() if e.id == "worlds")
+    s.stats["mentality"] = 80
+    assert shortfall(s, worlds, "senior", RULES) == 0
+    s.stats["mentality"] = 45
+    short = shortfall(s, worlds, "senior", RULES)
+    calm, tense = (ComboPlan(1, "3Lz", [CATALOG["3Lz"]], s, Program("free", []), 0, 12, RULES, CATALOG, pressure=p).planned[0] for p in (0, short))
+    assert short == 30 and tense.consistency < calm.consistency - 5 and tense.nerves > 1.4 * calm.nerves

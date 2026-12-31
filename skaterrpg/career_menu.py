@@ -346,7 +346,7 @@ class CareerScreens:
                     line += r["state_text"] or "-"
                 print(line + ("   <- this week" if r["now"] else ""))
                 if not r["past"] and not r["place"]:
-                    print(f"           {r['how']}. {r['money']}")
+                    print(f"           {r['how']}. {r['money']}. Asks for mentality {r['mentality']}" + (" (she is short)" if r['mentality_short'] else ""))
             print(f"  Club funds {money(c.club.funds)}, entry fees of this plan {money(season_plan.planned_fees(c, self.calendar, self.events))}")
             options, actions = [], []
             for r in rows:

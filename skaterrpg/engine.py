@@ -29,6 +29,7 @@ from .judging import Call, judge_program
 from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, nerves_factor, time_limit
 from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
+from .pressure import consistency_loss, nerves_boost
 
 
 class Executor(Protocol):
@@ -69,6 +70,7 @@ def effective_consistency(
     n_elements: int,
     rules: Rules,
     after_jump: bool = False,
+    pressure: float = 0,
 ) -> float:
     """Chance (0-100) to do this element cleanly right now.
 
@@ -77,6 +79,7 @@ def effective_consistency(
     program low stamina lowers it too. A jump done straight after another
     jump in a combination (after_jump) is harder than the same jump alone, and
     counts her training for it in combination (capability.skill).
+    `pressure` is the mentality she is short of for this event (pressure.py).
     Her strengths and weaknesses, and her condition this week, shift it.
     """
     base = min(skill(skater, p, after_jump) for p in parts)
@@ -90,6 +93,7 @@ def effective_consistency(
     value += condition_modifier(skater.condition, rules)
     value -= (100 - skater.energy) * 0.1
     value -= (50 - skater.composure) * 0.1
+    value -= consistency_loss(pressure, rules)
     if program.segment == "free" and position >= n_elements / 2:
         value -= (100 - skater.stat("stamina")) * 0.15
     return max(5.0, min(99.0, value))
@@ -176,10 +180,11 @@ class ComboPlan:
     """
 
     def __init__(self, number, planned, parts, skater, program, position, n_elements, rules, catalog=None,
-                 makeup: list[ElementDef] | None = None, rng: random.Random | None = None):
+                 makeup: list[ElementDef] | None = None, rng: random.Random | None = None, pressure: float = 0):
         self.number, self.label = number, planned
         self.skater, self.program, self.position, self.n_elements, self.rules = skater, program, position, n_elements, rules
         self.catalog = catalog or {}
+        self.pressure = pressure
         self.rng = rng or random.Random(0)
         self.parts: list[ElementDef] = list(parts)
         self.makeup = list(makeup or [])  # allowed tag-ons, best first (e.g. [3T, 2T])
@@ -194,7 +199,8 @@ class ComboPlan:
     def _task(self, j: int, flow: float) -> ElementTask:
         part = self.parts[j]
         consistency = effective_consistency(
-            self.skater, [part], self.program, self.position, self.n_elements, self.rules, after_jump=j > 0
+            self.skater, [part], self.program, self.position, self.n_elements, self.rules, after_jump=j > 0,
+            pressure=self.pressure,
         )
         consistency = max(5.0, min(99.0, consistency + flow))
         if self.tagged_on and j == len(self.parts) - 1:
@@ -213,7 +219,7 @@ class ComboPlan:
             part=label,
             code=part.code,
             hands=self.rules.jump_patterns.get(part.code, ""),
-            nerves=nerves_factor(self.skater.composure, self.rules),
+            nerves=nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.pressure, self.rules),
         )
 
     def flow_after(self, previous: Outcome | None) -> float:
@@ -529,6 +535,7 @@ def skate_program(
     rules: Rules,
     rng: random.Random,
     segment_rules: dict | None = None,
+    pressure: float = 0,
 ):
     """Skate every element of the program, step by step (a generator; see
     the requests above). Returns the scored SegmentResult.
@@ -550,7 +557,7 @@ def skate_program(
                 if makeup:
                     offered = jump
                     break
-        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng)
+        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng, pressure)
         plan.bonus = i in bonus
         attempts = yield from element_steps(plan)
         done_parts = plan.used[: len(attempts)]
@@ -601,9 +608,10 @@ def perform_program(
     rng: random.Random,
     on_element: Callable[[ExecutedElement], None] | None = None,
     segment_rules: dict | None = None,
+    pressure: float = 0,
 ) -> SegmentResult:
     """Skate every element of the program with an executor and return the scored segment."""
-    steps = skate_program(skater, program, catalog, rules, rng, segment_rules)
+    steps = skate_program(skater, program, catalog, rules, rng, segment_rules, pressure)
     try:
         request = next(steps)
         while True:

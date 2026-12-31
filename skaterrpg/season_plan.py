@@ -29,7 +29,9 @@ import random
 
 from .career import ENTERED, Career
 from .club import entry_fee, money, prizes
+from .data_loader import load_rules
 from .models import Event
+from .pressure import mentality_needed, shortfall
 from .records import counts_for_best
 from .schedule import seasons_until
 
@@ -355,6 +357,7 @@ def season_view(career: Career, calendar: dict, events: dict[str, Event]) -> lis
             "chosen": state in ENTERED + ("planned",), "can_change": can_change(career, week, event),
             "past": week < career.week, "now": week == career.week,
             "fee": entry_fee(event.id), "money": _money_text(event.id),
+            "mentality": mentality_needed(event, career.category, load_rules()), "mentality_short": shortfall(career.skater, event, career.category, load_rules()) > 0,
             "place": r["place"] if r else None, "of": r["of"] if r else None, "total": r["total"] if r else None,
         })
     return rows

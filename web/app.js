@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "injuries.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "pad.py", "pressure.py", "programs.py", "recruitment.py", "hosts.py", "injuries.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/injuries.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -443,7 +443,7 @@ function calendarScreen(v = api("plan_view")) {
     ${v.events.some(r => r.state === "invited" && !r.now && !r.past) ? `<div class="banner">She is invited to the Grand Prix. Accept or decline below; an invitation stays open until the week before the event.</div>` : ""}
     <div class="list">${v.events.map(r => `
       <div class="item plan${r.past && !r.place ? " off" : ""}" style="cursor:default"><span class="code">Wk ${r.week}</span>
-        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}<br>${esc(r.money)}`}</span></span>
+        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}<br>${esc(r.money)}<br><span class="${r.mentality_short ? "loss" : ""}">Asks for mentality ${r.mentality}</span>`}</span></span>
         <span class="row">${button(r)}</span></div>`).join("")}</div>
     ${v.ready ? "" : `<button class="btn primary" id="confirm">Start the season<small>${v.competitions} competition${v.competitions === 1 ? "" : "s"} entered</small></button>`}`);
   const show = r => { writeSave(); const y = window.scrollY; calendarScreen(r); window.scrollTo(0, y); };
@@ -814,7 +814,8 @@ const Competition = {
       <div class="card">
         <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
-        ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change on the way. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change on the way."}</p>` : ""}
+        <p class="small">Mentality <b>${s.mentality}</b>, this event asks for <b>${s.mentality_needed}</b>.${s.mentality < s.mentality_needed ? ` <span class="loss">The stage is big for her: less consistent, more nerves.</span>` : ""}</p>
+        ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change or hide. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change or hide."}</p>` : ""}
       </div>
       <button class="btn primary" id="go">Start the ${esc(s.name.toLowerCase())}</button>`);
     on("go", () => this.element(Object.assign({}, view, { segment_start: null })));
@@ -836,7 +837,13 @@ const Competition = {
 
   // One jump or element to play; its buttons and what changes on the way come from pad.py.
   part(t) {
-    return { code: t.code, task: t, steps: t.steps.map(btns => ({ btns })), changes: t.changes, done: [], errors: 0, outcome: null };
+    return { code: t.code, task: t, steps: t.steps.map(btns => ({ btns })), changes: t.changes, hidden: t.hidden, done: [], errors: 0, outcome: null };
+  },
+
+  hiddenHint(parts) {
+    const has = kind => parts.some(p => p.hidden && p.hidden.kind === kind);
+    return (has("memorize") ? `<p class="surprise">Memorize the marked buttons: they go dark after the first press!</p>` : "")
+      + (has("guess") ? `<p class="surprise">One button stays hidden. Its color is the thumb: guess!</p>` : "");
   },
 
   stageHtml() {
@@ -849,7 +856,7 @@ const Competition = {
           <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
         <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
         <div class="parts${st.parts.reduce((n, p) => n + p.steps.length, 0) > 12 ? " many" : ""}" id="parts"></div>
-        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
+        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}${this.hiddenHint(st.parts)}</div>
         <div class="overlay" id="overlay" hidden></div>
       </section>
       <div class="thumbs"><span>Left thumb</span><span>Right thumb</span></div>
@@ -870,18 +877,28 @@ const Competition = {
       const steps = p.steps.map((s, i) => {
         const cls = ["step"];
         if (st.covered) cls.push("covered");
-        else if (s.btns.length > 1) cls.push("chord");
+        else if (s.btns.length > 1 && this.hiding(p, i) !== "dark") cls.push("chord");
         if (st.live && !st.decide && j === st.j && i === st.i) cls.push("current");
         if (p.done[i] === true) cls.push("ok"); else if (p.done[i] === false) cls.push("miss");
         if (s.changed && p.done[i] === undefined) cls.push("changed");
-        const dots = ["L1", "R1", "L2", "R2", "L3", "R3"].map(b => `<span class="dot ${side(b)}${!st.covered && s.btns.includes(b) ? " on" : ""}"></span>`).join("");
+        const hidden = this.hiding(p, i);
+        if (hidden) cls.push(hidden);
+        const dark = st.covered || hidden === "dark" || hidden === "guess";
+        if (dark && hidden) cls.push(...(hidden === "guess" ? [side(s.btns[0])] : []));
+        const dots = ["L1", "R1", "L2", "R2", "L3", "R3"].map(b => `<span class="dot ${side(b)}${!dark && s.btns.includes(b) ? " on" : ""}"></span>`).join("");
         return `<div class="${cls.join(" ")}">${dots}</div>`;
       }).join("");
       return `<div><div class="part-label">${esc(label)}</div><div class="steps">${steps}</div></div>`;
     }).join("");
     document.querySelectorAll(".pad button").forEach(b => b.classList.remove("target"));
     const p = st.parts[st.j], cur = st.live && !st.decide && p && p.steps[st.i];
-    if (cur) cur.btns.forEach(b => document.querySelector(`[data-btn="${b}"]`).classList.add("target"));
+    if (cur && !["dark", "guess"].includes(this.hiding(p, st.i))) cur.btns.forEach(b => document.querySelector(`[data-btn="${b}"]`).classList.add("target"));
+  },
+
+  // How a button is hidden now: "memo" (marked, still to see), "dark", "guess", or "" (not, or already pressed).
+  hiding(p, i) {
+    if (!p.hidden || !p.hidden.steps.includes(i) || p.done[i] !== undefined) return "";
+    return p.hidden.kind === "guess" ? "guess" : p.done.length ? "dark" : "memo";
   },
 
   bindPad() {
@@ -1033,6 +1050,7 @@ const Competition = {
     planned.forEach((t, k) => {
       if (!st.parts[k] || st.parts[k].code !== t.code) {
         st.parts[k] = this.part(t);
+        this.say(this.hiddenHint([st.parts[k]]));
       }
     });
     const opt = req.options.find(o => o.id === reply.choice);

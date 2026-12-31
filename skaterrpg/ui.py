@@ -17,6 +17,7 @@ from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
 from .models import clean_name, ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
 from .rivals import record_event
+from .pressure import mentality_needed
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
 
@@ -231,6 +232,8 @@ def run_competition(
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
+    print(f"Mentality: {skater.stat('mentality')}, this event asks for {mentality_needed(event, category, rules)}"
+          + (" (less consistent, more nerves)" if competition.pressure else ""))
     for segment in competition.segments:
         if before_free and segment == "free" and "short" in competition.results:
             before_free(competition)

@@ -668,3 +668,22 @@ Owner's feedback from playing: GOEs are a little too lenient. The numbers are Cl
 2. **Judge variation** is now anything up to one step either way, not a whole step now and then, so that small gains in training always show in the average.
 3. **Measured** on clean jumps, typing in 40% of the time: a solid skater averages +2.2 (was +3.5), a strong one +3.0 (was +4.7), a top one +3.8 (was +5.0).
 4. **Rivals** are judged the same way. In a small simulation the winning total at Worlds went from about 223 to 214. The 180 points for a Grand Prix invitation are unchanged.
+
+### D52. More changes, and hidden buttons (2027-01-01)
+
+Owner's request: a little more challenge, above all in key changes, with some drastic cases where the buttons are hidden, to memorize or even guess. The numbers are Claude's proposals, PROVISIONAL, in `rules.json` (`surprise_chance`, `hidden`); code in `pad.py`.
+
+1. **Changes** come about a third more often (jumps 20% to 50%, was 15% to 38%).
+2. **Memorize:** 2 to 5 buttons in a row are marked from the start and go dark after the first press. Looking longer costs time, and with it GOE.
+3. **Guess:** one button never shows; its color says which thumb, so it is one in three. A wrong guess is one mistake.
+4. **How often:** 6% to 20% of elements by difficulty, times her nerves like the changes; 3 in 10 of them are a guess. A free skate has about 1.5 elements with hidden buttons and 4 with changes. Never both in one element or jump, never the first button, and nothing hidden in elements shorter than 4.
+5. **Web version only.** The terminal only gets the more frequent changes. Rivals are not affected, as they don't press buttons.
+
+### D53. Bigger events ask for more mentality (2027-01-01)
+
+Owner's request: larger competitions should require higher mentality. The numbers are Claude's proposals, PROVISIONAL (`mentality` in `events.json`, `pressure` in `rules.json`); rules in `pressure.py`.
+
+1. **What events ask for** (Senior): local 40, regional 50, national and international opens 60, Challenger 62, Grand Prix 65, continental 70, Grand Prix Finals 72, Worlds 75, Olympics 80. Junior 10 less, Novice 15 less.
+2. **Not a gate:** she can always compete. For every point she is short, her consistency is 0.25 lower and buttons change or hide 2% more often. More mentality than needed adds nothing.
+3. **Shown** in the season plan and before each program. Mental training raises mentality.
+4. **Rivals** feel it too. In a small simulation the winning total at Worlds fell by about 2 points.

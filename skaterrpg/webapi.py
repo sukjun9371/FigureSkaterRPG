@@ -52,7 +52,8 @@ from .minigame import (
     outcome_label,
 )
 from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Program, Skater
-from .pad import make_steps, surprises
+from .pad import hide, make_steps, surprises
+from .pressure import mentality_needed, nerves_boost
 from .programs import program_warnings
 from .recruitment import first_candidates, generate_skater
 from .records import career_record
@@ -628,11 +629,12 @@ class WebGame:
         view = self._advance(lambda: next(self.steps))
         view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name, "category": self.current_category,
                                  "condition": self.skater.condition, "nerves": self._nerves(),
+                                 "mentality": self.skater.stat("mentality"), "mentality_needed": mentality_needed(self.comp.event, self.current_category, self.rules),
                                  "condition_mod": condition_modifier(self.skater.condition, self.rules)}
         return view
 
     def _nerves(self) -> str:
-        factor = nerves_factor(self.skater.composure, self.rules)
+        factor = nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.comp.pressure, self.rules)
         return "nervous" if factor >= 1.25 else "calm" if factor <= 0.75 else ""
 
     def answer(self, payload: dict | None = None) -> dict:
@@ -698,9 +700,11 @@ class WebGame:
                 "time_limit": round(t.time_limit, 2), "consistency": round(t.consistency, 1), "part": t.part}
 
     def _to_play(self, t: ElementTask) -> dict:
-        """A task with its buttons: "steps" to press and "changes" on the way (pad.py)."""
+        """A task with its buttons: "steps" to press, "changes" on the way and "hidden" ones (pad.py)."""
         steps = make_steps(t, self.rules, self.pad_rng)
-        return {**self._task(t), "steps": steps, "changes": surprises(steps, t, self.rules, self.pad_rng)}
+        hidden = hide(steps, t, self.rules, self.pad_rng)  # never both: a change in the dark could not be seen
+        return {**self._task(t), "steps": steps, "hidden": hidden,
+                "changes": [] if hidden else surprises(steps, t, self.rules, self.pad_rng)}
 
     def _view(self, r) -> dict:
         if isinstance(r, ElementStart):
