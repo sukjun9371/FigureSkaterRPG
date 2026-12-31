@@ -512,6 +512,7 @@ function farewellScreen(r = api("farewell"), back = () => clubScreen()) {
   render(`
     ${r.retired ? "" : `<div class="topbar"><button class="link" id="back">‹ Back</button><h3>Retire</h3></div>`}
     <h2>${r.retired ? `Thank you, ${esc(r.name)}` : `Retire ${esc(r.name)}?`}</h2>
+    ${r.injury ? `<div class="banner warn"><b>Career-ending injury: ${esc(r.injury)}.</b> She trained too hard while tired and can never compete again.</div>` : ""}
     <p>${r.retired ? `She retires at ${r.age} ${!r.years ? "before her first competition" : "after "}${!r.years ? "" : r.years === 1 ? "one season of competition" : `${r.years} seasons of competition`} for ${esc(r.club)}. Her record stays with the club.`
       : `Her career ends for good and she can't come back. Her record stays with the club, and you choose the next skater from three candidates.`}${r.off_season ? "" : " The next skater starts with the new season; the rest of this one passes."}</p>
     ${r.retired ? `<button class="btn primary" id="next">Choose the next skater</button>`

@@ -653,7 +653,7 @@ Owner's feedback on a simulation: PCS grew a little too fast. A session on Perfo
 Owner's request: too much training, with some randomness, can injure a skater; a severe injury can last a few weeks and cost her mastery of jumps and spins. The numbers are Claude's proposals, PROVISIONAL, in `data/injuries.json`; rules in `skaterrpg/injuries.py`.
 
 1. **When:** only from a training session that leaves her Energy under 50. The chance is 0.2% per point under 50, times 1.5 for jump sessions and 0.5 for attribute sessions: 3% for a jump session that ends at 40, 9% at 20. Rest, mental training and musicality are safe, and so is a skater with Energy 50 or more. The week screen warns and shows the chance.
-2. **How bad:** minor (55%) out for the rest of the week and 1 more, moderate (30%) 2 to 3 more, severe (15%) 3 to 6 more.
+2. **How bad:** minor (55%) out for the rest of the week and 1 more, moderate (30%) 2 to 3 more, severe (15%) 3 to 6 more. About 2 in 100 injuries end her career (owner's request, 2026-12-31): she retires at once, with the usual farewell, and the club signs its next skater (club D41).
 3. **While injured** she can only rest or do mental training and musicality, and she can't compete, so she withdraws from events in that time.
 4. **A severe injury** also costs, for every week out, 1 point on double jumps, 2 on triples, 2.5 on quads (alone and in combination) and 1 on every spin's mastery. Single jumps stay, and nothing is forgotten altogether.
 5. **The break between seasons** heals everything.

@@ -78,6 +78,8 @@ def test_only_a_severe_injury_costs_training_and_harder_jumps_lose_more():
 
 def test_she_is_out_for_the_weeks_it_says():
     for severity in load_injury_rules()["severities"]:
+        if severity.get("ends_career"):
+            continue
         s, _ = hurt(severity["name"])
         weeks = s.injury["weeks"]
         assert severity["weeks"][0] <= weeks - 1 <= severity["weeks"][1]
@@ -109,6 +111,24 @@ def test_a_hard_session_when_tired_can_injure_her_and_then_she_can_only_rest():
     assert len(game.career.sessions) == 1
     game.train_attribute("mentality")
     game.rest()
+
+
+def test_very_rarely_an_injury_ends_her_career(monkeypatch):
+    severities = load_injury_rules()["severities"]
+    last = [s for s in severities if s.get("ends_career")]
+    assert len(last) == 1 and 0 < last[0]["weight"] / sum(s["weight"] for s in severities) < 0.03
+    game = career_game()
+    game.career.week = 28  # the last session of the season: she still gets her farewell
+    game.rest()
+    game.skater.energy = 10
+    monkeypatch.setitem(load_injury_rules(), "severities", last)
+    game.rng = Unlucky(1)
+    view = game.train_attribute("jumping")
+    assert view["retired"] and view["season"] == 1 and "has to retire" in view["sessions"]["reports"][-1]
+    assert game.load(game.save())["retired"] and game.farewell()["injury"] in last[0]["injuries"]
+    game.candidates()
+    week = game.sign(0)
+    assert not week["retired"] and week["season"] == 2 and week["injury"] is None
 
 
 def test_a_rested_skater_never_gets_hurt():

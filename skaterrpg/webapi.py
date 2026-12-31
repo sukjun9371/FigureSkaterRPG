@@ -43,7 +43,7 @@ from .competition_categories import (
 )
 from .condition import condition_modifier, update_condition
 from .hosts import season_events
-from .injuries import REST, attribute_kind, blocked, injury_view, risk_warning
+from .injuries import REST, attribute_kind, blocked, ends_career, injury_view, risk_warning
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
 from .layout import choices, most_jumps, move_row, program_rows, set_row
@@ -424,7 +424,8 @@ class WebGame:
         """Her whole career in one view, also shown before she decides."""
         c, r = self.career, self.record()
         return {**r, "name": self.skater.name, "age": self.skater.age, "club": c.club.name, "retired": c.retired,
-                "years": len(r["seasons"]), "off_season": c.is_off_season(self.calendar)}
+                "years": len(r["seasons"]), "off_season": c.is_off_season(self.calendar),
+                "injury": self.skater.injury["name"] if ends_career(self.skater) else ""}
 
     def sign(self, index: int, name: str = "") -> dict:
         """She joins, and the current skater retires."""

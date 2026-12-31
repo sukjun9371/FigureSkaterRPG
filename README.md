@@ -92,7 +92,8 @@ build, and in season you juggle training, rest and events.
 
 **Injuries.** Training that leaves her under 50 energy can injure her, more likely the lower it gets
 and most of all with jumps. She is then out for one to six weeks: only rest, mental training and
-musicality, no competitions. A severe injury also costs her some of her jumps and spins.
+musicality, no competitions. A severe injury also costs her some of her jumps and spins,
+and very rarely one ends her career.
 
 **No two sessions are alike.** Every session, rest included, can be a breakthrough or a
 day when nothing works, and about one week in five brings a small surprise.

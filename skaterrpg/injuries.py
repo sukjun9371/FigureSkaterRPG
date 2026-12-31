@@ -4,7 +4,8 @@ A training session that leaves her Energy under a safe level can injure her;
 the lower the Energy and the harder the session, the more likely. Rested
 skaters never get hurt. An injured skater can't train her elements or compete
 until it has healed, only rest and do light sessions off the ice. A severe
-injury also costs her some of her jumps and spins.
+injury also costs her some of her jumps and spins, and very rarely one ends
+her career.
 
 Skater.injury is {} or {"name", "severity", "weeks"}: the weeks she is still
 out, this one included. Numbers are in data/injuries.json.
@@ -56,6 +57,8 @@ def maybe_injure(skater: Skater, kind: str, catalog: dict[str, ElementDef], rng:
     how = rng.choices(severities, [s["weight"] for s in severities])[0]
     weeks = rng.randint(*how["weeks"])
     skater.injury = {"name": rng.choice(how["injuries"]), "severity": how["name"], "weeks": weeks + 1}
+    if how.get("ends_career"):
+        return f"INJURY! She trained too hard while tired: {skater.injury['name']}. She can never compete again and has to retire."
     news = f"INJURY! She trained too hard while tired: {skater.injury['name']} ({how['name']}), {weeks_left(weeks + 1)}."
     if how["setback"]:
         _setback(skater, weeks, catalog)
@@ -90,6 +93,10 @@ def heal(skater: Skater, weeks: int = 1) -> list[str]:
     return [f"She has recovered from her injury ({name}) and can train and compete again."]
 
 
+def ends_career(skater: Skater) -> bool:
+    return any(s.get("ends_career") and s["name"] == skater.injury.get("severity") for s in load_injury_rules()["severities"])
+
+
 def injury_view(skater: Skater) -> dict | None:
     return {**skater.injury, "text": weeks_left(skater.injury["weeks"])} if skater.injury else None
 
@@ -99,4 +106,4 @@ def risk_warning(skater: Skater, rules: Rules) -> str:
     chance = session_chance(max(0, skater.energy - rules.training["energy"]["jump"]), "jump")
     if skater.injury or not chance:
         return ""
-    return f"She is tired, so training can injure her: about {max(1, round(chance * 100))}% for a jump session now, more the lower her energy gets."
+    return f"She is tired, so training can injure her: about {max(1, round(chance * 100))}% for a jump session now, more the lower her energy gets. Very rarely, an injury ends a career."

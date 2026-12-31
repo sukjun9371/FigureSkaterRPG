@@ -40,7 +40,7 @@ from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON
                                      get_segment_rules, programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
 from .hosts import season_events
-from .injuries import REST, heal, maybe_injure
+from .injuries import REST, ends_career, heal, maybe_injure
 from .models import Event, Rules, Skater
 from .records import career_record, season_label
 from .reputation import fade, from_history, reputation_gain
@@ -199,11 +199,14 @@ class Career:
 
     def finish_session(self, report: str, rules: Rules, kind: str = REST, rng: random.Random | None = None) -> bool:
         """Note a training session, after which she may be injured (`kind`: see
-        injuries.session_chance). True when the week's sessions are used up."""
+        injuries.session_chance) and even have to retire. True when the week's sessions are used up."""
         hurt = maybe_injure(self.skater, kind, load_catalog(), rng or random.Random())
         self.sessions.append(f"{report}  {hurt}" if hurt else report)
         self.match_spin_levels()
         update_condition(self.skater, rules)
+        if ends_career(self.skater):
+            self.retired = True
+            return False  # this week waits for the club's next skater
         return len(self.sessions) >= rules.training["sessions_per_week"]
 
     def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
