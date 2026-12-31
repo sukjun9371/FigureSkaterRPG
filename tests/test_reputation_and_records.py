@@ -81,6 +81,15 @@ def test_career_record():
     assert labels[-1] == "First competition"  # newest first
 
 
+def test_domestic_scores_are_no_personal_or_season_best():
+    history = [result(1, "nationals", 1, 210), result(1, "continental", 4, 180), result(1, "worlds", 9, 170), result(2, "regional", 1, 215)]
+    r = career_record(history, str, EVENTS)
+    assert [x["personal_best"] for s in reversed(r["seasons"]) for x in s["results"]] == [False, True, False, False]
+    assert [b["total"] for b in r["best"]] == [180]
+    assert [s["season_best"] for s in r["seasons"]] == [None, 180]
+    assert r["medals"][0] == 2  # they still count as results
+
+
 def test_an_empty_record():
     assert career_record([], str, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "best": [], "achievements": [], "seasons": []}
 

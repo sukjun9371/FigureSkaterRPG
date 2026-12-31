@@ -13,7 +13,7 @@ import random
 
 from . import choreography
 from .career import Career
-from .competition_categories import program_problems, programs_for_category, season_id, segments_for_category
+from .competition_categories import get_segment_rules, program_problems, programs_for_category, season_id, segments_for_category
 from .models import SEGMENT_NAMES, ElementDef, Program, Rules
 
 
@@ -39,6 +39,10 @@ def open_programs(career: Career, catalog: dict[str, ElementDef], rules: Rules) 
             career.skater.programs[segment] = new
             if segment in segments_for_category(career.category) and career.levels:
                 news.append(f"{SEGMENT_NAMES[segment]}: new elements, to fit this season's rules.")
+    spec = get_segment_rules(career.category, season, "short") or {}
+    if spec.get("solo_jump"):  # Junior: prescribed, and different every season
+        news.append(f"Short program this season: solo {spec['solo_jump']}, flying spin {spec['flying_spin']}, "
+                    f"spin in one position {' or '.join(spec['one_position_spin_alternatives'])}.")
     career.programs_ready = False
     return news
 

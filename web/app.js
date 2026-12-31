@@ -579,11 +579,13 @@ function recordBody(r) {
     <div class="card">
       <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
       <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation} of 100</p>
-      ${r.best.map(b => `<p class="small">Best ${esc(b.category)} score: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
+      ${r.best.map(b => `<p class="small">Personal best, ${esc(b.category)}: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
+      <p class="small muted">Only international events count for personal and season bests.</p>
     </div>
     <h3>Achievements</h3>
     <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
     ${r.seasons.map(s => `<h3>${esc(s.label)}</h3>
+      ${s.season_best === null ? "" : `<p class="small muted">Season best <b class="mono">${s.season_best.toFixed(2)}</b></p>`}
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
         <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
         <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`

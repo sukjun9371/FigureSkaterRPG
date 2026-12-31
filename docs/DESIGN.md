@@ -57,7 +57,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | Merged |
 | PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
-| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | In review |
+| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
+| PR #23 | 2026-12-31 | Personal and season bests count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30 (competition spec 5.2; save format 11) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).

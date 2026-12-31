@@ -103,8 +103,8 @@ Club Cup, Regionals and Nationals are free to enter, so she can always compete. 
   club keeps its money, upgrades, reputation and her record.
 
 **Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
-to each component mark. **Career record** shows her medals, best scores, achievements and
-the results of every season. Seasons are named by her age and how long she has been at that
+to each component mark. **Career record** shows her medals, personal and season bests
+(international events only), achievements and the results of every season. Seasons are named by her age and how long she has been at that
 level, such as "Age 18 · Senior season 3".
 
 **Current attributes and potential.** Each of the eight attributes (jumping, spinning,

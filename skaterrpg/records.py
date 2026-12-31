@@ -2,6 +2,9 @@
 
 Worked out from the career's history, so it also covers seasons played before
 this screen existed. Achievements are listed in data/milestones.json.
+
+Personal and season bests only count international events, as the ISU does: a
+domestic score (club, regional, national) is a result, never a best.
 """
 
 from __future__ import annotations
@@ -24,6 +27,13 @@ def season_label(age: int, season: int, levels: dict[int, str], number: int) -> 
     return f"{then} · {CATEGORY_LABELS[level]} season {sum(n <= number and x == level for n, x in levels.items())}"
 
 
+INTERNATIONAL_TIER = 3  # models.Event.tier
+
+
+def counts_for_best(event: Event | None) -> bool:
+    return event is not None and event.tier >= INTERNATIONAL_TIER
+
+
 def _reached(m: dict, h: dict, events: dict[str, Event]) -> bool:
     event = events.get(h["event"])
     return (("events" not in m or h["event"] in m["events"]) and ("category" not in m or h.get("category") == m["category"])
@@ -38,13 +48,16 @@ def career_record(history: list[dict], label: Callable[[int], str], events: dict
     seasons: dict[int, dict] = {}
     for h in history:
         category = h.get("category", "senior")
-        personal_best = category not in best or h["total"] > best[category]["total"]
+        counts = counts_for_best(events.get(h["event"]))
+        personal_best = counts and (category not in best or h["total"] > best[category]["total"])
         row = {"event": name(h), "week": h["week"], "place": h["place"], "of": h["of"], "total": round(h["total"], 2),
                "personal_best": personal_best}
         if personal_best:
             best[category] = {"category": CATEGORY_LABELS[category], "total": row["total"], "event": name(h), "season": label(h["season"])}
         block = seasons.setdefault(h["season"], {"season": h["season"], "label": label(h["season"]),
-                                                 "category": CATEGORY_LABELS[category], "results": []})
+                                                 "category": CATEGORY_LABELS[category], "season_best": None, "results": []})
+        if counts:
+            block["season_best"] = max(row["total"], block["season_best"] or 0)
         block["results"].append(row)
     achievements = []
     for m in load_milestones():

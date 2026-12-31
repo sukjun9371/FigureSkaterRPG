@@ -19,6 +19,7 @@ lowering anything the skater already has.
     version 8  reputation, and limits that training can raise
     version 9  the club: money, upgrades, reputation; choreography limits and costumes
     version 10 jumps in combination as a skill of their own, jump quality, programs chosen at the start of a season
+    version 11 the Junior short program keeps rotating after 2029-30
 """
 
 from __future__ import annotations
@@ -30,11 +31,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .capability import known_combos
-from .choreography import after_competition, quality_limit
+from .choreography import after_competition, carry_over, quality_limit
 from .club import Club, new_club, season_reputation, settle
 from .condition import roll_condition
-from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category,
-                                     segments_for_category, validate_category_choice)
+from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
+                                     programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
 from .hosts import season_events
 from .models import Event, Rules, Skater
@@ -46,7 +47,7 @@ from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 10
+SAVE_VERSION = 11
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -299,6 +300,9 @@ def migrate_save(data: dict) -> dict:
         version = 9
     if version < 10:
         _v9_to_v10(data)
+        version = 10
+    if version < 11:
+        _v10_to_v11(data)
     data["version"] = SAVE_VERSION
     return data
 
@@ -379,6 +383,22 @@ def _v9_to_v10(data: dict) -> None:
         rival["potential"].setdefault("jump_quality", rival["potential"].get("jumping", neutral))
     data.setdefault("programs_ready", bool(data.get("plan_ready")) or data["week"] > 1)
     data["standard_season"] = data["season"] if data.get("plan_ready") or data["week"] > 1 else 0
+
+
+def _v10_to_v11(data: dict) -> None:
+    """From 2030-31 on the Junior short program used to stay at the 2029-30
+    requirements. A Junior season under way gets a short program that fits the
+    corrected ones, so she loses no element; the work put into it carries over."""
+    if data["category"] != "junior" or not data["category_locked"] or data["season_start_year"] < 2030:
+        return
+    skater, season = skater_from_dict(data["skater"]), season_id(data["season_start_year"])
+    catalog, rules = load_catalog(), load_rules()
+    old = skater.programs["short"]
+    if program_problems(old, catalog, rules, "junior", season):
+        new = programs_for_category(skater, catalog, rules, "junior", season)["short"]
+        carry_over(old, new)
+        skater.programs["short"] = new
+        data["skater"] = skater_to_dict(skater)
 
 
 def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:

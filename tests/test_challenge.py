@@ -234,7 +234,7 @@ def test_moving_up_fits_the_programs_to_the_new_category():
     c.skater.programs["free"].choreo_quality = 77
     c.choose_category("junior")
     news = season_programs.open_programs(c, CATALOG, RULES)
-    assert len(news) == 2 and c.skater.programs["free"].choreo_quality == 77
+    assert len(news) == 3 and "solo F, flying spin FSSp" in news[-1] and c.skater.programs["free"].choreo_quality == 77
     for p in c.skater.programs.values():
         assert not program_problems(p, CATALOG, RULES, "junior", season_id(c.season_start_year))
 

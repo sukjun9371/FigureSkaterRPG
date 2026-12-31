@@ -231,6 +231,10 @@ Code: `schedule.py`; weeks and chances in `calendar.json`; events in `events.jso
 - **Recognized events:** that a podium at the new events replaces Regionals is a data flag (`recognized`), still an open question in section 8.
 - Like the hosts, the schedule is drawn from the skater's name and the season, so it needs no saving. A season under way in an older save keeps its old weeks (`standard_season`, save format 10).
 
+### 4.11 Personal and season bests (owner, 2026-12-31)
+
+Only international events (tier 3) count toward her personal best in each category and her season best, as in ISU statistics. Club, regional and national results, the Junior Grand Prix qualifier included, stay in her record with their score but are never a best. This covers earlier results too, since the record is worked out from the history. Grand Prix invitations (section 4.9) and the points achievements still count every score.
+
 ## 5. Program requirements — design baseline
 
 The game should use a simplified ISU-inspired rule model. The following values are the current design baseline from the planning discussion, not a claim that every detail has been fully source-verified for every season. Before implementation, validate the complete rule tables against the official ISU communications/rules applicable to the selected season and encode season-dependent requirements as data.
@@ -271,11 +275,16 @@ The documented cycle and the extrapolated continuation are:
 | 2024–25 | F | FCSp | Layback/sideways or Sit |
 | 2025–26 | Lo | FSSp | Layback/sideways or Camel |
 | 2026–27 | Lz | FCSp | Layback/sideways or Sit |
-| 2027–28 | F* | FSSp* | To be verified |
-| 2028–29 | Lo* | FCSp* | To be verified |
-| 2029–30 | Lz* | FSSp* | To be verified |
+| 2027–28 | F* | FSSp* | Layback/sideways or Camel* |
+| 2028–29 | Lo* | FCSp* | Layback/sideways or Sit* |
+| 2029–30 | Lz* | FSSp* | Layback/sideways or Camel* |
+| 2030–31 | F* | FCSp* | Layback/sideways or Sit* |
+| 2031–32 | Lo* | FSSp* | Layback/sideways or Camel* |
+| 2032–33 on | the cycle starts again at 2026–27 | | |
 
 The 2024–25 through 2026–27 entries reflect the season requirements identified during research. Entries marked with an asterisk are a logical continuation of the six-combination cycle, **not published official requirements**. Do not treat future seasons as confirmed ISU rules until official publication.
+
+**In the code (2026-12-31):** `JUNIOR_SOLO_JUMPS` and `JUNIOR_SPINS` in `competition_categories.py` hold the cycle, which now runs without end. Before, the seasons were listed one by one up to 2029–30 and every later season repeated that one (solo Lutz, flying sit spin). Once the ISU publishes a season, an entry for it in `SEASON_RULES` overrides the cycle. A Junior season under way in an older save from 2030–31 on gets a short program that fits (save format 11). The 2026–27 values are from the [Technical Panel Handbook 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf); 2025–26 (Loop, flying sit, layback or camel) matches [Skate Ontario's guide](https://skateontario.org/wp-content/uploads/2018/04/2025-2026-Singles-Program-Requirements-Quick-Reference-Guide-a3icwm.pdf).
 
 #### Junior Free Skate
 
@@ -463,7 +472,7 @@ Do not silently treat these as settled:
 
 - Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 5.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
-- Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 5.2 is an extrapolation only.
+- Official Junior seasonal requirements after 2026–27; the rotation in section 5.2 from 2027–28 on is an extrapolation only.
 - Spin revolutions, positions and level features.
 - The GOE basis of a `+REP` jump (section 5.5).
 - Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).

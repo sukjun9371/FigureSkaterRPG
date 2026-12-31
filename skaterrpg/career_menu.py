@@ -363,13 +363,15 @@ class CareerScreens:
         print(f"\nCAREER RECORD   {r['competitions']} competitions   gold {gold}, silver {silver}, bronze {bronze}"
               f"   reputation {self.skater.reputation}")
         for b in r["best"]:
-            print(f"  Best {b['category']} score: {b['total']:.2f} at {b['event']} ({b['season']})")
+            print(f"  Personal best, {b['category']}: {b['total']:.2f} at {b['event']} ({b['season']})")
+        if r["competitions"]:
+            print("  Only international events count for personal and season bests.")
         if r["achievements"]:
             print("\n  Achievements")
         for a in r["achievements"]:
             print(f"    {a['label']:<32} {a['event']} ({a['season']})")
         for s in r["seasons"]:
-            print(f"\n  {s['label']}")
+            print(f"\n  {s['label']}" + (f"   season best {s['season_best']:.2f}" if s["season_best"] is not None else ""))
             for x in s["results"]:
                 print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}")
         pause()
