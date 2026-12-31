@@ -69,7 +69,7 @@ def how_to_enter(event: Event, calendar: dict) -> str:
     return {
         "open": register, "challenger": register, "junior_open": register,
         "regional": f"Open entry. Top {q['nationals_from_regionals']} go to Nationals",
-        "nationals": f"Goal. Needs a top {q['nationals_from_regionals']} at Regionals, or a podium at a recognized event",
+        "nationals": f"Goal. Needs a top {q['nationals_from_regionals']} at Regionals, or a podium at a recognized event or last season's Nationals",
         "worlds": f"Goal. The federation sends the top {q['selection_quota'].get(event.id, 0)} from Nationals",
         "jgp": "Earned at the Junior Grand Prix National Qualifier",
         "gp": f"By invitation: {q['gp_invitations']['min_total']}+ at an international event this season or last (by week {q['gp_invitations']['week']}), "
@@ -151,10 +151,7 @@ def after_competition(career: Career, event_id: str, calendar: dict, events: dic
         else:
             news += _miss(career, "nationals", "She did not qualify for the National Championships.")
     if event.recognized and place <= 3 and not career.earned.get("nationals") and career.week < _week_of("nationals", calendar):
-        if career.plan.get("nationals") == "missed":
-            career.plan["nationals"] = "planned"  # the door is open again
-        news += _earn(career, "nationals", "qualified",
-                      f"Her podium at the {event.name} replaces Regionals: she may enter the National Championships.")
+        news += _earn_nationals(career, f"Her podium at the {event.name} replaces Regionals: she may enter the National Championships.")
     if event.entry == "nationals":
         for _, worlds in _with_entry(career, calendar, events, "worlds"):
             if place <= q["selection_quota"][worlds.id]:
@@ -162,6 +159,23 @@ def after_competition(career: Career, event_id: str, calendar: dict, events: dic
             else:
                 news += _miss(career, worlds.id, f"She was not selected for the {worlds.name}.")
     return news
+
+
+def _earn_nationals(career: Career, text: str) -> list[str]:
+    if career.plan.get("nationals") == "missed":
+        career.plan["nationals"] = "planned"  # the door is open again
+    return _earn(career, "nationals", "qualified", text)
+
+
+def _returning_medalist(career: Career, calendar: dict) -> list[str]:
+    """A podium at last season's Nationals, at the same level, is a place at this season's."""
+    if career.earned.get("nationals") or career.week >= _week_of("nationals", calendar):
+        return []
+    worst = calendar["qualification"]["nationals_from_last_nationals"]
+    if not any(h["event"] == "nationals" and h["season"] == career.season - 1 and h["place"] <= worst
+               and h.get("category", "senior") == career.category for h in career.history):
+        return []
+    return _earn_nationals(career, "Her podium at last season's National Championships earns her a place at this season's.")
 
 
 def _earn(career: Career, event_id: str, state: str, text: str) -> list[str]:
@@ -183,7 +197,7 @@ def _miss(career: Career, event_id: str, text: str) -> list[str]:
 def advance(career: Career, calendar: dict, events: dict[str, Event], rng: random.Random) -> list[str]:
     """Call at the start of every new week: invitations, Final places and
     goals that can no longer be reached. Returns news lines."""
-    news = []
+    news = _returning_medalist(career, calendar) if career.category_locked else []
     rows = season_events(career.category, calendar, events)
     for week, event in rows:
         if week >= career.week:
@@ -231,8 +245,8 @@ def invitation_reason(career: Career, calendar: dict, events: dict[str, Event]) 
 
 def open_season(career: Career, calendar: dict, events: dict[str, Event]) -> list[str]:
     """Call once she has chosen her category: last season may already have
-    earned her Grand Prix invitations, in time for the season plan."""
-    return _send_invitations(career, calendar, events)
+    earned her Grand Prix invitations or a place at Nationals, in time for the season plan."""
+    return _returning_medalist(career, calendar) + _send_invitations(career, calendar, events)
 
 
 def _send_invitations(career: Career, calendar: dict, events: dict[str, Event]) -> list[str]:

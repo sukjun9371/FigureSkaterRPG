@@ -154,6 +154,32 @@ def test_the_qualifier_gives_zero_one_or_two_events(place, assigned):
     assert [s for s in c.plan.values()].count("assigned") == assigned
 
 
+@pytest.mark.parametrize("season, place, category, earned", [
+    (2, 3, "senior", True), (2, 4, "senior", False), (1, 1, "senior", False), (2, 1, "junior", False)])
+def test_last_seasons_national_podium_is_a_place_at_nationals(season, place, category, earned):
+    c = career(season=3)
+    c.history = [{"season": season, "week": 22, "event": "nationals", "place": place, "of": 16, "total": 150.0, "category": category}]
+    news = sp.open_season(c, CAL, EVENTS)
+    assert any("last season's National" in line for line in news) == earned
+    sp.set_entry(c, "nationals", True, CAL, EVENTS)
+    assert c.plan["nationals"] == ("qualified" if earned else "planned")
+    for week in range(2, WEEK["nationals"] + 1):  # without Regionals
+        c.week = week
+        assert not any("last season's National" in line for line in sp.advance(c, CAL, EVENTS, random.Random(0)))
+    assert c.plan["nationals"] == ("qualified" if earned else "missed")
+
+
+def test_a_bad_regionals_does_not_take_the_medalists_place():
+    c = career(season=2)
+    c.history = [{"season": 1, "week": 22, "event": "nationals", "place": 2, "of": 16, "total": 150.0, "category": "senior"}]
+    sp.open_season(c, CAL, EVENTS)
+    sp.set_entry(c, "nationals", True, CAL, EVENTS)
+    c.week = WEEK["regional"]
+    c.record("regional", 12, 12, 90.0)
+    sp.after_competition(c, "regional", CAL, EVENTS)
+    assert c.plan["nationals"] == "qualified"
+
+
 # ---------------------------------------------------------------- Senior Grand Prix
 
 

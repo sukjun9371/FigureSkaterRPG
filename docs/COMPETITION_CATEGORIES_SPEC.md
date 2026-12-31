@@ -197,6 +197,7 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 |---|---|
 | Junior Grand Prix qualifier (**decided**) | 1st–4th: two events; 5th–8th: one; lower: none (field of 12 is a placeholder) |
 | Regionals to Nationals | top 6 |
+| Last season's Nationals (owner, 2026-12-31) | the top 3 go straight to this season's Nationals. Same category only, like the podium exemption |
 | Recognized events (podium replaces Regionals) | Autumn Classic, both Junior Grand Prix events, both Grand Prix events; same season and category only |
 | Senior Grand Prix invitations (**decided**) | a total score of 180 or more at an international event (owner, 2026-12-31: domestic scores no longer count), **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
 | Series points | 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1; ties go to the better best place |
