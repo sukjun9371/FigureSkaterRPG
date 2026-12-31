@@ -76,7 +76,7 @@ def test_club_view_sums_each_season():
 def test_the_plan_adds_up_the_fees_still_to_pay():
     career = Career(load_skater(), category="senior")
     career.plan = {"autumn_classic": "registered", "winter_open": "registered", "nationals": "planned"}
-    fees = season_plan.planned_fees(career, load_calendar(), EVENTS)
+    fees = season_plan.planned_fees(career, career.calendar(load_calendar()), EVENTS)
     assert fees == entry_fee("autumn_classic") + entry_fee("winter_open")
 
 

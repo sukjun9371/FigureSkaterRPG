@@ -1,7 +1,7 @@
 # Competition Categories and Program Rules Specification
 
 *Status: Core category/season framework implemented. The 2026–27 Junior/Senior Free Skate jump-count and combination limits, and Junior/Senior second-half bonus requirements, and the Junior Short Program layout are implemented (2026-12-30). Section 4 (season plan, qualification, Grand Prix, selection) is built with provisional numbers, see section 4.9.*
-*Last updated: 2026-12-29.*
+*Last updated: 2026-12-31.*
 *Scope: Women's singles; Novice, Junior, and Senior categories.*
 
 This document formalizes the agreed competition categories, age eligibility, seasonal category selection, competition formats, and the game's season-specific program requirements. The core category framework is implemented, but rule data, generation, validation, and scoring must remain aligned with the selected season's official ISU rules. The 2026–27 Junior/Senior Free Skate limits below are the active baseline; later seasons must be checked against their own publications.
@@ -213,6 +213,23 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 ### Grand Prix hosts (owner's request, built 2026-12-30)
 
 The two Senior and the two Junior Grand Prix events get their hosts at random each season, from the lists in `data/events.json` ("hosts"; six Senior, eight Junior). The two events of a series never have the same host. Only the name changes: weeks, field strength, fees and prizes stay. Results keep the name of the event as it was.
+
+### 4.10 The Olympics and a calendar that changes (owner's request, built 2026-12-31)
+
+Code: `schedule.py`; weeks and chances in `calendar.json`; events in `events.json`; money in `club.json`. The owner asked for the Olympics every four years and for a few more Challenger and other international events, so that the schedule is not fixed. Everything below that goes further is Claude's proposal and **PROVISIONAL**.
+
+**Olympics.** Seniors only, week 25, in every fourth season counted from 2029-30 (the Games of 2030): seasons 4, 8 and 12 of a new career. The top 2 at Nationals are selected, as for Worlds; the plan screen says how many seasons are left. The strongest field in the game after the Grand Prix Final (77), no entry fee, the highest prizes, and 1.5 times the reputation of Worlds. Simplified: the real Games have 29 women, places per country and a minimum technical score; here it is a field of 24, so everyone skates the free skate.
+
+| New event | Who | How she gets in | When |
+|---|---|---|---|
+| Challenger Series, 1 to 4 a season | Senior | register; a podium replaces Regionals | drawn, weeks 8 to 21 |
+| International opens, 1 to 3 a season | Novice, Junior | register; a podium replaces Regionals | drawn, weeks 14 to 25 |
+| Continental Championships | Senior | goal; the top 3 at Nationals are selected | week 24 |
+
+- **What changes each season:** how many of these events are held, their names (ten and nine to draw from, always in the order of a real season) and their weeks. The Grand Prix, Junior Grand Prix and Winter Open weeks also vary by one to two weeks. Qualifiers, Regionals, Nationals, Finals and championships never move. Two events of one category never share a week.
+- **Level:** Challenger fields (69) are between Nationals and the Grand Prix; international opens (66) just above Nationals. They are worth 0.75 and 0.6 of a normal international event for reputation (`prestige`). Fees are higher than for the Grand Prix, as the club spec asks (section 4.4).
+- **Recognized events:** that a podium at the new events replaces Regionals is a data flag (`recognized`), still an open question in section 8.
+- Like the hosts, the schedule is drawn from the skater's name and the season, so it needs no saving. A season under way in an older save keeps its old weeks (`standard_season`, save format 10).
 
 ## 5. Program requirements — design baseline
 

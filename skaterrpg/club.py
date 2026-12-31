@@ -136,7 +136,8 @@ def season_reputation(reputation: int, results: list[dict], milestones: int, mov
         place, upper = h["place"], h["place"] <= h["of"] / 2
         share = r["podium"][place - 1] if place <= len(r["podium"]) else r["top_half"] if upper else 0
         good += upper
-        worth.append(r["level_points"][events[h["event"]].tier] * share * r["category_factor"][h.get("category", "senior")])
+        event = events[h["event"]]
+        worth.append(r["level_points"][event.tier] * event.prestige * share * r["category_factor"][h.get("category", "senior")])
     weights = r["result_weights"]
     gain = sum(v * w for v, w in zip(sorted(worth, reverse=True), weights))
     if len(worth) >= r["steady_results"] and good / len(worth) >= r["steady_share"]:

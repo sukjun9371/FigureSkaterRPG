@@ -112,6 +112,7 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
     career.skater, career.history, career.levels = new, [], {}
     already, career.retired = career.retired, False
     career.plan, career.earned, career.sessions, career.plan_ready = {}, {}, [], False
+    career.programs_ready = False
     career.rivals, career.retired_rivals = [], []  # they were hers
     career.category, career.category_locked = recommended_category(new.age), False
     roll_condition(new, rules, rng)

@@ -266,7 +266,7 @@ def plan_b_screen(keys_after_first_jump, outcome_typing="shaky"):
     catalog, rules, skater = load_catalog(), load_rules(), load_skater()
     plan = ComboPlan(3, "3Lz+3T", [catalog["3Lz"], catalog["3T"]], skater, Program("free", []), 0, 1, rules, catalog)
     rng = random.Random(0)
-    first = make_sequence(plan.planned[0].n_keys, rules.keys[plan.planned[0].layout], rng)
+    first = make_sequence(plan.planned[0].n_keys, rules.keys[plan.planned[0].layout], rng, plan.planned[0].hands)
     typed = ["#"] + first[1:]  # one wrong key -> shaky
     clock, out = [0.0], []
     reader = FakeReader([" "] + typed + keys_after_first_jump, clock, 0.1)
@@ -305,7 +305,7 @@ def test_redrawn_lines_never_wrap():
             plan = ComboPlan(5, "3Lz+2T+2Lo", [catalog["3Lz"], catalog["2T"], catalog["2Lo"]], skater,
                              Program("free", []), 0, 1, rules, catalog)
             rng = random.Random(seed)
-            seqs = [make_sequence(t.n_keys, rules.keys[t.layout], rng) for t in plan.planned]
+            seqs = [make_sequence(t.n_keys, rules.keys[t.layout], rng, t.hands) for t in plan.planned]
             typing = ["#"] + seqs[0][1:] + [" "] + ["#"] + seqs[1][1:] + [" "] + seqs[2]  # shaky, go, shaky, go
             clock, out = [0.0], []
             executor = LiveKeyExecutor(rules.keys, random.Random(seed), FakeReader([" "] + typing, clock, 0.1),

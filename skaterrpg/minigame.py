@@ -28,6 +28,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
+from .capability import skill
 from .models import ElementType, Outcome, Rules
 
 
@@ -44,6 +45,8 @@ class ElementTask:
     consistency: float  # 0-100, effective chance to do it cleanly
     part: str = ""  # for combinations, e.g. "jump 1 of 2: 3Lz"
     code: str = ""  # this element or jump on its own, e.g. "3Lz"
+    hands: str = ""  # hand pattern of a jump, e.g. "LRRLLB", see pad.py
+    nerves: float = 1.0  # how much more often keys change on her, see nerves_factor
 
 
 @dataclass(frozen=True)
@@ -57,27 +60,49 @@ class Attempt:
 # ---------------------------------------------------------------- pure helpers
 
 
-def make_sequence(n_keys: int, groups: list[list[str]], rng: random.Random) -> list[str]:
+def make_sequence(n_keys: int, groups: list[list[str]], rng: random.Random, hands: str = "") -> list[str]:
     """Random keys, never the same key twice in a row (easier to read).
 
     With several key groups the sequence takes turns between them, starting
     from a random group: two groups on opposite sides of the keyboard make
-    the hands jump back and forth (Q . W ; ...).
+    the hands jump back and forth (Q . W ; ...). A jump's hand pattern (`hands`)
+    says which side each key is on instead; a terminal can't see two keys at
+    once, so B (both hands) is one key on the other side than the last.
     """
     start = rng.randrange(len(groups))
+    sides = [(start + i) % len(groups) for i in range(n_keys)]
+    if hands and len(groups) == 2:
+        for i, hand in enumerate(hands[:n_keys]):
+            sides[i] = "LR".index(hand) if hand in "LR" else 1 - sides[i - 1]
     seq: list[str] = []
-    for i in range(n_keys):
-        group = groups[(start + i) % len(groups)]
+    for side in sides:
+        group = groups[side]
         choices = [k for k in group if not seq or k != seq[-1]]
         seq.append(rng.choice(choices))
     return seq
 
 
-def time_limit(n_keys: int, consistency: float, composure: float, rules: Rules) -> float:
+def jump_pace(base_value: float, after_jump: bool, rules: Rules) -> float:
+    """Share of the normal time per key: the more a jump is worth, the less time."""
+    p = rules.jump_pace
+    return (1 - p["per_point"] * base_value) * (p["after_jump"] if after_jump else 1)
+
+
+def nerves_factor(composure: float, rules: Rules) -> float:
+    """How much more (or less) often keys change on her than on an average skater."""
+    n = rules.nerves
+    return max(n["least"], 1 + (n["neutral"] - composure) * n["per_point"])
+
+
+def surprise_probability(task: ElementTask, chances: dict[str, float]) -> float:
+    return min(1.0, chances.get(task.layout, 0.0) * task.nerves)
+
+
+def time_limit(n_keys: int, consistency: float, composure: float, rules: Rules, pace: float = 1.0) -> float:
     """Seconds allowed. A skater who knows the element well, and stays calm,
     gets more time (the element "feels slower" to them)."""
     skill = 0.6 + 0.6 * (consistency / 100) + 0.2 * (composure / 100)  # 0.6 .. 1.4
-    return round(rules.reaction_seconds + n_keys * rules.seconds_per_key * skill, 1)
+    return round(rules.reaction_seconds + n_keys * rules.seconds_per_key * skill * pace, 1)
 
 
 def normalise(text: str) -> str:
@@ -257,7 +282,7 @@ class KeyPressExecutor:
         self.luck_scale = luck_scale
 
     def attempt(self, task: ElementTask) -> Attempt:
-        seq = make_sequence(task.n_keys, self.keys[task.layout], self.rng)
+        seq = make_sequence(task.n_keys, self.keys[task.layout], self.rng, task.hands)
         part = f"  -  {task.part}" if task.part else ""
         self.output(
             f"\n[{task.number}] {task.kind.value.upper()}  {task.label}{part}"
@@ -453,7 +478,7 @@ class LiveKeyExecutor:
         first = plan.planned[0]
         makeup = bool(getattr(plan, "makeup", None))
         combo = len(plan.planned) > 1 or makeup
-        seqs = [make_sequence(t.n_keys, self.keys[t.layout], self.rng) for t in plan.planned]
+        seqs = [make_sequence(t.n_keys, self.keys[t.layout], self.rng, t.hands) for t in plan.planned]
         seq_codes = [t.code for t in plan.planned]
         triggers = [self._surprise_trigger(t, len(seq)) for t, seq in zip(plan.planned, seqs)]
         total = sum(t.time_limit for t in plan.planned)
@@ -528,7 +553,7 @@ class LiveKeyExecutor:
                     for k in range(j + 1, len(plan.planned)):
                         if k >= len(seqs) or seq_codes[k] != plan.planned[k].code:
                             t = plan.planned[k]
-                            seq = make_sequence(t.n_keys, self.keys[t.layout], self.rng)
+                            seq = make_sequence(t.n_keys, self.keys[t.layout], self.rng, t.hands)
                             if k >= len(seqs):
                                 seqs.append(seq), seq_codes.append(t.code), triggers.append(self._surprise_trigger(t, len(seq)))
                             else:
@@ -564,7 +589,7 @@ class LiveKeyExecutor:
         prompt = "  ".join(f"[{k}] {plan.option_text(j, o)}" for k, o in zip(labels, options))
         window_end = min(deadline, self.clock() + self.decide_seconds)
         # Only the jump just landed is shown, so the choice fits on the line.
-        shown = ("… + " if len(done) > 1 else "") + done[-1]
+        shown = ("… + " if len(done) > 1 else "") + plan.parts[j].code
         while self.clock() < window_end:
             remaining = deadline - self.clock()
             before = shown + self.SEP + f"{MAGENTA}{BOLD}?{RESET}  "
@@ -588,7 +613,7 @@ class LiveKeyExecutor:
 
     def _surprise_trigger(self, task: ElementTask, n: int) -> int | None:
         """How many keys in the surprise happens (None = no surprise)."""
-        if n >= 3 and self.rng.random() < self.surprise_chance.get(task.layout, 0.0):
+        if n >= 3 and self.rng.random() < surprise_probability(task, self.surprise_chance):
             return self.rng.randint(1, n - 2)
         return None
 
@@ -666,7 +691,7 @@ class AutoExecutor:
             lower = plan._lower(original)
             if lower is not None:
                 base_consistency = plan.preview(j + 1, outcome).consistency
-                mastery_delta = plan.skater.consistency.get(lower.code, 0) - plan.skater.consistency.get(original.code, 0)
+                mastery_delta = skill(plan.skater, lower, True) - skill(plan.skater, original, True)
                 lower_consistency = max(0, min(100, base_consistency + mastery_delta))
                 values[DOUBLE] = self._expected_value(lower, lower_consistency)
         if SKIP in options:
@@ -674,10 +699,10 @@ class AutoExecutor:
         if ADD in options or ADD_DOUBLE in options:
             owed = plan.makeup[0]
             if ADD in options:
-                values[ADD] = self._expected_value(owed, plan.skater.consistency.get(owed.code, 0))
+                values[ADD] = self._expected_value(owed, skill(plan.skater, owed, True))
             lower = plan._lower(owed)
             if ADD_DOUBLE in options and lower is not None:
-                values[ADD_DOUBLE] = self._expected_value(lower, plan.skater.consistency.get(lower.code, 0))
+                values[ADD_DOUBLE] = self._expected_value(lower, skill(plan.skater, lower, True))
             if NO in options:
                 values[NO] = 0.0
         if not values:

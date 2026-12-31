@@ -362,6 +362,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Layout rules for spins and combinations (D17) | Done 2026-12-28 |
 | Web version (browser, phone first) | Done 2026-12-28: the engine runs step by step; `webapi.py` + `web/` with the 6-button pad; GitHub Pages |
 | Two sessions a week, attribute training (steps 3 and 6, D18) | Done 2026-12-30, see D20 |
+| Harder game: jump patterns, nerves, combination training, jump quality, overcoming weaknesses (D40-D45) | Done 2026-12-31 |
 | 5, 7-9 | Not started |
 
 ## 16. Decisions log
@@ -576,3 +577,36 @@ Owner's request: only a few skaters, with high jumping ability or a natural gift
 3. **Learning is about half as fast:** base gain 7 for the 3A (was 13.5) and 5 for quads (was 9).
 4. **Rivals follow the same rule:** about 3% of the skaters at Worlds have a 3A (was 81%), so the best fields score lower.
 5. **Older careers:** a skater who already trained one of these jumps without the talent keeps what she has, but it no longer grows.
+
+### D40. Every jump has its own button pattern (2026-12-31)
+
+Owner's request: harder buttons, above all for jumps, with more two-thumb presses, harder as the jump's score goes up, and a recognisable pattern per jump. All numbers PROVISIONAL, in `rules.json`.
+
+1. **Pattern:** each jump has a fixed order of hands (`jump_patterns`: L = left/blue, R = right/red, B = both). The toe loop starts blue red red blue blue, the owner's example. Which of the thumb's three buttons to press is still random. The training screen shows the patterns.
+2. **Harder with value:** a jump worth more never has fewer presses (3T 7, 3F 9, 3Lz 10), and always has less time per button (`jump_pace`: 3% less per point of base value). Every triple and quad, the 1A and 2A, and the 2Lo, 2F and 2Lz now have two-thumb presses.
+3. **Other elements:** the base time per button is 6% shorter; the longest step sequences have one or two two-thumb presses.
+4. **One slip on a two-thumb press is one mistake** (before, the second thumb could count as another one).
+5. The terminal can't see two keys at once: it follows the same left/right pattern with single keys.
+
+### D41. Nervous skaters get more surprises (2026-12-31)
+
+Owner's request ("trainer is more nervous" was read as the skater's composure). Buttons change more often in general (jumps 15% to 38%, was 10% to 30%), times 1 + 3% per point of composure below 50, less above it (`nerves`). A second change in the same element is possible (web only). Mental training raises composure. PROVISIONAL.
+
+### D42. Jumps in combination are their own training (2026-12-31)
+
+1. **Owner's request:** a second or third jump (+2T, +3T...) is learned separately, once the solo jump is at 80%.
+2. **As built:** for every jump, as `Skater.combo`. It can't pass the solo jump, learns 2.2 times as fast as the jump itself, and a +3T brings the +2T along. Recruits and rivals learn +1T, +2T, +2Lo and +3T.
+3. **Harder than alone:** the lower of both trainings x 0.85 (was 0.95), so it stays harder even after a clean landing (+5, D13), with 7% less time per button.
+4. **Save format 10:** an earlier skater keeps her toe loops and loops from 80%, and every second or third jump in her programs, at the level of the solo jump.
+
+### D43. Triples slow down at 80% (2026-12-31)
+
+Owner's request. From 80% on, a triple gains 0.65 of the normal amount per session (`late_jump`). Together with D42, a generated 13-year-old has about one mastered triple (was two), a 15-year-old three (was four), a 17-year-old the same as before.
+
+### D44. Jump quality (2026-12-31)
+
+Owner's request: a training that makes all jumps better. A ninth attribute with its own session, in the club's jump area. Up to 40 it changes nothing; above that, a clean jump has a chance of extra GOE steps ((quality - 40) / 35 on average: about +0.6 at 60, +1.1 at 80). Older skaters start at 40, so nothing changes for them until they train it. PROVISIONAL.
+
+### D45. Overcoming a weakness (2026-12-31)
+
+Owner's request: possible, but rare. Each session on an element (or combination jump) she is weak at has a 1.5% chance to end the weakness for good, which also raises her limit there. Childhood training never does. PROVISIONAL.

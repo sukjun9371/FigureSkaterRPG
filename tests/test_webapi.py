@@ -44,7 +44,7 @@ def play(game, first, errors_for=lambda req: 0, choose=lambda req: None, limit=5
 def test_recruit_and_start_a_career():
     game = WebGame(3)
     recruit = j(game.roll_recruit(12))
-    assert recruit["age"] == 12 and len(recruit["stats"]) == 8
+    assert recruit["age"] == 12 and len(recruit["stats"]) == 9
     week = j(game.take_recruit("career"))
     assert (week["season"], week["week"]) == (1, 1) and week["skater"]["name"] == recruit["name"]
     assert week["next"] is None and not week["plan_ready"]  # nothing entered until she has a season plan

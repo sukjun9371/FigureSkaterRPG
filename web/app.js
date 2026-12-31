@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "scoresheet.py", "season_plan.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -235,9 +235,48 @@ function categorySelectionScreen(w) {
   });
 }
 
+// Keep each program, or design a new one and buy its choreography.
+function seasonProgramsScreen(v = api("season_programs"), news = []) {
+  render(`
+    <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(v.season)}</h3></div>
+    <h2>Keep her programs, or make new ones?</h2>
+    ${v.message ? note(v) : ""}${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
+    <p class="muted small">Keeping one is free and she already knows it. For a new one you design the layout first, then choose the choreography: cheap, moderate or fancy. Club funds <b>${esc(v.funds)}</b>.</p>
+    ${v.programs.map(p => `<div class="card"><h3>${esc(p.name)}</h3>
+      <p class="mono small">${esc(p.elements.join("  "))}</p>
+      <p class="small muted">Base value ${p.base.toFixed(2)} · choreography ${p.choreo} (${esc(p.tier)}) · familiarity ${p.familiarity}</p>
+      ${p.problems.length ? `<p class="small loss">${p.problems.map(esc).join("<br>")}</p>` : ""}
+      <button class="btn" data-new="${p.segment}">Make a new ${p.segment} program</button></div>`).join("")}
+    <button class="btn primary" id="keep">Continue with ${v.programs.length > 1 ? "these programs" : "this program"}<small>Then: the season plan</small></button>`);
+  on("menu", startScreen);
+  onAll("[data-new]", el => { api("draft_program", el.dataset.new); programScreen(el.dataset.new, "new"); });
+  on("keep", () => { const w = api("confirm_programs"); writeSave(); weekScreen(w); });
+}
+
+// The layout is designed; what the club pays decides the choreography's quality.
+function choreographyChoice(segment, message = "") {
+  const v = api("preparation", segment);
+  render(`
+    <div class="topbar"><button class="link" id="back">‹ Layout</button><h3>${esc(v.name)}</h3></div>
+    <h2>Who makes the choreography?</h2>
+    ${message ? `<div class="banner warn">${esc(message)}</div>` : ""}
+    <p class="muted small">Better choreography raises the Composition mark all season. A new program starts at familiarity 20, so plan some run-throughs. Club funds <b>${esc(v.funds)}</b>.</p>
+    <div class="stack">${v.tiers.map(t => `<button class="btn" data-tier="${t.id}" ${t.affordable ? "" : "disabled"}>${esc(t.label)} · ${esc(t.cost)}<small>Quality ${t.low} to ${t.high}, sometimes better${t.affordable ? "" : " · the club can't pay this"}</small></button>`).join("")}</div>
+    <button class="btn" id="drop">Keep the old program after all</button>`);
+  on("back", () => programScreen(segment, "new"));
+  on("drop", () => seasonProgramsScreen());
+  onAll("[data-tier]", el => {
+    const r = api("adopt_program", el.dataset.tier);
+    if (!r.ok) return choreographyChoice(segment, r.message);
+    writeSave();
+    seasonProgramsScreen(r);
+  });
+}
+
 function weekScreen(w) {
   if (w.retired) return farewellScreen();
   if (!w.category_locked) return categorySelectionScreen(w);
+  if (!w.programs_ready) return seasonProgramsScreen(api("season_programs"), w.news);
   if (!w.plan_ready) return calendarScreen();
   const s = w.skater;
   const energyColor = s.energy > 60 ? "var(--good)" : s.energy > 30 ? "var(--warn)" : "var(--bad)";
@@ -319,13 +358,17 @@ function checkPrograms() {
 
 // ------------------------------------------------------------------ training, capabilities, calendar
 
-const KIND_TABS = [["jump", "Jumps"], ["spin", "Spins"], ["step", "Steps"], ["choreo", "Choreo"]];
+const KIND_TABS = [["jump", "Jumps"], ["combo", "Combinations"], ["spin", "Spins"], ["step", "Steps"], ["choreo", "Choreo"]];
+
+// A jump's hand pattern as dots: blue left thumb, red right thumb, both = a pair.
+const HANDS = { L: "left", R: "right", B: "both" };
+const handDots = hands => hands ? `<span class="hands" role="img" aria-label="Pattern: ${[...hands].map(h => HANDS[h]).join(", ")}">${[...hands].map(h => `<i class="${h}"></i>`).join("")}</span>` : "";
 
 function elementRows(rows, clickable) {
   return rows.map(r => `
     <button class="item" data-code="${r.code}" ${clickable(r) ? "" : "disabled"}>
-      <span class="code">${esc(r.code)}</span>
-      <span>${esc(r.name)}<br><span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
+      <span class="code">${esc(r.label || r.code)}</span>
+      <span>${esc(r.name)}${handDots(r.hands) || "<br>"}<span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
       <span class="pct">${pct(r.training)}</span>
     </button>`).join("");
 }
@@ -335,7 +378,9 @@ function trainScreen(kind) {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train one element</h3></div>
     <div class="chips">${KIND_TABS.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
-    <p class="muted small">One element for this session. It also builds the attribute behind it a little. Greyed out: locked (learn the one below first) or nothing left to gain.</p>
+    <p class="muted small">${kind === "combo" ? "A jump behind another one is a skill of its own. It opens once the jump alone is at 80%, and is always harder than the jump alone."
+      : "One element for this session. It also builds the attribute behind it a little. Greyed out: locked (learn the one below first) or nothing left to gain."}</p>
+    ${kind === "jump" || kind === "combo" ? `<p class="muted small">The dots are the jump's button pattern: <span class="hands key"><i class="L"></i></span> left thumb, <span class="hands key"><i class="R"></i></span> right, <span class="hands key"><i class="B"></i></span> both at once.</p>` : ""}
     <div class="list">${elementRows(rows, r => r.trainable)}</div>`);
   on("back", backToWeek);
   onAll(".chip", el => trainScreen(el.dataset.kind));
@@ -345,7 +390,7 @@ function trainScreen(kind) {
 function attributeScreen() {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train an attribute</h3></div>
-    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
+    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jump quality gives clean jumps a better chance of high GOE. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
     <div class="list">${api("attributes").map(a => `
       <button class="item attr" data-id="${a.id}" ${a.trainable ? "" : "disabled"}>
         <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}
@@ -367,6 +412,7 @@ function capabilityScreen() {
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Capabilities</h3></div>
     <p class="small muted">Training % per element. <span class="status-mastered">Green</span> mastered (85+), <span class="status-learned">blue</span> learned (50+), <span class="status-learning">amber</span> learning. (n) = her natural limit. Only a few exceptional jumpers can ever learn the 3A or quads.</p>
     <div class="card"><h3>Jumps</h3>${table(c.jumps, ["1", "2", "3", "4"])}</div>
+    <div class="card"><h3>Jumps in combination</h3><p class="small muted">As the second or third jump. Opens at 80% of the jump alone.</p>${table(c.combos, ["1", "2", "3", "4"])}</div>
     <div class="card"><h3>Spins and steps</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
   on("back", backToWeek);
 }
@@ -382,6 +428,7 @@ function calendarScreen(v = api("plan_view")) {
     <p class="muted small">${v.ready ? "" : "Choose her competitions. You can change this later, until the week before each event. "}A week with a competition has no training. Goals have to be earned.</p>
     <div class="card"><p class="small">Club funds <b>${esc(v.funds)}</b> · entry fees of this plan <b>${esc(v.planned_fees)}</b></p>
       ${v.fees_too_high ? `<p class="small loss">She needs prize money along the way to pay for all of this.</p>` : ""}</div>
+    ${v.olympics ? `<div class="banner">${esc(v.olympics)}</div>` : ""}
     ${v.message ? `<div class="banner warn">${esc(v.message)}</div>` : ""}
     ${v.events.some(r => r.state === "invited" && !r.now && !r.past) ? `<div class="banner">She is invited to the Grand Prix. Accept or decline below; an invitation stays open until the week before the event.</div>` : ""}
     <div class="list">${v.events.map(r => `
@@ -554,11 +601,13 @@ function recordScreen(r = api("record"), name = "Career record", back = null) {
 
 function programScreen(segment, back) {
   const event = back === "competition";  // between the short and the free: only the free, for this event
+  const fresh = back === "new";  // a new program being designed at the start of the season
   let p = event ? api("free_plan") : api("program", segment);
   if (!p.available_segments.includes(segment)) { segment = p.available_segments[0]; p = api("program", segment); }
   render(`
-    <div class="topbar"><button class="link" id="back">‹ ${event ? "Results" : "Week"}</button><h3>${event ? "Free skate tonight" : "Programs"}</h3></div>
-    ${event ? `<div class="banner"><b>${esc(p.situation)}</b><br>Changes count for this competition only.</div>` : `<div class="chips">
+    <div class="topbar"><button class="link" id="back">‹ ${event ? "Results" : fresh ? "Back" : "Week"}</button><h3>${event ? "Free skate tonight" : fresh ? "New program" : "Programs"}</h3></div>
+    ${event ? `<div class="banner"><b>${esc(p.situation)}</b><br>Changes count for this competition only.</div>` : fresh ? `<p>Design the layout, then choose the choreography.</p>
+      <div class="chips wrap"><button class="chip" data-layout="current">Start from the old layout</button><button class="chip" data-layout="suggested">Suggest a layout</button></div>` : `<div class="chips">
       ${p.available_segments.map(seg => `<button class="chip" data-seg="${seg}" aria-pressed="${segment === seg}">${seg === "short" ? "Short program" : "Free skating"}</button>`).join("")}
     </div>`}
     <p class="small muted">${esc(title(p.category))} category · ${esc(p.name)}</p>
@@ -581,7 +630,7 @@ function programScreen(segment, back) {
       (p.rule_spec.spin_types && p.rule_spec.spin_types.length ? 'Spin types: ' + p.rule_spec.spin_types.join(', ') + '<br>' : '') +
       '</p><p class="small muted">' + esc(p.rule_spec.validation_status || '') + '</p>' +
       (p.rule_spec.unverified && p.rule_spec.unverified.length ? '<p class="small muted">Still to verify: ' + esc(p.rule_spec.unverified.join(', ').replaceAll('_', ' ')) + '</p>' : '') + '</details>' : ""}
-    <p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity${event ? ", so she is a little less safe tonight" : "; a run-through brings it back"}.</p>
+    ${fresh ? "" : `<p class="small muted">Familiarity ${p.familiarity} · choreography ${p.choreo}. Each change costs familiarity${event ? ", so she is a little less safe tonight" : "; a run-through brings it back"}.</p>`}
     <p class="small">Planned base value <b class="mono">${p.base.toFixed(2)}</b></p>
     ${back === "week" ? `<button class="btn" id="prepare">Choreography and costume<small>Quality ${p.choreo} · familiarity ${p.familiarity}</small></button>` : ""}
     <p class="small"><b>To reorder:</b> drag an element by its handle, or press and hold anywhere on it. Each place only takes the kind of element it is for.</p>
@@ -596,8 +645,11 @@ function programScreen(segment, back) {
           ${e.code ? `<button class="link" data-act="clear" data-i="${i}" aria-label="Empty this place">✕</button>` : ""}
         </span>
       </div>`).join("")}</div>
-    ${event ? `<button class="btn primary" id="skate">Skate this free program</button>` : ""}`);
-  on("back", event ? () => Competition.sheet(Competition.short) : backToWeek);
+    ${event ? `<button class="btn primary" id="skate">Skate this free program</button>` : ""}
+    ${fresh ? `<button class="btn primary" id="choreograph">Layout is ready<small>Next: cheap, moderate or fancy choreography</small></button>` : ""}`);
+  on("back", event ? () => Competition.sheet(Competition.short) : fresh ? () => seasonProgramsScreen() : backToWeek);
+  on("choreograph", () => choreographyChoice(segment));
+  onAll("[data-layout]", el => { api("draft_program", segment, el.dataset.layout); programScreen(segment, back); });
   on("skate", () => Competition.dispatch(api("next_segment")));
   on("prepare", () => prepareScreen(segment, back));
   onAll("[data-seg]", el => programScreen(el.dataset.seg, back));
@@ -718,26 +770,7 @@ function pickElement(segment, index, back, combo = null, picked = []) {
 
 // ------------------------------------------------------------------ competition: the pad mini-game
 
-const pick = a => a[Math.floor(Math.random() * a.length)];
 const side = b => b[0];
-
-// Turn a task into button steps: jumps alternate thumbs (hard jumps add a
-// two-thumb chord), spins stay on one thumb, steps zigzag across both.
-function makeSteps(task) {
-  const n = task.n_keys, steps = [];
-  let last = null;
-  if (task.layout.startsWith("jump")) {
-    let s = Math.random() < 0.5 ? LEFT : RIGHT;
-    for (let i = 0; i < n; i++) { const b = pick(s.filter(x => x !== last)); steps.push({ btns: [b] }); last = b; s = s === LEFT ? RIGHT : LEFT; }
-    if (task.layout === "jump_hard" && n >= 4) steps[1 + Math.floor(Math.random() * Math.min(3, n - 2))] = { btns: [pick(LEFT), pick(RIGHT)] };
-  } else if (task.layout === "spin") {
-    const col = Math.random() < 0.5 ? LEFT : RIGHT;
-    for (let i = 0; i < n; i++) { const b = pick(col.filter(x => x !== last)); steps.push({ btns: [b] }); last = b; }
-  } else {
-    for (let i = 0; i < n; i++) { const b = pick(ALL.filter(x => x !== last && (!last || x[1] !== last[1]))); steps.push({ btns: [b] }); last = b; }
-  }
-  return steps;
-}
 
 const Competition = {
   mode: "career",
@@ -764,7 +797,8 @@ const Competition = {
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
         <p>Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
-        <p class="small muted">Each element: tap Ready, then hit the buttons shown. Steps with a + are chords: both thumbs at once. After a shaky jump in a combination you get Plan B.</p>
+        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
+        ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change on the way. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change on the way."}</p>` : ""}
       </div>
       <button class="btn primary" id="go">Start the ${esc(s.name.toLowerCase())}</button>`);
     on("go", () => this.element(Object.assign({}, view, { segment_start: null })));
@@ -773,24 +807,20 @@ const Competition = {
   // -- one element
   element(view) {
     const st = this.st = {
-      view, kind: view.kind, label: view.label, planned: view.planned, surprise: view.surprise,
-      parts: view.planned.map(t => ({ code: t.code, task: t, steps: makeSteps(t), done: [], errors: 0, outcome: null })),
+      view, kind: view.kind, label: view.label, planned: view.planned,
+      parts: view.planned.map(t => this.part(t)),
       j: 0, i: 0, live: false, finished: false, covered: true, total: view.planned.reduce((a, t) => a + t.time_limit, 0),
       deadline: 0, partStart: 0, pending: null, decide: null, notes: [], lastLines: [], result: null,
       attempt: api("answer", {}),  // the engine's first request: skate jump 0
     };
-    this.prepareSurprises();
     render(this.stageHtml(), true);
     this.bindPad();
     this.draw();
   },
 
-  prepareSurprises() {
-    const st = this.st;
-    st.parts.forEach(p => {
-      const chance = st.surprise[p.task.layout] || 0;
-      p.trigger = p.steps.length >= 3 && Math.random() < chance ? 1 + Math.floor(Math.random() * (p.steps.length - 2)) : null;
-    });
+  // One jump or element to play; its buttons and what changes on the way come from pad.py.
+  part(t) {
+    return { code: t.code, task: t, steps: t.steps.map(btns => ({ btns })), changes: t.changes, done: [], errors: 0, outcome: null };
   },
 
   stageHtml() {
@@ -802,7 +832,7 @@ const Competition = {
         <div class="el-head"><div><div class="el-code">${esc(st.label)}</div><div class="muted small" id="partline">${esc(bv)}</div></div>
           <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
         <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
-        <div class="parts" id="parts"></div>
+        <div class="parts${st.parts.reduce((n, p) => n + p.steps.length, 0) > 12 ? " many" : ""}" id="parts"></div>
         <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
         <div class="overlay" id="overlay" hidden></div>
       </section>
@@ -901,11 +931,10 @@ const Competition = {
     if (!st || !st.live || st.decide) return;
     const step = st.parts[st.j].steps[st.i];
     if (step.btns.length === 1) return this.mark(btn === step.btns[0]);
-    if (!st.pending) {  // chord: the first thumb opens a short window for the second
-      if (step.btns.includes(btn)) st.pending = { btn, until: performance.now() + CHORD_MS };
-      else this.mark(false);
+    if (!st.pending) {  // both thumbs: the first one opens a short window for the second, right or wrong, so a slip is one mistake
+      st.pending = { btn, until: performance.now() + CHORD_MS };
     } else {
-      const ok = step.btns.includes(btn) && btn !== st.pending.btn;
+      const ok = step.btns.includes(btn) && step.btns.includes(st.pending.btn) && btn !== st.pending.btn;
       st.pending = null; this.mark(ok);
     }
   },
@@ -915,13 +944,10 @@ const Competition = {
     p.done[st.i] = ok;
     if (!ok) p.errors++;
     st.i++;
-    // surprise: when she reaches the trigger, the step after next changes
-    if (p.trigger !== null && p.trigger !== undefined && st.i === p.trigger && st.i + 1 < p.steps.length && p.steps[st.i + 1].btns.length === 1) {
-      const old = p.steps[st.i + 1].btns[0], same = side(old) === "L" ? LEFT : RIGHT;
-      const prev = p.steps[st.i].btns[0];
-      p.steps[st.i + 1] = { btns: [pick(same.filter(x => x !== old && x !== prev))], changed: true };
-      p.trigger = null;
-      this.say(`<p class="surprise">A key ahead changed!</p>`);
+    const change = p.changes.find(c => c.after === st.i);  // a surprise: the step after next changes
+    if (change) {
+      p.steps[change.step] = { btns: change.btns, changed: true };
+      this.say(`<p class="surprise">A button ahead changed!</p>`);
     }
     if (st.i >= p.steps.length) return this.partDone(false);
     this.draw();
@@ -990,7 +1016,7 @@ const Competition = {
     st.parts = st.parts.slice(0, planned.length);
     planned.forEach((t, k) => {
       if (!st.parts[k] || st.parts[k].code !== t.code) {
-        st.parts[k] = { code: t.code, task: t, steps: makeSteps(t), done: [], errors: 0, outcome: null, trigger: null };
+        st.parts[k] = this.part(t);
       }
     });
     const opt = req.options.find(o => o.id === reply.choice);
@@ -1064,6 +1090,16 @@ const Competition = {
     on("back", () => (this.mode === "career" ? weekScreen(v.week) : startScreen()));
   },
 };
+
+// Zoom lock while skating. iPhones ignore user-scalable=no and take two quick
+// thumbs for a pinch. A page that is already enlarged can still be pinched back.
+const zoomLocked = () => main.classList.contains("fixed") && (window.visualViewport?.scale ?? 1) <= 1.01;
+for (const type of ["touchstart", "touchmove"]) {
+  document.addEventListener(type, e => { if (e.touches.length > 1 && e.cancelable && zoomLocked()) e.preventDefault(); }, { passive: false });
+}
+for (const type of ["gesturestart", "gesturechange", "dblclick"]) {
+  document.addEventListener(type, e => { if (zoomLocked()) e.preventDefault(); }, { passive: false });
+}
 
 // keyboard: the pad keys, Space for Ready / Go, D and S (or N) for Plan B
 document.addEventListener("keydown", e => {

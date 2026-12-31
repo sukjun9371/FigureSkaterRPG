@@ -23,9 +23,10 @@ from dataclasses import dataclass
 from typing import Callable, Protocol
 
 from . import scoring
+from .capability import skill
 from .condition import condition_modifier
 from .judging import Call, judge_program
-from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, time_limit
+from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, nerves_factor, time_limit
 from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
 
@@ -74,10 +75,11 @@ def effective_consistency(
     Starts from the skater's practised consistency, then: low familiarity,
     low Energy and poor composure lower it, and in the second half of the free
     program low stamina lowers it too. A jump done straight after another
-    jump in a combination (after_jump) is a little harder.
+    jump in a combination (after_jump) is harder than the same jump alone, and
+    counts her training for it in combination (capability.skill).
     Her strengths and weaknesses, and her condition this week, shift it.
     """
-    base = min(skater.consistency.get(p.code, 0) for p in parts)
+    base = min(skill(skater, p, after_jump) for p in parts)
     if after_jump:
         base *= rules.combo_consistency_factor
     value = base * (0.75 + 0.25 * program.familiarity / 100)
@@ -109,6 +111,7 @@ def decide_goe(
     skater: Skater,
     rules: Rules,
     rng: random.Random,
+    jump: bool = False,
 ) -> int:
     """GOE (-5..+5) for one element.
 
@@ -117,6 +120,7 @@ def decide_goe(
                              (50% -> 0, 80% -> +2, 95% -> +3)
       typing speed           fast and confident looks better (up to about +-2)
       quality                the skater's stat for the element and artistry
+      jump quality           on jumps: a chance of one step more, or even two
       small judge variation  -1, 0 or +1, mostly 0
     A clean element never goes below 0. Shaky and under-rotated elements
     start at -2 and -3 and typing speed moves them one step either way.
@@ -132,6 +136,9 @@ def decide_goe(
         raw = (consistency - 50) / 15 + speed_term(speed_ratio) * 1.6 + (quality - 60) / 20
         if "Perfectionist" in skater.traits:
             raw += 1
+        if jump:
+            extra = max(0, skater.stat("jump_quality") - rules.jump_quality["from"]) / rules.jump_quality["per_step"]
+            raw += int(extra) + (rng.random() < extra % 1)
         raw += rng.choice([-1, 0, 0, 0, 1])
         goe = max(0, round(raw))
     return max(rules.goe_min, min(rules.goe_max, goe))
@@ -195,10 +202,13 @@ class ComboPlan:
             kind=part.type,
             layout=part.layout,
             n_keys=part.keys,
-            time_limit=time_limit(part.keys, consistency, self.skater.composure, self.rules),
+            time_limit=time_limit(part.keys, consistency, self.skater.composure, self.rules,
+                                  jump_pace(part.base_value, j > 0, self.rules) if part.is_jump else 1.0),
             consistency=consistency,
             part=label,
             code=part.code,
+            hands=self.rules.jump_patterns.get(part.code, ""),
+            nerves=nerves_factor(self.skater.composure, self.rules),
         )
 
     def flow_after(self, previous: Outcome | None) -> float:
@@ -321,7 +331,7 @@ def element_steps(plan: "ComboPlan"):
         intended = planned_parts[j].code if j < len(planned_parts) else plan.used[j].code
         detail = resolve_jump_execution(
             intended, plan.used[j].code, attempt.outcome, plan.skater, plan.catalog,
-            plan.rng, condition_modifier(plan.skater.condition, plan.rules),
+            plan.rng, condition_modifier(plan.skater.condition, plan.rules), after_jump=j > 0,
         )
         return Attempt(detail.summary_outcome, attempt.speed_ratio, attempt.note, detail.to_dict())
 
@@ -444,7 +454,7 @@ def score_element(
             detail = attempt.execution or resolve_jump_execution(
                 planned_parts[index].code if index < len(planned_parts) else part.code,
                 part.code, attempt.outcome, skater, catalog, rng,
-                condition_modifier(skater.condition, rules),
+                condition_modifier(skater.condition, rules), after_jump=index > 0,
             ).to_dict()
             attempted_code = detail["attempted"]
             performed_code = detail["performed"]
@@ -481,7 +491,7 @@ def score_element(
         info = "F" if outcome is Outcome.FALL else ""
 
     quality = (skater.stat(parts[0].stat) + skater.stat("artistry")) / 2
-    goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng)
+    goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng, parts[0].is_jump)
     element = ExecutedElement(number, planned, executed, info, outcome, 0, goe, 0, 0, execution=execution_details,
                               raw={"codes": executed.split("+"), "bases": base_values, "goe": goe, "factor": factor})
     call = Call([skated_code(c) for c in element.raw["codes"]], [1.0] * len(base_values))

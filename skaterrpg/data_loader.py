@@ -6,7 +6,6 @@ import csv
 import json
 from dataclasses import asdict
 from functools import lru_cache
-from functools import lru_cache
 from pathlib import Path
 
 from .models import ElementDef, ElementType, Event, Program, Rules, Skater
@@ -57,8 +56,13 @@ def load_events(path: Path | None = None) -> list[Event]:
 
 
 def load_hosts() -> dict[str, list[str]]:
-    """Names a series can draw from, by the entry of its events ("gp", "jgp")."""
+    """Names a series can draw from, by the entry of its events ("gp", "jgp", "challenger", ...)."""
     return _read_json(DATA_DIR / "events.json")["hosts"]
+
+
+def load_hosts_in_order() -> list[str]:
+    """The series whose names keep the order of the list through a season."""
+    return _read_json(DATA_DIR / "events.json")["hosts_in_order"]
 
 
 def load_names(path: Path | None = None) -> dict[str, list[str]]:
@@ -100,12 +104,13 @@ def load_skaters(path: Path) -> list[Skater]:
     """Skaters from a JSON file ({"skaters": [...]}), with lower rotations/levels
     filled in. The game itself has no preset skaters (see recruitment.py); this
     reads test fixtures and similar files."""
-    from .capability import fill_ladders
+    from .capability import fill_ladders, known_combos
 
-    catalog = load_catalog()
+    catalog, rules = load_catalog(), load_rules()
     skaters = [skater_from_dict(s) for s in _read_json(path)["skaters"]]
     for skater in skaters:
         fill_ladders(skater, catalog)
+        known_combos(skater, catalog, rules)
     return skaters
 
 

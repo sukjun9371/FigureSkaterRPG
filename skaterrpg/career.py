@@ -18,6 +18,7 @@ lowering anything the skater already has.
     version 7  eight attributes, two training sessions a week
     version 8  reputation, and limits that training can raise
     version 9  the club: money, upgrades, reputation; choreography limits and costumes
+    version 10 jumps in combination as a skill of their own, jump quality, programs chosen at the start of a season
 """
 
 from __future__ import annotations
@@ -28,22 +29,24 @@ import random
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .capability import known_combos
 from .choreography import after_competition, quality_limit
 from .club import Club, new_club, season_reputation, settle
 from .condition import roll_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, recommended_category,
                                      segments_for_category, validate_category_choice)
-from .data_loader import load_events, load_rules, skater_from_dict, skater_to_dict
+from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
 from .hosts import season_events
 from .models import Event, Rules, Skater
 from .records import career_record, season_label
 from .reputation import fade, from_history, reputation_gain
 from .rivals import Rival, new_season, rival_to_dict
+from .schedule import season_calendar, standard_calendar
 from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 9
+SAVE_VERSION = 10
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -74,6 +77,8 @@ class Career:
     retired_rivals: list[Rival] = field(default_factory=list)
     club: Club = None  # money and what else outlasts a skater; a new one if not given
     retired: bool = False  # she has stopped; the club has to sign its next skater now
+    programs_ready: bool = False  # she keeps or has replaced her programs for this season, see season_programs.py
+    standard_season: int = 0  # a season that keeps the old fixed weeks: the one under way when an older save was upgraded
     plan_ready: bool = False  # she has a season plan (chosen at the start of the season)
 
     def __post_init__(self) -> None:
@@ -117,6 +122,12 @@ class Career:
     def events(self) -> dict[str, Event]:
         """This season's events by id, with their hosts."""
         return season_events(self.skater.name, self.season)
+
+    def calendar(self, calendar: dict) -> dict:
+        """calendar.json with this season's competitions and their weeks."""
+        if self.season == self.standard_season:
+            return standard_calendar(calendar)
+        return season_calendar(calendar, self.skater.name, self.season, self.season_start_year)
 
     def season_label(self, number: int | None = None) -> str:
         """Her age and season at her level; seasons before her carry the name of the skater who had them."""
@@ -182,7 +193,7 @@ class Career:
             self.skater.age += 1
             self.skater.reputation = fade(self.skater.reputation, rules)
             self.season_start_year += 1
-            self.plan, self.earned, self.plan_ready = {}, {}, False
+            self.plan, self.earned, self.plan_ready, self.programs_ready = {}, {}, False, False
             self.rivals, retired = new_season(self.rivals, {e.id: e for e in load_events()}, self.season - 1, rng)
             known = sorted((r for r in retired if r.met >= 2), key=lambda r: -r.met)
             self.retired_rivals += known  # one-time opponents are forgotten
@@ -208,6 +219,8 @@ class Career:
             "plan": self.plan,
             "earned": self.earned,
             "plan_ready": self.plan_ready,
+            "programs_ready": self.programs_ready,
+            "standard_season": self.standard_season,
             "sessions": self.sessions,
             "retired": self.retired,
             "rivals": [rival_to_dict(r) for r in self.rivals],
@@ -224,6 +237,7 @@ class Career:
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
                    levels={int(n): x for n, x in data["levels"].items()},
                    plan=data["plan"], earned=data["earned"], plan_ready=data["plan_ready"],
+                   programs_ready=data["programs_ready"], standard_season=data["standard_season"],
                    sessions=data["sessions"], retired=data.get("retired", False), club=Club(**data["club"]),
                    rivals=[Rival(**r) for r in data["rivals"]],
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
@@ -282,6 +296,9 @@ def migrate_save(data: dict) -> dict:
         for season in range(1, data["season"]):
             level = next((h["category"] for h in data["history"] if h["season"] == season and h.get("category")), level)
             data["levels"][season] = level
+        version = 9
+    if version < 10:
+        _v9_to_v10(data)
     data["version"] = SAVE_VERSION
     return data
 
@@ -344,6 +361,24 @@ def _v6_to_v7(data: dict) -> None:
         values.setdefault("mentality", 50 if values is skater["stats"] else 70)
     room = min(99, skater["stats"]["musicality"] + 10)  # older skaters are at their potential elsewhere
     skater["potential"]["musicality"] = max(skater["potential"]["musicality"], room)
+
+
+def _v9_to_v10(data: dict) -> None:
+    """Jump quality starts where it changes nothing. In combination she can do
+    what she could before (capability.known_combos), the club's candidates too.
+    A season under way goes on with its programs and its calendar."""
+    catalog, rules = load_catalog(), load_rules()
+    neutral = rules.jump_quality["from"]
+    for skater in [data["skater"]] + [x["skater"] for x in data["club"].get("candidates", [])]:
+        skater["stats"].setdefault("jump_quality", neutral)
+        skater["potential"].setdefault("jump_quality", max(neutral + 10, skater["potential"].get("jumping", 0)))
+        known = skater_from_dict(skater)
+        known_combos(known, catalog, rules)
+        skater["combo"] = known.combo
+    for rival in data["rivals"] + data["retired_rivals"]:
+        rival["potential"].setdefault("jump_quality", rival["potential"].get("jumping", neutral))
+    data.setdefault("programs_ready", bool(data.get("plan_ready")) or data["week"] > 1)
+    data["standard_season"] = data["season"] if data.get("plan_ready") or data["week"] > 1 else 0
 
 
 def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:

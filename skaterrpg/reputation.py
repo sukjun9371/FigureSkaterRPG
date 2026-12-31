@@ -26,7 +26,7 @@ def reputation_gain(reputation: int, event: Event, category: str, place: int, fi
         share = r["podium"][place - 1]
     else:
         share = r["top_half"] if place <= field_size / 2 else r["others"]
-    gain = round(r["level_points"][event.tier] * share * (1 - reputation / top))
+    gain = round(r["level_points"][event.tier] * event.prestige * share * (1 - reputation / top))
     return min(top - reputation, max(gain, 1 if share >= r["top_half"] else 0))
 
 

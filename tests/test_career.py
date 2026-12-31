@@ -7,6 +7,7 @@ import pytest
 from skaterrpg.capability import LEARNED, LOCKED, MASTERED, NEW, can_practise, can_train, ceiling, prerequisite, status
 from skaterrpg.career import SAVE_VERSION, Career, load_career, migrate_save, new_career, save_career
 from skaterrpg.data_loader import load_calendar, load_catalog, load_rules, skater_to_dict
+from skaterrpg.schedule import standard_calendar
 from skater_fixtures import load_skater, load_skaters
 from skaterrpg.minigame import hold_chance, landing_check
 from skaterrpg.models import ATTRIBUTES, ElementType, Outcome, Program
@@ -244,7 +245,7 @@ def test_starting_skaters_have_potential_for_every_attribute():
 
 
 def test_calendar_and_competition_weeks():
-    calendar = load_calendar()
+    calendar = standard_calendar(load_calendar())
     career = Career(load_skater())
     assert career.is_off_season(calendar) and career.can_train(calendar)
     assert career.next_competition(calendar) is None  # nothing entered yet
@@ -326,8 +327,8 @@ def test_unknown_old_skater_gets_potential_equal_to_current():
     data = version1_save()
     data["skater"]["name"] = "Someone New"
     s = Career.from_dict(data).skater
-    assert {k: v for k, v in s.potential.items() if k not in ("musicality", "mentality")} == \
-        {k: v for k, v in s.stats.items() if k not in ("musicality", "mentality")}
+    later = ("musicality", "mentality", "jump_quality")  # added by save upgrades, with room to train
+    assert {k: v for k, v in s.potential.items() if k not in later} == {k: v for k, v in s.stats.items() if k not in later}
 
 
 def test_saves_from_a_newer_game_are_refused():

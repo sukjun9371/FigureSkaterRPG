@@ -53,6 +53,9 @@ class Rules:
     """Tunable numbers from data/rules.json."""
 
     keys: dict[str, list[list[str]]]  # layout name -> key groups, see rules.json
+    jump_patterns: dict[str, str]  # jump code -> hands, see pad.py
+    step_chords: dict[str, int]  # length of a step sequence -> two-thumb steps
+    jump_pace: dict[str, float]  # harder jumps leave less time per key
     goe_step: float
     goe_min: int
     goe_max: int
@@ -63,6 +66,8 @@ class Rules:
     seconds_per_key: float
     reaction_seconds: float
     combo_consistency_factor: float
+    combo_jumps: dict  # second and third jumps as their own training, see capability.py
+    jump_quality: dict  # what the attribute adds to GOE, see engine.decide_goe
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
     mentality: dict  # how mentality softens combo_flow penalties
     composition: dict[str, float]  # shares of the Composition component
@@ -71,6 +76,7 @@ class Rules:
     plan_b: dict  # mid-combination choices and make-up, see engine.ComboPlan
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
+    nerves: dict  # composure -> how often keys change, see minigame.nerves_factor
     strength_bonus: int
     weakness_penalty: int
     conditions: list[dict]  # condition of the week tiers, best first
@@ -81,8 +87,8 @@ class Rules:
     program_rules: dict[str, dict]
 
 
-# The eight core attributes (D18), in the order the screens show them.
-ATTRIBUTES = ("jumping", "spinning", "skating_skills", "footwork", "musicality", "artistry", "stamina", "mentality")
+# The eight core attributes (D18) and jump quality (D42), in the order the screens show them.
+ATTRIBUTES = ("jumping", "jump_quality", "spinning", "skating_skills", "footwork", "musicality", "artistry", "stamina", "mentality")
 
 
 LONGEST_NAME = 24
@@ -129,6 +135,7 @@ class Skater:
     condition: str = "Normal"  # condition of the week, see condition.py
     blurb: str = ""  # one line for the skater picker
     consistency: dict[str, int] = field(default_factory=dict)  # element code -> %
+    combo: dict[str, int] = field(default_factory=dict)  # jump code -> % as the 2nd or 3rd jump of a combination
     programs: dict[str, Program] = field(default_factory=dict)
 
     def stat(self, name: str) -> int:
@@ -150,6 +157,7 @@ class Event:
     categories: tuple[str, ...] = ("novice", "junior", "senior")
     entry: str = "open"  # how she gets in, see season_plan.py
     recognized: bool = False  # a podium here replaces Regionals
+    prestige: float = 1.0  # worth of a placing for reputation, next to others of its tier
 
 
 @dataclass

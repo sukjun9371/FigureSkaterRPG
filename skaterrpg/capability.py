@@ -16,7 +16,11 @@ Ladders: jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level
 (Base, 1, 2, 3, 4). Anyone who can do a 3T can do a 2T, so a lower rung is
 always at least as trained as the rungs above it (fill_ladders).
 
-Numbers live in data/rules.json under "capability".
+A jump as the second or third of a combination ("+2T") is a separate skill
+(Skater.combo, the combo_ functions below). It opens once the solo jump is at
+combo_jumps.unlock_at, and can't become better than the solo jump.
+
+Numbers live in data/rules.json under "capability" and "combo_jumps".
 """
 
 from __future__ import annotations
@@ -109,6 +113,67 @@ def can_practise(skater: Skater, element: ElementDef, catalog: dict[str, Element
     if skater.stat(element.stat) < skater.potential_of(element.stat):
         return True, f"{why}, only builds {element.stat}"
     return False, why
+
+
+# ---------------------------------------------------------------- jumps in combination
+
+
+def combo_training(skater: Skater, element: ElementDef) -> int:
+    return skater.combo.get(element.code, 0)
+
+
+def skill(skater: Skater, element: ElementDef, after_jump: bool = False) -> int:
+    """Her training for an element where it stands: a second or third jump of a
+    combination is only as good as both the solo jump and the combination."""
+    solo = training(skater, element)
+    return min(solo, combo_training(skater, element)) if after_jump else solo
+
+
+def combo_ceiling(skater: Skater, element: ElementDef, rules: Rules) -> int:
+    """What she can train it to now: as good as her solo jump, once that is far enough."""
+    solo = training(skater, element)
+    return solo if solo >= rules.combo_jumps["unlock_at"] else combo_training(skater, element)
+
+
+def combo_status(skater: Skater, element: ElementDef, rules: Rules) -> str:
+    cap, value = rules.capability, combo_training(skater, element)
+    if value >= cap["mastered"]:
+        return MASTERED
+    if value >= cap["learned"]:
+        return LEARNED
+    if value > 0:
+        return LEARNING
+    return NEW if training(skater, element) >= rules.combo_jumps["unlock_at"] else LOCKED
+
+
+def can_train_combo(skater: Skater, element: ElementDef, rules: Rules) -> tuple[bool, str]:
+    """(True, "") if she can train this jump in combination, else (False, reason)."""
+    solo, unlock = training(skater, element), rules.combo_jumps["unlock_at"]
+    if solo < unlock:
+        return False, f"needs {element.code} at {unlock}%, now {solo}%"
+    if combo_training(skater, element) >= solo:
+        return False, "as good as her solo jump" + ("" if solo >= 100 else ", train that first")
+    return True, ""
+
+
+def fill_combos(skater: Skater, catalog: dict[str, ElementDef]) -> None:
+    """Whoever does a +3T can do a +2T at least as well."""
+    for code, value in list(skater.combo.items()):
+        for rung in ladder(catalog[code], catalog):
+            if rung.rank < catalog[code].rank and skater.combo.get(rung.code, 0) < value:
+                skater.combo[rung.code] = value
+
+
+def known_combos(skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> None:
+    """For a skater from before combinations were a skill of their own: she keeps
+    what she could do. Toe loops and loops that are far enough, and every second or
+    third jump in her programs, are as good in combination as alone."""
+    codes = [e.code for e in catalog.values() if e.is_jump and e.family in ("T", "Lo") and training(skater, e) >= rules.combo_jumps["unlock_at"]]
+    codes += [c for p in skater.programs.values() for entry in p.elements for c in entry.split("+")[1:]]
+    for code in codes:
+        if code in catalog and skater.consistency.get(code, 0):
+            skater.combo[code] = max(skater.combo.get(code, 0), skater.consistency[code])
+    fill_combos(skater, catalog)
 
 
 def fill_ladders(skater: Skater, catalog: dict[str, ElementDef]) -> None:

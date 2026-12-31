@@ -28,9 +28,10 @@ from __future__ import annotations
 import json
 import random
 
-from .capability import can_practise, ceiling, ladder, status, training
+from .capability import (can_practise, can_train_combo, ceiling, combo_ceiling, combo_status, combo_training, ladder, skill, status,
+                         training)
 from .career import Career, new_career
-from . import choreography, scouting
+from . import choreography, scouting, season_programs
 from .choreography import carry_over
 from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition import Competition
@@ -45,10 +46,11 @@ from .data_loader import load_calendar, load_catalog, load_names, load_rules, sk
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
 from .layout import choices, most_jumps, move_row, program_rows, set_row
 from .minigame import (
-    ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, outcome_for_errors,
+    ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, nerves_factor, outcome_for_errors,
     outcome_label,
 )
-from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Skater
+from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Program, Skater
+from .pad import make_steps, surprises
 from .programs import program_warnings
 from .recruitment import first_candidates, generate_skater
 from .records import career_record
@@ -57,7 +59,7 @@ from .rivals import record_event, rivals_view
 from .scoresheet import SEGMENT_NAMES
 from . import season_plan
 from .scoring import bonus_positions
-from .training import can_train_attribute, limit_room, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
+from .training import can_train_attribute, limit_room, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_combo, train_element
 
 KINDS = {"jump": ElementType.JUMP, "spin": ElementType.SPIN, "step": ElementType.STEP, "choreo": ElementType.CHOREO}
 
@@ -65,9 +67,11 @@ KINDS = {"jump": ElementType.JUMP, "spin": ElementType.SPIN, "step": ElementType
 class WebGame:
     def __init__(self, seed: int | None = None):
         self.rng = random.Random(seed)
+        self.pad_rng = random.Random(seed)  # the buttons, so they never change how a skate goes
+        self.draft: Program | None = None  # a new program being designed (season_programs.py)
         self.catalog = load_catalog()
         self.rules = load_rules()
-        self.calendar = load_calendar()
+        self.base_calendar = load_calendar()
         self.names = load_names()
         self.career: Career | None = None
         self.recruit: Skater | None = None
@@ -88,7 +92,7 @@ class WebGame:
         return json.dumps(self.career.to_dict()) if self.career else ""
 
     def load(self, text: str) -> dict:
-        self.career = Career.from_dict(json.loads(text))
+        self.career, self.draft = Career.from_dict(json.loads(text)), None
         return self.week()
 
     def summary(self, text: str) -> dict | None:
@@ -161,6 +165,11 @@ class WebGame:
     # ------------------------------------------------------------ views
 
     @property
+    def calendar(self) -> dict:
+        """This season's calendar."""
+        return self.career.calendar(self.base_calendar) if self.career else self.base_calendar
+
+    @property
     def events(self) -> dict:
         """This season's events by id."""
         return self.career.events() if self.quick is None else season_events(self.quick.name, 0)
@@ -204,7 +213,7 @@ class WebGame:
         t = self.rules.training
         return {
             "retired": c.retired, "season": c.season, "season_label": c.season_label(), "week": c.week, "weeks": self.calendar["season_weeks"],
-            "category": c.category, "category_locked": c.category_locked, "plan_ready": c.plan_ready,
+            "category": c.category, "category_locked": c.category_locked, "plan_ready": c.plan_ready, "programs_ready": c.programs_ready,
             "invitations": [self.events[e].name for e, state in c.plan.items() if state == "invited"],
             "category_options": category_view(c.skater.age, c.season_start_year)["eligible"],
             "segments": list(segments_for_category(c.category)),
@@ -227,21 +236,64 @@ class WebGame:
         if self.quick is not None or self.career is None:
             raise ValueError("Category selection is only available in career mode.")
         self.career.choose_category(category)
-        self.career.skater.programs = self._programs_for(self.career.skater, self.career.category, season_id(self.career.season_start_year))
-        return self.week(season_plan.open_season(self.career, self.calendar, self.events))
+        news = season_programs.open_programs(self.career, self.catalog, self.rules)
+        return self.week(news + season_plan.open_season(self.career, self.calendar, self.events))
+
+    # -- programs at the start of a season
+
+    def season_programs(self, message: str = "", ok: bool = True) -> dict:
+        """Keep each program, or make a new one."""
+        self.draft = None
+        c, rows = self.career, []
+        for segment in segments_for_category(c.category):
+            v = self.program(segment)
+            rows.append({**{k: v[k] for k in ("segment", "name", "base", "familiarity", "choreo", "problems")},
+                         "elements": self.skater.programs[segment].elements, "tier": self.preparation(segment)["tier"]})
+        return {"season": c.season_label(), "funds": money(c.club.funds), "programs": rows, "message": message, "ok": ok}
+
+    def draft_program(self, segment: str, layout: str = "current") -> dict:
+        """Start designing a new program; program() and program_edit() work on it until it is adopted or dropped."""
+        self.draft = season_programs.draft(self.career, segment, self.catalog, self.rules, layout)
+        return self.program(segment)
+
+    def adopt_program(self, tier: str) -> dict:
+        """The design is ready: buy the choreography, which decides its quality."""
+        c = self.career
+        try:
+            message = season_programs.adopt(c, self.draft, tier, c.is_off_season(self.calendar), self.rng)
+        except ValueError as problem:
+            return {"message": str(problem), "ok": False}
+        return self.season_programs(message)
+
+    def confirm_programs(self) -> dict:
+        self.draft, self.career.programs_ready = None, True
+        return self.week()
+
+    def _program(self, segment: str) -> Program:
+        """Her program, or the new one being designed."""
+        return self.draft if self.draft is not None and self.draft.segment == segment else self.skater.programs[segment]
 
     def elements(self, kind: str) -> list[dict]:
         """Every element of a kind with her training, status and limit (for pickers)."""
         s = self.skater
         rows = []
+        if kind == "combo":  # jumps as the second or third of a combination
+            return [self._combo_row(e) for e in self.catalog.values() if e.is_jump]
         for e in self.catalog.values():
             if e.type is not KINDS[kind]:
                 continue
             ok, why = can_practise(s, e, self.catalog, self.rules)
             rows.append({"code": e.code, "name": e.name, "training": training(s, e), "base": e.base_value,
                          "status": status(s, e, self.catalog, self.rules), "limit": ceiling(s, e, self.rules),
-                         "trainable": ok, "reason": why})
+                         "trainable": ok, "reason": why,
+                         "hands": self.rules.jump_patterns.get(e.code, "")})
         return rows
+
+    def _combo_row(self, e) -> dict:
+        ok, why = can_train_combo(self.skater, e, self.rules)
+        return {"code": f"+{e.code}", "name": f"{e.name} after another jump", "training": combo_training(self.skater, e), "base": e.base_value,
+                "status": combo_status(self.skater, e, self.rules), "limit": 100, "trainable": ok, "reason": why,
+                "hands": self.rules.jump_patterns.get(e.code, "")}
 
     def capabilities(self) -> dict:
         """Every ladder as rows of cells, for the capability table."""
@@ -256,7 +308,13 @@ class WebGame:
             row = {"family": family, "name": e.name.split(" Level")[0].replace(" (Base)", "").replace("Single ", ""),
                    "cells": [cells.get(k) for k in ((1, 2, 3, 4) if kind is ElementType.JUMP else range(5))]}
             (jumps if kind is ElementType.JUMP else others).append(row)
-        return {"jumps": jumps, "others": others}
+        combos = []
+        for (kind, family), e in families.items():
+            if kind is ElementType.JUMP:
+                cells = {r.rank: {"code": f"+{r.code}", "training": combo_training(s, r), "status": combo_status(s, r, self.rules),
+                                  "limit": combo_ceiling(s, r, self.rules)} for r in ladder(e, self.catalog)}
+                combos.append({"family": f"+{family}", "cells": [cells.get(k) for k in (1, 2, 3, 4)]})
+        return {"jumps": jumps, "others": others, "combos": combos}
 
     def calendar_view(self) -> list[dict]:
         """Every event of the season in her category, with her entry and result."""
@@ -265,6 +323,7 @@ class WebGame:
     def plan_view(self, message: str = "") -> dict:
         c = self.career
         return {"season": c.season_label(), "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
+                "olympics": season_plan.olympic_note(c, self.calendar),
                 "off_season_until": self.calendar["off_season_until"], "events": self.calendar_view(),
                 "competitions": sum(row["entered"] for row in self.calendar_view()), **self._funds_view()}
 
@@ -377,7 +436,7 @@ class WebGame:
     # ------------------------------------------------------------ programs
 
     def program(self, segment: str) -> dict:
-        s, p = self.skater, self.skater.programs[segment]
+        s, p = self.skater, self._program(segment)
         rows = []
         spec = get_segment_rules(self.current_category, self.season, segment)
         bonus = bonus_positions(p.elements, self.catalog, spec)
@@ -390,13 +449,14 @@ class WebGame:
                 continue
             i, code = next(skated), row.code
             parts = parse_element(code, self.catalog)
-            rows.append({**place, "code": code, "training": [training(s, x) for x in parts],
-                         "status": [status(s, x, self.catalog, self.rules) for x in parts],
+            rows.append({**place, "code": code, "training": [skill(s, x, n > 0) for n, x in enumerate(parts)],
+                         "status": [combo_status(s, x, self.rules) if n else status(s, x, self.catalog, self.rules)
+                                    for n, x in enumerate(parts)],
                          "bonus": i in bonus, "notes": calls[i].notes if calls else [], "full": calls[i].full if calls else True})
         return {"segment": segment, "name": SEGMENT_NAMES[segment], "elements": rows, "category": self.current_category,
                 "available_segments": list(segments_for_category(self.current_category)),
                 "season": self.season,
-                "rule_spec": spec,
+                "rule_spec": spec, "draft": p is self.draft,
                 "base": planned_base(p, self.catalog, self.current_category, self.season),
                 "familiarity": p.familiarity, "choreo": p.choreo_quality,
                 "problems": program_problems(p, self.catalog, self.rules, self.current_category, self.season),
@@ -411,16 +471,18 @@ class WebGame:
         """What may go in one place of the program (`index` counts empty places
         too), after the jumps of a combination `picked` so far."""
         spec = get_segment_rules(self.current_category, self.season, segment)
-        rows = program_rows(self.skater.programs[segment], self.catalog, spec)
+        rows = program_rows(self._program(segment), self.catalog, spec)
         place = rows[index].place
         allowed = {e.code for e in choices(place, self.catalog, list(picked or []))}
         return {"place": place.label, "min_jumps": place.min_jumps, "max_jumps": most_jumps(rows, index, spec),
-                "place_max": place.max_jumps, "rows": [r for r in self.elements(place.kind.value) if r["code"] in allowed]}
+                "place_max": place.max_jumps,
+                "rows": [{**self._combo_row(e), "code": e.code, "label": f"+{e.code}"} for e in self.catalog.values() if e.code in allowed]
+                if picked else [r for r in self.elements(place.kind.value) if r["code"] in allowed]}
 
     def program_edit(self, segment: str, op: str, index: int, code: str | None = None, to: int | None = None) -> dict:
         """op: 'set' (index, code), 'clear' (index), 'move' (index, to). `index`
         counts empty places too. Changing elements costs familiarity; moving doesn't."""
-        p = self.skater.programs[segment]
+        p = self._program(segment)
         spec = get_segment_rules(self.current_category, self.season, segment)
         if op == "move":
             move_row(p, index, to, self.catalog, spec)
@@ -428,7 +490,8 @@ class WebGame:
             if op == "set":
                 parse_element(code, self.catalog)  # raises for unknown elements
             set_row(p, index, code if op == "set" else None, self.catalog, spec)
-            edit_familiarity(p, self.rules)
+            if p is not self.draft:  # a new program starts unfamiliar anyway
+                edit_familiarity(p, self.rules)
         else:
             raise ValueError(f"Unknown edit: {op}")
         return self.program(segment)
@@ -467,7 +530,14 @@ class WebGame:
         return rows
 
     def train(self, code: str) -> dict:
-        element = self.catalog[code]
+        """`code`: an element, or "+2T" for that jump in combination."""
+        element = self.catalog[code.lstrip("+")]
+        if code.startswith("+"):
+            ok, why = can_train_combo(self.skater, element, self.rules)
+            if not ok:
+                return {"error": f"She can't train {code} now: {why}."}
+            return self._end_session(train_combo(self.skater, element, self.catalog, self.rules, self.rng,
+                                                 training_boost(self.career.club, element.stat)))
         ok, why = can_practise(self.skater, element, self.catalog, self.rules)
         if not ok:
             return {"error": f"She can't train {code} now: {why}."}
@@ -511,9 +581,13 @@ class WebGame:
         self.last = None
         view = self._advance(lambda: next(self.steps))
         view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name, "category": self.current_category,
-                                 "condition": self.skater.condition,
+                                 "condition": self.skater.condition, "nerves": self._nerves(),
                                  "condition_mod": condition_modifier(self.skater.condition, self.rules)}
         return view
+
+    def _nerves(self) -> str:
+        factor = nerves_factor(self.skater.composure, self.rules)
+        return "nervous" if factor >= 1.25 else "calm" if factor <= 0.75 else ""
 
     def answer(self, payload: dict | None = None) -> dict:
         payload = payload or {}
@@ -526,7 +600,7 @@ class WebGame:
             before = sum(t.time_limit for t in request.plan.planned)
             view = self._advance(lambda: self.steps.send(response))
             view["planned_shift"] = sum(t.time_limit for t in request.plan.planned) - before
-            view["planned"] = [self._task(t) for t in request.plan.planned]
+            view["planned"] = [self._to_play(t) for t in request.plan.planned]
             view["choice"] = response
             return view
         else:
@@ -577,12 +651,16 @@ class WebGame:
         return {"code": t.code, "kind": t.kind.value, "layout": t.layout, "n_keys": t.n_keys,
                 "time_limit": round(t.time_limit, 2), "consistency": round(t.consistency, 1), "part": t.part}
 
+    def _to_play(self, t: ElementTask) -> dict:
+        """A task with its buttons: "steps" to press and "changes" on the way (pad.py)."""
+        steps = make_steps(t, self.rules, self.pad_rng)
+        return {**self._task(t), "steps": steps, "changes": surprises(steps, t, self.rules, self.pad_rng)}
+
     def _view(self, r) -> dict:
         if isinstance(r, ElementStart):
             return {"type": "element", "number": r.plan.number, "label": r.plan.label,
-                    "kind": r.plan.parts[0].type.value, "planned": [self._task(t) for t in r.plan.planned],
-                    "makeup": bool(r.plan.makeup), "bonus": r.plan.bonus,
-                    "surprise": {k: v for k, v in self.rules.surprise_chance.items()}}
+                    "kind": r.plan.parts[0].type.value, "planned": [self._to_play(t) for t in r.plan.planned],
+                    "makeup": bool(r.plan.makeup), "bonus": r.plan.bonus}
         if isinstance(r, AttemptRequest):
             planned = r.plan.planned[r.j] if r.j < len(r.plan.planned) else None
             return {"type": "attempt", "j": r.j, "task": self._task(r.task),

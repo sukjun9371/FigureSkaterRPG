@@ -6,11 +6,12 @@ import pytest
 from skaterrpg import season_plan as sp
 from skaterrpg.career import Career
 from skaterrpg.data_loader import load_rules, load_calendar, load_events, skater_to_dict
+from skaterrpg.schedule import standard_calendar
 from skaterrpg.webapi import WebGame
 
 from skater_fixtures import load_skater
 
-CAL = load_calendar()
+CAL = standard_calendar(load_calendar())
 EVENTS = {e.id: e for e in load_events()}
 WEEK = {c["event"]: c["week"] for c in CAL["competitions"]}
 
