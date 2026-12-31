@@ -1090,6 +1090,16 @@ const Competition = {
   },
 };
 
+// Zoom lock while skating. iPhones ignore user-scalable=no and take two quick
+// thumbs for a pinch. A page that is already enlarged can still be pinched back.
+const zoomLocked = () => main.classList.contains("fixed") && (window.visualViewport?.scale ?? 1) <= 1.01;
+for (const type of ["touchstart", "touchmove"]) {
+  document.addEventListener(type, e => { if (e.touches.length > 1 && e.cancelable && zoomLocked()) e.preventDefault(); }, { passive: false });
+}
+for (const type of ["gesturestart", "gesturechange", "dblclick"]) {
+  document.addEventListener(type, e => { if (zoomLocked()) e.preventDefault(); }, { passive: false });
+}
+
 // keyboard: the pad keys, Space for Ready / Go, D and S (or N) for Plan B
 document.addEventListener("keydown", e => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;

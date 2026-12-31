@@ -347,7 +347,7 @@ Open, as of PR #9:
 - [ ] **Club management** is built for one skater at a time (club D28 to D34), with provisional amounts. Not built: music, paid extra searches, several skaters. A strong player still earns more than there is to buy.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
-      desktop Chrome); the career is saved only in that one browser; first load
+      desktop Chrome; the competition screen blocks pinch and double-tap zoom); the career is saved only in that one browser; first load
       downloads the engine (a few MB).
 
 ---
