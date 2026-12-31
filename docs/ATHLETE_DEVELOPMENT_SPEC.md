@@ -675,8 +675,8 @@ Owner's request: a little more challenge, above all in key changes, with some dr
 
 1. **Changes** come about a third more often (jumps 20% to 50%, was 15% to 38%).
 2. **Memorize:** 2 to 5 buttons in a row are marked from the start and go dark after the first press. Looking longer costs time, and with it GOE.
-3. **Guess:** one button never shows; its color says which thumb, so it is one in three. A wrong guess is one mistake.
-4. **How often:** 6% to 20% of elements by difficulty, times her nerves like the changes; 3 in 10 of them are a guess. A free skate has about 1.5 elements with hidden buttons and 4 with changes. Never both in one element or jump, never the first button, and nothing hidden in elements shorter than 4.
+3. **Guess**, only when her mentality is too low for the event (owner, 2027-01-01): one button never shows; its color says which thumb, so it is one in three. A wrong guess is one mistake.
+4. **How often:** 6% to 20% of elements by difficulty, times her nerves like the changes; 3 in 10 of them are a guess when she is short of mentality, none otherwise. A free skate has about 1.5 elements with hidden buttons and 4 with changes. Never both in one element or jump, never the first button, and nothing hidden in elements shorter than 4.
 5. **Web version only.** The terminal only gets the more frequent changes. Rivals are not affected, as they don't press buttons.
 
 ### D53. Bigger events ask for more mentality (2027-01-01)
@@ -687,3 +687,4 @@ Owner's request: larger competitions should require higher mentality. The number
 2. **Not a gate:** she can always compete. For every point she is short, her consistency is 0.25 lower and buttons change or hide 2% more often. More mentality than needed adds nothing.
 3. **Shown** in the season plan and before each program. Mental training raises mentality.
 4. **Rivals** feel it too. In a small simulation the winning total at Worlds fell by about 2 points.
+5. **Measured at the Olympics** (12 simulated fields, 276 rivals): 23% have the 80 it asks for, about 5 of 23 a field, and 1 or 2 of the top 3. Another 42% are at most 10 short and lose about 2 points; 27% are 11 to 20 short (about 5 points); 8% more than that (about 7 points).

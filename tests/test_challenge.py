@@ -300,7 +300,7 @@ def test_the_page_gets_buttons_and_combination_training():
 
 def test_hidden_buttons_can_be_seen_or_guessed_first():
     kinds = {None: 0, "memorize": 0, "guess": 0}
-    t, rng = task("3Lz"), random.Random(2)
+    t, rng = replace(task("3Lz"), pressure=10), random.Random(2)
     for _ in range(3000):
         steps = make_steps(t, RULES, rng)
         h = hide(steps, t, RULES, rng)
@@ -313,6 +313,12 @@ def test_hidden_buttons_can_be_seen_or_guessed_first():
         elif h:
             assert 2 <= len(h["steps"]) <= max(RULES.hidden["lengths"])
     assert 0.1 < 1 - kinds[None] / 3000 < 0.3 and kinds["memorize"] > kinds["guess"] > 0
+
+
+def test_a_guess_only_comes_when_mentality_is_too_low():
+    t, rng = task("3Lz"), random.Random(2)
+    found = [hide(make_steps(t, RULES, rng), t, RULES, rng) for _ in range(1500)]
+    assert {h["kind"] for h in found if h} == {"memorize"}
 
 
 def test_short_elements_hide_nothing_and_nervous_skaters_more():
@@ -346,3 +352,4 @@ def test_short_of_mentality_means_less_consistency_and_more_nerves():
     short = shortfall(s, worlds, "senior", RULES)
     calm, tense = (ComboPlan(1, "3Lz", [CATALOG["3Lz"]], s, Program("free", []), 0, 12, RULES, CATALOG, pressure=p).planned[0] for p in (0, short))
     assert short == 30 and tense.consistency < calm.consistency - 5 and tense.nerves > 1.4 * calm.nerves
+    assert (calm.pressure, tense.pressure) == (0, 30)

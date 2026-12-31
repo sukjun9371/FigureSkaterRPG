@@ -47,6 +47,7 @@ class ElementTask:
     code: str = ""  # this element or jump on its own, e.g. "3Lz"
     hands: str = ""  # hand pattern of a jump, e.g. "LRRLLB", see pad.py
     nerves: float = 1.0  # how much more often keys change on her, see nerves_factor
+    pressure: float = 0  # mentality she is short of for this event, see pressure.py
 
 
 @dataclass(frozen=True)
