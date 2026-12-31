@@ -134,6 +134,11 @@ def small_gain(skater: Skater, name: str, average: float, rules: Rules, rng: ran
     return gain
 
 
+def _with_programs(name: str, fresh: float, rules: Rules) -> float:
+    """fresh (choreography.freshness) for the attributes behind the components, 1 for the others."""
+    return fresh if name in rules.training["program_attributes"] else 1.0
+
+
 def _also(name: str, gain: int) -> str:
     return f", {name.replace('_', ' ')} +{gain}" if gain else ""
 
@@ -197,9 +202,10 @@ def element_gain(skater: Skater, element: ElementDef, rules: Rules, rng: random.
 
 def train_element(
     skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random,
-    boost: float = 1.0, can_overcome: bool = True,
+    boost: float = 1.0, can_overcome: bool = True, fresh: float = 1.0,
 ) -> str:
-    """boost: what the club's training upgrades multiply the gains with (club.training_boost).
+    """fresh: how new her programs are (choreography.freshness), for what this adds to Artistry.
+    boost: what the club's training upgrades multiply the gains with (club.training_boost).
     can_overcome: False in a simulated childhood, so recruits keep the weaknesses they were given."""
     ok, why = can_practise(skater, element, catalog, rules)
     if not ok:
@@ -210,7 +216,8 @@ def train_element(
     gain = min(ceiling(skater, element, rules) - before, _scaled(element_gain(skater, element, rules, rng), day["factor"] * boost, rng))
     skater.consistency[element.code] = before + gain
     fill_ladders(skater, catalog)
-    extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat] * boost, rules, rng)
+    extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat] * boost * _with_programs(element.stat, fresh, rules),
+                       rules, rng)
     cost = rules.training["energy"]
     use_energy(skater, cost["jump"] if element.is_jump else cost["element"])
     after_status = status(skater, element, catalog, rules)
@@ -245,9 +252,10 @@ def train_combo(skater: Skater, element: ElementDef, catalog: dict[str, ElementD
     return line + (overcome_weakness(skater, element, rules, rng) if can_overcome else "")
 
 
-def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random, boost: float = 1.0) -> str:
+def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random, boost: float = 1.0, fresh: float = 1.0) -> str:
     """One session aimed at an attribute (rules.json "attributes"). The boost
-    of the club's upgrades does not speed up raising a limit (D24)."""
+    of the club's upgrades does not speed up raising a limit (D24). fresh: how new her programs are
+    (choreography.freshness); repeated ones hold back the attributes behind the components."""
     session = rules.training["attributes"][name]
     before = skater.stat(name)
     if not can_train_attribute(skater, name, rules):
@@ -257,11 +265,11 @@ def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random,
     lucky = lucky_limit(skater, name, rules, rng, day["factor"])
     at_limit = before >= skater.potential_of(name)
     if at_limit and not rare:
-        raise_limit(skater, name, rules, day["factor"])
+        raise_limit(skater, name, rules, day["factor"] * _with_programs(name, fresh, rules))
     else:
-        gain = _scaled(attribute_gain(skater, name, session["gain"], rules), day["factor"] * boost, rng)
+        gain = _scaled(attribute_gain(skater, name, session["gain"], rules), day["factor"] * boost * _with_programs(name, fresh, rules), rng)
         skater.stats[name] = min(skater.potential_of(name), before + gain)
-    extra = "".join(_also(k, small_gain(skater, k, v * boost, rules, rng)) for k, v in session["also"].items())
+    extra = "".join(_also(k, small_gain(skater, k, v * boost * _with_programs(k, fresh, rules), rules, rng)) for k, v in session["also"].items())
     use_energy(skater, rules.training["energy"][session.get("energy", "attribute")])
     line = _day(day) + f"{session['label']}: {name.replace('_', ' ')} {before} -> {skater.stats[name]}" + extra
     if lucky:

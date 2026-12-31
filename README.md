@@ -98,6 +98,8 @@ Club Cup, Regionals and Nationals are free to enter, so she can always compete. 
 
 - **Training upgrades** (Club): six areas, five levels, up to 20% more from each session. Permanent.
 - **Choreography** (Programs): new choreography per program, or a yearly refresh of the one she has.
+  With a program kept for another season, artistry, musicality, skating skills and choreography
+  grow less (hardly at all if every program is repeated), so new programs are the way to a higher PCS.
 - **Costumes** (Programs): mostly for the look.
 - **The next skater** (Club, off-season): three candidates a season. You can retire
   your skater in any off-season, or sign one of them directly, which also ends her career. The

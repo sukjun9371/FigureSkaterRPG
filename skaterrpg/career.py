@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .capability import known_combos
-from .choreography import after_competition, carry_over, quality_limit
+from .choreography import after_competition, carry_over, freshness, quality_limit
 from .club import Club, new_club, season_reputation, settle
 from .condition import update_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
@@ -173,6 +173,10 @@ class Career:
         season = self.season if season is None else season
         return [h for h in self.history if h["season"] == season]
 
+    def program_freshness(self) -> float:
+        """How much the attributes behind her components can grow this season."""
+        return freshness([self.skater.programs[s] for s in segments_for_category(self.category)])
+
     def finish_session(self, report: str, rules: Rules) -> bool:
         """Note a training session; True when the week's sessions are used up."""
         self.sessions.append(report)
@@ -190,6 +194,8 @@ class Career:
             news += self._club_season()
             over = f"{CATEGORY_LABELS[self.category]} season {self.season_label().rsplit(' ', 1)[1]}"
             self.levels[self.season] = self.category
+            for segment in segments_for_category(self.category):
+                self.skater.programs[segment].seasons += 1
             self.season += 1
             self.week = 1
             self.skater.age += 1

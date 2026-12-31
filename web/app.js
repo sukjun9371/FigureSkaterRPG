@@ -249,10 +249,11 @@ function seasonProgramsScreen(v = api("season_programs"), news = []) {
     <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(v.season)}</h3></div>
     <h2>Keep her programs, or make new ones?</h2>
     ${v.message ? note(v) : ""}${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
-    <p class="muted small">Keeping one is free and she already knows it. For a new one you design the layout first, then choose the choreography: cheap, moderate or fancy. Club funds <b>${esc(v.funds)}</b>.</p>
+    <p class="muted small">Keeping one is free and she already knows it, but her component marks (PCS) hardly rise with repeated programs: artistry, musicality and skating skills grow about half as fast with one, and very little with only repeated ones. For a new one you design the layout first, then choose the choreography: cheap, moderate or fancy. Club funds <b>${esc(v.funds)}</b>.</p>
     ${v.programs.map(p => `<div class="card"><h3>${esc(p.name)}</h3>
       <p class="mono small">${esc(p.elements.join("  "))}</p>
       <p class="small muted">Base value ${p.base.toFixed(2)} · choreography ${p.choreo} (${esc(p.tier)}) · familiarity ${p.familiarity}</p>
+      ${p.repeated ? `<p class="small"><b>Repeated program:</b> skated for ${p.repeated} season${p.repeated === 1 ? "" : "s"} already.</p>` : ""}
       ${p.problems.length ? `<p class="small loss">${p.problems.map(esc).join("<br>")}</p>` : ""}
       <button class="btn" data-new="${p.segment}">Make a new ${p.segment} program</button></div>`).join("")}
     <button class="btn primary" id="keep">Continue with ${v.programs.length > 1 ? "these programs" : "this program"}<small>Then: the season plan</small></button>`);
@@ -401,7 +402,7 @@ function attributeScreen() {
     <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jump quality gives clean jumps a better chance of high GOE. Jumping, Spinning and Footwork also grow a little when you train single elements; training them here can, rarely, raise their limit.</p>
     <div class="list">${api("attributes").map(a => `
       <button class="item attr" data-id="${a.id}" ${a.trainable ? "" : "disabled"}>
-        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? a.rare_limit ? "At her limit. Training rarely raises it" : `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}
+        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? a.rare_limit ? "At her limit. Training rarely raises it" : `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}${a.held_back ? `<br><span class="why">Grows less while she repeats a program</span>` : ""}
           <span class="meter"><span class="pot" style="width:${a.potential}%"></span><span class="cur" style="width:${a.current}%"></span></span></span>
         <span class="mono small">${a.current}/${a.potential}</span>
       </button>`).join("")}</div>`);
@@ -549,7 +550,7 @@ function prepareScreen(segment, back, v = api("preparation", segment), pick = nu
       <div class="stat"><span>Quality</span><span class="meter"><span class="pot" style="width:${v.limit}%"></span><span class="cur" style="width:${v.quality}%"></span></span><span class="mono small">${v.quality}/${v.limit}</span></div>
       <div class="stat"><span>Familiarity</span><span class="meter"><span class="cur" style="width:${v.familiarity}%"></span></span><span class="mono small">${v.familiarity}</span></div>
       <p class="small muted">Quality raises Composition. Familiarity raises Presentation and makes elements safer. Run-throughs and competitions improve both.</p>
-      <button class="btn" id="refresh" ${v.refresh.possible && v.refresh.affordable ? "" : "disabled"}>Refresh it<small>${esc(v.refresh.why || `${v.refresh.cost} · better quality, stays familiar, once a season`)}</small></button></div>
+      <button class="btn" id="refresh" ${v.refresh.possible && v.refresh.affordable ? "" : "disabled"}>Refresh it<small>${esc(v.refresh.why || `${v.refresh.cost} · ${v.repeated ? "helps very little: this program is repeated" : "better quality, stays familiar, once a season"}`)}</small></button></div>
     <h3>New choreography</h3>
     <p class="small muted">Replaces this program's choreography; the elements stay. Familiarity starts over.${v.preseason ? " It costs more once the season has started." : " It costs more now, during the season."}</p>
     <div class="list">${v.tiers.map(t => `<div class="item money"><span><b>${esc(t.label)}</b><br><span class="why">Quality ${t.low} to ${t.high}, sometimes better</span></span>

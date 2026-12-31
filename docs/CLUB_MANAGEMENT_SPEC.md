@@ -453,3 +453,13 @@ Owner's request. The three skaters of a new career are still 6 to 19 and never t
 ### D39. Keep or replace the programs at the start of a season (2026-12-31)
 
 Owner's request. After choosing her category, and before the season plan, the player keeps each program or makes a new one. For a new one the layout is designed first (from the old or a suggested layout; free, nothing changes yet), then the choreography is bought: **cheap, moderate or fancy** (the tiers of D30, renamed; same prices and quality), which decides its quality. A program that is kept now also keeps its elements; before, the layout was rebuilt every season. It is only replaced when she changes category or the season's rules no longer allow it. A new career asks too. Choreography can still be bought later in the season.
+
+### D40. Repeated programs hardly raise the components (2026-12-31)
+
+Owner's request: with a repeated program, artistry and the other pieces should grow very little, so that PCS does not really rise; new programs are the way to raise it. Numbers PROVISIONAL.
+
+1. **Repeated:** a choreography she has finished a season with (`Program.seasons`). Changing its elements does not make it new; buying new choreography does, also mid-season.
+2. **Choreography:** a repeated program gets 15% of the normal growth from run-throughs, competitions and the refresh (`repeat_share`). Replaces D30 point 2 for repeated programs.
+3. **Attributes behind the components** (Artistry, Musicality, Skating Skills; `program_attributes` in `rules.json`): sessions, side gains and raising the limit give the average of her programs: 100% with both new, about 58% with one repeated, 15% with both.
+4. **Unchanged:** nothing she has is lost, familiarity still grows (her advantage with an old program), and reputation still counts.
+5. Programs in older saves count as new in the season under way.

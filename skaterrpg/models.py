@@ -114,6 +114,7 @@ class Program:
     choreo_tier: str = ""  # commissioning tier, "" for the program she came with
     refreshed: int = 0  # season of the last refresh
     costume: int | None = None  # index into Skater.costumes
+    seasons: int = 0  # finished seasons she has competed with this choreography; from 1 on it is a repeated program
 
 
 @dataclass

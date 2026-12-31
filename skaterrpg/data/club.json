@@ -54,7 +54,7 @@
       "mental": {"label": "Mental coaching", "about": "Mentality and composure", "price": 0.75, "attributes": ["mentality"]}
     }
   },
-  "_choreography_comment": "Choreography (D25). quality: range by tier; exceptional_chance: how often exceptional_bonus comes on top. growth_room: how far practice, competitions (growth_share of what is left each time) and a yearly refresh (refresh_share) can still raise it, never past best_quality. Commissioning after the off-season costs mid_season_factor. Keeping a program is free.",
+  "_choreography_comment": "Choreography (D25). quality: range by tier; exceptional_chance: how often exceptional_bonus comes on top. growth_room: how far practice, competitions (growth_share of what is left each time) and a yearly refresh (refresh_share) can still raise it, never past best_quality. Commissioning after the off-season costs mid_season_factor. Keeping a program is free. repeat_share: a program kept for another season only gives this share of its growth, and so do the attributes behind the components (rules.json program_attributes) for each repeated program (D40).",
   "choreography": {
     "tiers": {
       "basic": {"label": "Cheap", "cost": 300, "quality": [45, 58]},
@@ -64,7 +64,7 @@
     "exceptional_chance": 0.08, "exceptional_bonus": 7,
     "best_quality": 97, "growth_room": 12, "growth_share": 0.05,
     "refresh_cost": 200, "refresh_share": 0.35,
-    "mid_season_factor": 1.5, "new_familiarity": 20
+    "repeat_share": 0.15, "mid_season_factor": 1.5, "new_familiarity": 20
   },
   "_costumes_comment": "presentation: added to the Presentation mark, kept tiny on purpose (D25 point 7).",
   "costumes": {

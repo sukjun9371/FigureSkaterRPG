@@ -248,7 +248,8 @@ class WebGame:
         for segment in segments_for_category(c.category):
             v = self.program(segment)
             rows.append({**{k: v[k] for k in ("segment", "name", "base", "familiarity", "choreo", "problems")},
-                         "elements": self.skater.programs[segment].elements, "tier": self.preparation(segment)["tier"]})
+                         "elements": self.skater.programs[segment].elements, "tier": self.preparation(segment)["tier"],
+                         "repeated": self.skater.programs[segment].seasons})
         return {"season": c.season_label(), "funds": money(c.club.funds), "programs": rows, "message": message, "ok": ok}
 
     def draft_program(self, segment: str, layout: str = "current") -> dict:
@@ -521,12 +522,14 @@ class WebGame:
 
     def attributes(self) -> list[dict]:
         """The sessions aimed at an attribute, for the training screen."""
-        s, rows = self.skater, []
+        s, rows, repeats = self.skater, [], self.career.program_freshness() < 1
         for name, x in self.rules.training["attributes"].items():
             rows.append({"id": name, "label": x["label"], "about": x["about"], "attribute": name.replace("_", " "),
                          "also": [k.replace("_", " ") for k in x["also"]],
                          "current": s.stat(name), "potential": s.potential_of(name), "trainable": can_train_attribute(s, name, self.rules),
-                         "at_limit": s.stat(name) >= s.potential_of(name), "rare_limit": "limit_chance" in x, "limit_left": int(limit_room(s, name, self.rules))})
+                         "at_limit": s.stat(name) >= s.potential_of(name), "rare_limit": "limit_chance" in x,
+                         "held_back": repeats and name in self.rules.training["program_attributes"],
+                         "limit_left": int(limit_room(s, name, self.rules))})
         return rows
 
     def train(self, code: str) -> dict:
@@ -542,12 +545,13 @@ class WebGame:
         if not ok:
             return {"error": f"She can't train {code} now: {why}."}
         return self._end_session(train_element(self.skater, element, self.catalog, self.rules, self.rng,
-                                               training_boost(self.career.club, element.stat)))
+                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()))
 
     def train_attribute(self, name: str) -> dict:
         if not can_train_attribute(self.skater, name, self.rules):
             return {"error": "She has gone as far as she can there."}
-        return self._end_session(train_attribute(self.skater, name, self.rules, self.rng, training_boost(self.career.club, name)))
+        return self._end_session(train_attribute(self.skater, name, self.rules, self.rng,
+                                                 training_boost(self.career.club, name), self.career.program_freshness()))
 
     def run_through(self, segment: str) -> dict:
         return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))

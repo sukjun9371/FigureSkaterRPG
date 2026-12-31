@@ -284,19 +284,22 @@ class CareerScreens:
             pause()
             return False
         return self.session_done(train_element(self.skater, element, self.catalog, self.rules, self.rng,
-                                               training_boost(self.career.club, element.stat)))
+                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()))
 
     def attribute_menu(self) -> bool:
         s, sessions = self.skater, self.rules.training["attributes"]
         names = list(sessions)
-        pick = choose("Which one?", [f"{sessions[n]['label']:<16}{s.stat(n)}/{s.potential_of(n)}   {sessions[n]['about']}" for n in names]
+        held_back = self.rules.training["program_attributes"] if self.career.program_freshness() < 1 else []
+        pick = choose("Which one?", [f"{sessions[n]['label']:<16}{s.stat(n)}/{s.potential_of(n)}   {sessions[n]['about']}"
+                                      + ("  (grows less: she repeats a program)" if n in held_back else "") for n in names]
                       + ["Back"])
         if pick == len(names):
             return False
         if not can_train_attribute(s, names[pick], self.rules):
             print("\nShe has gone as far as she can there.")
             return False
-        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng, training_boost(self.career.club, names[pick])))
+        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng,
+                                                 training_boost(self.career.club, names[pick]), self.career.program_freshness()))
 
     def session_done(self, report: str) -> bool:
         """Show and note a training session. True when the week is used up."""
@@ -544,7 +547,7 @@ class CareerScreens:
 
     def show_program(self, program: Program) -> None:
         print(f"\n{SEGMENT_NAMES[program.segment].upper()}   familiarity {program.familiarity}   "
-              f"choreography {program.choreo_quality}   "
+              f"choreography {program.choreo_quality}   " + ("REPEATED: her components hardly grow with it   " if program.seasons else "") +
               f"planned base value {planned_base(program, self.catalog, self.career.category, self.season):.2f}")
         bonus = bonus_positions(program.elements, self.catalog,
                                 get_segment_rules(self.career.category, self.season, program.segment))

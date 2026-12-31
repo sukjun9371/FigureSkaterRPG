@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 
 from skater_fixtures import load_skater
-from skaterrpg import season_programs
+from skaterrpg import choreography, season_programs
 from skaterrpg.capability import can_train_combo, combo_status, combo_training, skill
 from skaterrpg.career import Career, migrate_save
 from skaterrpg.competition_categories import program_problems, season_id
@@ -17,7 +17,7 @@ from skaterrpg.engine import ComboPlan, decide_goe
 from skaterrpg.minigame import jump_pace, nerves_factor
 from skaterrpg.models import Outcome, Program
 from skaterrpg.pad import make_steps, surprises
-from skaterrpg.training import element_gain, train_combo, train_element
+from skaterrpg.training import element_gain, train_attribute, train_combo, train_element
 from skaterrpg.webapi import WebGame
 
 CATALOG, RULES = load_catalog(), load_rules()
@@ -198,6 +198,41 @@ def test_keeping_a_program_changes_nothing():
     assert game.career.skater.programs["free"] is before
     assert not program_problems(game.career.skater.programs["short"], CATALOG, RULES, game.career.category,
                                 season_id(game.career.season_start_year))
+
+
+def trained(fresh, name="artistry"):
+    skater, rng = load_skater(), random.Random(1)
+    skater.stats[name], skater.potential[name] = 40, 95
+    for _ in range(20):
+        train_attribute(skater, name, RULES, rng, fresh=fresh)
+    return skater.stats[name] - 40
+
+
+def test_repeated_programs_hold_back_what_makes_up_the_components():
+    game = new_season_game()
+    c, rng = game.career, random.Random(0)
+    assert c.program_freshness() == 1 and not any(a["held_back"] for a in game.attributes())
+    c.week = game.calendar["season_weeks"]
+    c.finish_week(game.calendar, RULES, rng)
+    game.set_category(c.levels[1])
+    share = c.program_freshness()
+    assert share < 0.2 and {a["id"] for a in game.attributes() if a["held_back"]} == {"artistry", "musicality", "skating_skills"}
+    assert all(p["repeated"] == 1 for p in game.season_programs()["programs"])
+    for name in RULES.training["program_attributes"]:
+        assert trained(share, name) <= trained(1, name) / 4
+    assert trained(share, "stamina") == trained(1, "stamina")
+    game.draft_program("free", "suggested")
+    assert game.draft.seasons == 1  # other elements alone don't make it new
+    game.adopt_program("basic")
+    assert game.skater.programs["free"].seasons == 0 and share < c.program_freshness() < 1
+
+
+def test_a_repeated_program_hardly_improves():
+    gains = []
+    for seasons in (0, 1):
+        program, rng = Program("free", [], choreo_quality=60, choreo_limit=72, seasons=seasons), random.Random(2)
+        gains.append(sum(choreography.develop(program, rng) for _ in range(20)))
+    assert gains[1] <= gains[0] / 3
 
 
 def test_a_new_program_is_designed_first_and_paid_last():
