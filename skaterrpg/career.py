@@ -33,7 +33,7 @@ from pathlib import Path
 from .capability import known_combos
 from .choreography import after_competition, carry_over, quality_limit
 from .club import Club, new_club, season_reputation, settle
-from .condition import roll_condition
+from .condition import update_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
                                      programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
@@ -176,10 +176,11 @@ class Career:
     def finish_session(self, report: str, rules: Rules) -> bool:
         """Note a training session; True when the week's sessions are used up."""
         self.sessions.append(report)
+        update_condition(self.skater, rules)
         return len(self.sessions) >= rules.training["sessions_per_week"]
 
     def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
-        """End the week: a little Energy comes back, move on, roll next week's
+        """End the week: a little Energy comes back, move on, set her
         condition. Starts a new season after the last week. Returns news lines."""
         weekly_recovery(self.skater, rules)
         news = week_event(self.skater, rng)
@@ -202,7 +203,7 @@ class Career:
                 news.append(f"Retired: {', '.join(r.name for r in known[:3])}{' and others' if len(known) > 3 else ''}.")
             self.category_locked = False  # player chooses again at the new season boundary
             news.append(f"Her {over} is over. {self.skater.name} is now {self.skater.age}.")
-        roll_condition(self.skater, rules, rng)
+        update_condition(self.skater, rules)
         return news
 
     # -- saving
@@ -233,7 +234,7 @@ class Career:
     @classmethod
     def from_dict(cls, data: dict) -> "Career":
         data = migrate_save(data)
-        return cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
+        career = cls(skater=skater_from_dict(data["skater"]), season=data["season"], week=data["week"],
                    history=data["history"], category=data["category"],
                    season_start_year=data["season_start_year"], category_locked=data["category_locked"],
                    levels={int(n): x for n, x in data["levels"].items()},
@@ -242,6 +243,8 @@ class Career:
                    sessions=data["sessions"], retired=data.get("retired", False), club=Club(**data["club"]),
                    rivals=[Rival(**r) for r in data["rivals"]],
                    retired_rivals=[Rival(**r) for r in data["retired_rivals"]])
+        update_condition(career.skater, load_rules())  # saves from before it followed Energy
+        return career
 
 
 def club_reputation(reputation: int, history: list[dict], season: int) -> int:
@@ -404,7 +407,7 @@ def _v10_to_v11(data: dict) -> None:
 def new_career(skater: Skater, rules: Rules, rng: random.Random, category: str | None = None) -> Career:
     chosen = validate_category_choice(category or recommended_category(skater.age), skater.age)
     career = Career(skater, category=chosen)
-    roll_condition(skater, rules, rng)
+    update_condition(skater, rules)
     return career
 
 

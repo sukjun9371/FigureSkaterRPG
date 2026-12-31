@@ -310,10 +310,10 @@ function weekScreen(w) {
       <h2>${esc(s.name)}</h2>
       <p><b>${esc(w.season_label)}</b></p>
       <div class="stat"><span>Energy</span><span class="meter"><span class="cur" style="width:${s.energy}%;background:${energyColor}"></span></span><span class="mono small">${s.energy}</span></div>
-      <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"} · Club funds <b>${esc(w.funds)}</b></p>
+      <p class="small">Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"} · Club funds <b>${esc(w.funds)}</b></p>
       <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No competitions entered. See Season plan."}</p>
     </div>
-    ${w.low_energy ? `<div class="banner warn">She is low on energy: a bad week is likely and she'll skate worse. Consider resting.</div>` : ""}
+    ${w.low_energy ? `<div class="banner warn">She is low on energy, so her condition is poor and she'll skate worse. Consider resting.</div>` : ""}
     ${w.rule_problems.length ? `<div class="banner warn">Her programs don't match this season's rules yet. See Programs.</div>` : ""}
     ${w.invitations.length ? `<div class="banner">Invitation waiting: ${w.invitations.map(esc).join(", ")}. Answer in the season plan.</div>` : ""}
     <div class="stack">${actions}</div>
@@ -806,7 +806,7 @@ const Competition = {
       <h2>${esc(s.name)}</h2>
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
-        <p>Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
+        <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
         ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change on the way. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change on the way."}</p>` : ""}
       </div>

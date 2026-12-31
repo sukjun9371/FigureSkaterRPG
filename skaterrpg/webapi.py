@@ -40,7 +40,7 @@ from .competition_categories import (
     category_view, get_segment_rules, program_problems, programs_for_category, recommended_category, season_id,
     segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
-from .condition import condition_modifier, roll_condition
+from .condition import condition_modifier, update_condition
 from .hosts import season_events
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
@@ -566,7 +566,7 @@ class WebGame:
             if not can_enter(self.career.club, event_id):
                 raise ValueError("The club can't pay the entry fee.")
         else:
-            roll_condition(self.quick, self.rules, self.rng)
+            update_condition(self.quick, self.rules)
         self.event_id = event_id
         event = self.events[event_id]
         self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng, self.current_category, self.season,

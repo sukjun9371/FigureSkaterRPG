@@ -58,7 +58,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
 | PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
-| PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46) (competition spec 5.2; save format 11) | In review |
+| PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47) (competition spec 5.2; save format 11) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -149,7 +149,7 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 |---|---|
 | Training | her training % for that element |
 | Strengths / weaknesses | +8 / -8 for listed families (e.g. Lz, F, LSp, StSq) |
-| Condition of the week | Great +8, Good +4, Normal 0, Off -5, Bad -10 |
+| Condition | Great +5, Good +2, Normal 0, Off -5, Bad -10 |
 | Program familiarity | low familiarity lowers it |
 | Energy, composure | low energy or nerves lower it |
 | Stamina | low stamina hurts the second half of the free skate |
@@ -160,8 +160,8 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 - Below 50% (not learned): falls in a straight line to **5% at 0%**, and a miss costs
   **two steps** (clean to under-rotated, shaky to fall).
 
-**Condition of the week:** roll = 1-100, minus (100 - energy)/2, plus (composure-50)/5. Tiers:
-Great 80+, Good 60+, Normal 30+, Off 10+, Bad below. Rolled every week in career mode.
+**Condition** follows energy, without chance (athlete D47): Great 90+, Good 75+, Normal 50+, Off 30+, Bad below.
+Updated after every session and week.
 
 ### 3.4 GOE (how good a clean element looks)
 
@@ -219,7 +219,7 @@ A fall is always -5.
 - **How a session goes** varies, rest included: from a breakthrough (double) to nothing worked (x0.1).
   About one week in five also has a small surprise (`week_events.json`).
 - **Gain per session** = base x potential/70 x (room left under her limit, never below 25%) x
-  condition, +-25% random, at least 1. Energy doesn't change gains for now (D7). Base by
+  condition, +-25% random, at least 1. Energy changes gains only through her condition (D47). Base by
   element (D8, provisional):
 
   | Element | Base gain | Sessions from 0% to 100% (average talent) |

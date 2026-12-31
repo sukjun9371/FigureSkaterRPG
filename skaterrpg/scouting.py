@@ -14,7 +14,7 @@ from dataclasses import asdict
 from .career import Career
 from .club import Club, can_pay, money
 from .competition_categories import recommended_category
-from .condition import roll_condition
+from .condition import update_condition
 from .data_loader import load_club_rules, load_events, skater_from_dict
 from .models import ElementDef, Rules, Skater, clean_name
 from .records import career_record, season_label
@@ -115,7 +115,7 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
     career.programs_ready = False
     career.rivals, career.retired_rivals = [], []  # they were hers
     career.category, career.category_locked = recommended_category(new.age), False
-    roll_condition(new, rules, rng)
+    update_condition(new, rules)
     return [("" if already else f"{old.name} has retired. ") + f"{new.name} joins {club.name}."]
 
 

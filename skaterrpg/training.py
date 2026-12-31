@@ -16,8 +16,8 @@ in any mix, also twice the same (design decision D18):
 
 Energy (0-100) is her readiness to train and compete. Training and competing
 use it, rest restores it, and a little comes back every week on its own.
-Low Energy makes a bad week more likely and hurts in competition; for now it
-does not change training gains (design decision D7). Costs are the same for
+Energy decides her condition (condition.py), which counts in competition and
+shifts training gains a little (D47). Costs are the same for
 every skater: Stamina does not change them, it only matters while skating a
 program (design decision D4).
 

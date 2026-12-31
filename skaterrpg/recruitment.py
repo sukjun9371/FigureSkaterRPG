@@ -28,7 +28,7 @@ import random
 
 from .capability import can_train, can_train_combo, combo_training, ladder, training
 from .choreography import quality_limit
-from .condition import roll_condition
+from .condition import update_condition
 from .data_loader import load_calendar, load_catalog, load_club_rules, load_names, load_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Rules, Skater
 from .programs import build_programs
@@ -165,10 +165,10 @@ def simulate_childhood(
     skater: Skater, seasons: int, catalog: dict[str, ElementDef], rules: Rules, calendar: dict, rng: random.Random
 ) -> None:
     """Play `seasons` years of weekly training on the real calendar."""
+    skater.condition = rules.recruitment["childhood_condition"]
     competition_weeks = set(calendar["childhood_competition_weeks"])
     for _ in range(seasons):
         for week in range(1, calendar["season_weeks"] + 1):
-            roll_condition(skater, rules, rng)
             if week in competition_weeks:
                 competition_energy(skater, rules)
             else:
@@ -228,7 +228,7 @@ def generate_skater(
     start_age = min(age, roll_start_age(rng, rules))
     simulate_childhood(skater, age - start_age, catalog, rules, calendar, rng)
     skater.energy = 100
-    skater.condition = "Normal"
+    update_condition(skater, rules)
     skater.programs = build_programs(skater, catalog, rules)
     for program in skater.programs.values():
         program.choreo_quality = rng.randint(40, 60)

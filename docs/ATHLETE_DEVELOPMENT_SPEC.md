@@ -619,3 +619,12 @@ Owner's request: training for jumping, spinning and footwork as a whole, which m
 2. **The limit rises only by luck:** each session has a 3% chance of +1 potential (`limit_chance`; more on a good day, less on a bad one), below her limit too, at most 5 points per attribute. There is no steady rise at the limit.
 3. **Consequence:** potential sets learning speed and element limits, so a skater just short of the jumping potential for a 3A or quad (D39) can, with patience, get there.
 4. Recruits' simulated childhoods don't use these sessions, so recruits and rivals are as before.
+
+### D47. Condition follows Energy (2026-12-31)
+
+Owner's request: condition should come from Energy, not chance. Replaces the weekly roll, and D7 and the "more likely" wording of D4 point 1 where they differ. All numbers PROVISIONAL, in `rules.json` ("conditions").
+
+1. **Tiers by Energy:** Great 90+, Good 75+, Normal 50+, Off 30+, Bad below. Composure no longer plays a part here; it still counts on its own in competition. The condition is updated after every session, at the start of a week and when a save is loaded.
+2. **Smaller bonuses:** Great +5 and Good +2 (were +8 and +4), because a rested skater now always has them. Off (-5) and Bad (-10) are unchanged.
+3. **Training:** condition already shifted element gains (2% per point), so a tired skater now learns up to 20% less.
+4. **Recruits:** the simulated childhood uses one fixed condition (`childhood_condition`), chosen so that recruits stay about as good as before.

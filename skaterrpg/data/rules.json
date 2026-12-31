@@ -25,13 +25,13 @@
   "nerves": {"neutral": 50, "per_point": 0.03, "least": 0.25, "second": 0.5},
   "strength_bonus": 8,
   "weakness_penalty": 8,
-  "_conditions_comment": "Condition of the week, best first. Roll = 1-100 - (100 - energy)/2 + (composure-50)/5; the first tier whose min the roll reaches applies its consistency modifier.",
+  "_conditions_comment": "Condition, best first: the first tier whose min_energy she reaches applies its consistency modifier. No chance involved (owner, 2026-12-31). PROVISIONAL numbers.",
   "conditions": [
-    {"name": "Great", "min": 80, "modifier": 8},
-    {"name": "Good", "min": 60, "modifier": 4},
-    {"name": "Normal", "min": 30, "modifier": 0},
-    {"name": "Off", "min": 10, "modifier": -5},
-    {"name": "Bad", "min": -100, "modifier": -10}
+    {"name": "Great", "min_energy": 90, "modifier": 5},
+    {"name": "Good", "min_energy": 75, "modifier": 2},
+    {"name": "Normal", "min_energy": 50, "modifier": 0},
+    {"name": "Off", "min_energy": 30, "modifier": -5},
+    {"name": "Bad", "min_energy": 0, "modifier": -10}
   ],
   "_capability_comment": "Training % per element: learned at 50, mastered at 85. Talent = the element's stat (+/- strengths/weaknesses). Ceiling = 100 - (difficulty - talent) x ceiling_slope, at least min_ceiling. rare_jumps can only be learned with that much jumping potential, or with a strength in that jump and at least the gifted potential (D39, PROVISIONAL). Below 'learned', a perfectly typed element holds only from landing_floor (at 0%) up to the normal chance (at 50%), and a failure costs two steps.",
   "capability": {"learned": 50, "mastered": 85, "ceiling_slope": 3, "min_ceiling": 10,
@@ -86,7 +86,7 @@
     "edit_familiarity_loss": 5,
     "min_familiarity": 20
   },
-  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. first_age_weights: how likely each age is among the three skaters of a new career, mostly 10-14 (D38). Her childhood is simulated with the real training rules: she starts with start_share of each potential; in idle_share of her sessions she does something else; attribute_share of her training sessions go to the attribute furthest behind, jump_share of the others to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL.",
+  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. first_age_weights: how likely each age is among the three skaters of a new career, mostly 10-14 (D38). Her childhood is simulated with the real training rules: she starts with start_share of each potential; in idle_share of her sessions she does something else; attribute_share of her training sessions go to the attribute furthest behind, jump_share of the others to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL. childhood_condition: how she feels through the simulated years, the average of a child who trains this hard.",
   "recruitment": {
     "mean_potential": 70,
     "spread": 8,
@@ -103,7 +103,8 @@
     "idle_share": 0.12,
     "attribute_share": 0.15,
     "jump_share": 0.65,
-    "rest_below_energy": 25
+    "rest_below_energy": 25,
+    "childhood_condition": "Off"
   },
   "goe_step": 0.10,
   "_jump_quality_comment": "Jump quality (an attribute with its own training) gives clean jumps a chance of extra GOE steps: (jump quality - from) / per_step on average. Up to from it changes nothing. PROVISIONAL.",

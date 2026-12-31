@@ -84,8 +84,8 @@ Editing programs, viewing capabilities and the calendar don't use up the week.
 
 **Energy and stamina.** Energy (0-100) is how ready she is to train or compete right
 now: training and competing use it, rest restores it, and 6 comes back every week on
-its own. Low energy does not reduce training gains for now; it does lower consistency
-in competition and makes a bad week (condition of the week) more likely. Stamina is different: it is a
+its own. Energy alone decides her condition, from Great (90+) to Bad (under 30). A good
+condition raises her consistency in competition and helps training a little, a bad one hurts both. Stamina is different: it is a
 long-term attribute that only matters while she skates a program (late elements of the
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
@@ -242,7 +242,7 @@ next to each element and is built from:
 |---|---|
 | Training | her training % for that element |
 | Strengths / weaknesses | +8 / -8 for listed element families, e.g. `Lz`, `F`, `LSp`, `StSq` |
-| Condition of the week | rolled before the event: Great +8, Good +4, Normal 0, Off -5, Bad -10. Low energy makes bad weeks likelier, composure good ones |
+| Condition | from her energy, no chance: Great (90+) +5, Good (75+) +2, Normal (50+) 0, Off (30+) -5, Bad -10 |
 | Program and body | familiarity, energy, composure, stamina late in the free skate, second jump of a combo |
 
 The same number also sets the time limit, so a skater in form gets more time *and*
@@ -319,7 +319,7 @@ skaterrpg/
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
   minigame.py       key sequence, timer, judging, landing roll, surprise key; the executors
-  condition.py      condition of the week
+  condition.py      condition, from energy
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically

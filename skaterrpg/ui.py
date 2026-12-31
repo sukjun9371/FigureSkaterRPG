@@ -219,7 +219,7 @@ def run_competition(
 ) -> tuple[int, int, float]:
     """Skate the category's programs. Returns (place, field size, total)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
-    print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
+    print(f"Condition: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
     for segment in competition.segments:
         if before_free and segment == "free" and "short" in competition.results:
