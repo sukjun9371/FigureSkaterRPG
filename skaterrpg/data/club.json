@@ -40,6 +40,18 @@
     "junior_open_2": {"fee": 450, "prize": "junior_open"},
     "junior_open_3": {"fee": 450, "prize": "junior_open"}
   },
+  "_windfalls_comment": "Money that comes in by luck (D43). chance: per week. weight: how likely each is among those open to her. skater_reputation / club_reputation: needed for it. amount: from, to, in steps of 50. PROVISIONAL.",
+  "windfalls": {
+    "chance": 0.05,
+    "events": [
+      {"label": "Donation", "text": "A local family donated to the club.", "weight": 4, "amount": [100, 300]},
+      {"label": "Fundraiser", "text": "The skating parents held a fundraiser for the club.", "weight": 3, "amount": [150, 400]},
+      {"label": "City sports grant", "text": "The city gave the club a sports grant.", "weight": 2, "amount": [300, 700], "club_reputation": 25},
+      {"label": "Advertisement: local shop", "text": "A local shop put her in its advertisement.", "weight": 3, "amount": [300, 600], "skater_reputation": 15},
+      {"label": "Advertisement: skating brand", "text": "A skating brand made an advertisement with her.", "weight": 3, "amount": [600, 1200], "skater_reputation": 40},
+      {"label": "Advertisement: TV", "text": "She starred in a TV commercial.", "weight": 2, "amount": [1200, 2500], "skater_reputation": 65}
+    ]
+  },
   "_upgrades_comment": "Training areas (D24). A session belongs to the area of the attribute it works on; its multiplier scales everything the session gives, but not how far training can raise a limit, run-throughs or rest. costs: level 2 to 5, times the area's price.",
   "upgrades": {
     "levels": ["Basic", "Developing", "Established", "Advanced", "Elite"],
@@ -85,11 +97,12 @@
     "steady_results": 4, "steady_share": 0.75, "steady_bonus": 2,
     "milestone_bonus": 0.5, "milestone_most": 2, "category_bonus": 1
   },
-  "_scouting_comment": "Recruits (scouting.py). oldest_by_reputation: [club reputation needed, oldest age on offer]. talent_per_year: average potential lost per year over talent_age, since late starters have less room left. The club's reputation also raises talent (rules.json, reputation_bonus).",
+  "_scouting_comment": "Recruits (scouting.py). age_weights: how likely each age is; about nine in ten are 8 to 12, and no two of the three are the same age (D42). refresh_cost: three others, only after the skater has retired. oldest_by_reputation: [club reputation needed, oldest age on offer]. talent_per_year: average potential lost per year over talent_age, since late starters have less room left. The club's reputation also raises talent (rules.json, reputation_bonus).",
   "scouting": {
-    "candidates": 3, "youngest": 8, "age_gap": 2,
+    "candidates": 3, "refresh_cost": 200,
+    "age_weights": {"8": 20, "9": 20, "10": 20, "11": 20, "12": 20, "13": 3, "14": 2, "15": 1, "16": 1, "17": 0.5, "18": 0.5, "19": 0.5},
     "oldest_by_reputation": [[0, 13], [20, 15], [40, 17], [60, 19]],
     "talent_age": 12, "talent_per_year": 0.7,
-    "base_fee": 200, "fee_per_talent": 60, "talent_from": 64, "fee_per_year": 60
+    "base_fee": 200, "fee_per_talent": 60, "talent_from": 64, "fee_per_year": 60, "fee_from_age": 8
   }
 }

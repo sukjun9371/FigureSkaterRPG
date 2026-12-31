@@ -90,19 +90,26 @@ long-term attribute that only matters while she skates a program (late elements 
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
 
+**Injuries.** Training can injure her: rarely while she is rested, more and more often the further it leaves her under 50 energy,
+and most of all with jumps. She is then out for one to six weeks: only rest, mental training and
+musicality, no competitions. A severe injury also costs her some of her jumps and spins,
+and about 6 in 100 injuries end her career.
+
 **No two sessions are alike.** Every session, rest included, can be a breakthrough or a
 day when nothing works, and about one week in five brings a small surprise.
 
 **Club money** pays the entry fees, and the top six of each competition win prize money. The
-Club Cup, Regionals and Nationals are free to enter, so she can always compete. Spend the rest on:
+Club Cup, Regionals and Nationals are free to enter, so she can always compete. Now and then a donation
+comes in, and a well-known skater is asked for advertisements. Spend the rest on:
 
 - **Training upgrades** (Club): six areas, five levels, up to 20% more from each session. Permanent.
 - **Choreography** (Programs): new choreography per program, or a yearly refresh of the one she has.
   With a program kept for another season, artistry, musicality, skating skills and choreography
   grow less (hardly at all if every program is repeated), so new programs are the way to a higher PCS.
 - **Costumes** (Programs): mostly for the look.
-- **The next skater** (Club, off-season): three candidates a season. You can retire
-  your skater in any off-season, or sign one of them directly, which also ends her career. The
+- **The next skater** (Club): you can retire your skater at any time and then choose from three
+  candidates, mostly 8 to 12 years old, or pay $200 to see three others. After the off-season, the new one starts with the next season. In the off-season you can also look
+  at three candidates first; signing one of them ends your skater's career. The
   club keeps its money, upgrades, reputation and her record.
 
 **Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
@@ -321,6 +328,7 @@ skaterrpg/
     elements.csv    every element: base value, key count, key layout, stat, difficulty
     rules.json      tunable numbers: keys, GOE, PCS, falls, timer, capability, training
     events.json     competitions: who may enter, how, level and strength of the field
+    injuries.json   injury risk, how long they last and what they cost
     rivals.json     how rivals are generated, return, develop and retire
     calendar.json   the season: length, off-season, competition weeks, qualification numbers
     club.json       fees, prizes, upgrades, choreography, costumes, reputation, candidates
@@ -354,6 +362,7 @@ skaterrpg/
   career.py         seasons, weeks, the calendar, results history, save/load, save upgrades
   __main__.py       start menu: new career, continue, quick competition
   career_menu.py    career screens: week menu, training, program editor, calendar
+  injuries.py       injuries from training a tired skater
   recruitment.py    random skaters: roll talent, simulate her childhood, build her programs
   ui.py             shared screen helpers: element picker, capability table, competing
   webapi.py         the game for the web page: JSON in and out, step-by-step competitions
@@ -422,7 +431,7 @@ and [docs/COMPETITION_EXECUTION_SPEC.md](docs/COMPETITION_EXECUTION_SPEC.md).
 Planning happens in Markdown in `docs/` and the code is built from it: start with
 [docs/README.md](docs/README.md).
 
-Ideas: coaches, injuries from overtraining, skill loss when an element isn't practised, several
+Ideas: coaches, skill loss when an element isn't practised, several
 skaters at once, and a Pygame front end with graphics and two-key chords.
 
 

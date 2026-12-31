@@ -8,7 +8,7 @@ import pytest
 from skater_fixtures import load_skater
 from skaterrpg import choreography, scouting
 from skaterrpg.career import Career, club_reputation, load_career, save_career
-from skaterrpg.club import Club, area_of, buy_upgrade, season_reputation, training_boost, upgrade_cost
+from skaterrpg.club import Club, area_of, buy_upgrade, season_reputation, training_boost, upgrade_cost, windfall
 from skaterrpg.data_loader import load_calendar, load_catalog, load_club_rules, load_events, load_names, load_rules
 from skaterrpg.models import ATTRIBUTES, Program
 from skaterrpg.scoring import program_components
@@ -201,7 +201,52 @@ def test_a_known_club_gets_better_and_older_candidates():
         return (sum(sum(s["potential"].values()) / len(s["potential"]) for s in skaters) / len(skaters), max(s["age"] for s in skaters))
 
     unknown, famous = pool(0), pool(90)
-    assert famous[0] > unknown[0] + 5 and famous[1] > unknown[1]
+    assert famous[0] > unknown[0] + 5 and unknown[1] <= 13
+
+
+def test_candidates_are_nearly_always_8_to_12():
+    rng = random.Random(1)
+    famous = [scouting._ages(90, 3, rng) for _ in range(1000)]
+    ages = [a for three in famous for a in three]
+    assert 0.85 < sum(8 <= a <= 12 for a in ages) / len(ages) < 0.97 and max(ages) > 15  # an older one only now and then
+    assert all(len(set(three)) == 3 for three in famous)
+    assert max(a for _ in range(1000) for a in scouting._ages(0, 3, rng)) == 13
+
+
+def search(career, seed=2):
+    return scouting.refresh(career, CATALOG, RULES, CALENDAR, NAMES, random.Random(seed))
+
+
+def test_only_a_club_without_a_skater_can_pay_for_three_others():
+    career = signed_club(funds=1000)
+    first = look(career)
+    with pytest.raises(ValueError):
+        search(career)
+    assert career.club.funds == 1000
+    scouting.retire(career)
+    assert look(career) == first  # retiring alone does not bring new ones
+    search(career)
+    assert look(career) != first and len(look(career)) == 3
+    assert career.club.funds == 1000 - scouting.refresh_cost()
+    career.club.funds = scouting.refresh_cost() - 1
+    kept = look(career)
+    with pytest.raises(ValueError):
+        search(career)
+    assert look(career) == kept
+
+
+def test_the_web_page_offers_the_search_only_after_retiring():
+    game = WebGame(3)
+    game.roll_recruit(16)
+    game.take_recruit("career", "junior")
+    assert game.candidate_search() is None and not game.refresh_candidates()["ok"]
+    before = game.candidates()
+    game.retire()
+    assert game.candidate_search()["affordable"] and game.refresh_candidates()["ok"]
+    assert game.candidates() != before
+    game.career.club.funds = 0
+    assert not game.candidate_search()["affordable"] and not game.refresh_candidates()["ok"]
+    assert not game.sign([x["affordable"] for x in game.candidates()].index(True))["retired"]
 
 
 def test_signing_ends_her_career_and_the_club_stays(tmp_path):
@@ -257,7 +302,7 @@ def test_the_web_calls_answer_with_a_message_and_the_new_screen():
 def test_retiring_waits_for_the_next_skater_and_survives_a_save(tmp_path):
     career = signed_club(20)
     career.record("nationals", 1, 16, 200.0)
-    scouting.retire(career, CALENDAR)
+    scouting.retire(career)
     path = tmp_path / "career.json"
     save_career(career, path)
     career = load_career(path)
@@ -265,22 +310,79 @@ def test_retiring_waits_for_the_next_skater_and_survives_a_save(tmp_path):
     look(career)
     news = scouting.sign(career, 0, CALENDAR, RULES, random.Random(0))
     assert not career.retired and len(career.club.alumni) == 1 and "retired" not in news[0]
-    with pytest.raises(ValueError):  # the new skater stays at least this season
-        scouting.retire(career, CALENDAR)
+    scouting.retire(career)  # even the one who has only just signed
+    assert career.retired and len(look(career)) == 3
 
 
-def test_nobody_retires_during_the_season():
+def test_she_can_retire_during_the_season_and_the_next_one_starts_the_next_season():
+    game = WebGame(3)
+    game.roll_recruit(16)
+    game.take_recruit("career", "junior")
+    career = game.career
+    career.week = 15
+    career.record("nationals", 1, 16, 180.0)
+    game.retire()
+    assert game.week()["retired"]
+    game.candidates()
+    age, year = career.club.candidates[0]["skater"]["age"], career.season_start_year
+    game.sign(0)
+    assert (career.season, career.week, career.season_start_year) == (2, 1, year + 1) and not career.history and not career.plan
+    assert career.skater.age == age and career.skater.energy == 100
+    assert career.club.reputation > 0  # the results of the one who retired still count for the club
+    assert "season 1" in career.season_label() and career.club.alumni[0]["name"] in career.season_label(1)
+    game.set_category(career.category if career.category in [c["id"] for c in game.week()["category_options"]] else "novice")
+    game.confirm_programs()
+    game.plan_view()
+    game.plan_confirm()
+    assert game.week()["week"] == 1
+    json.dumps([game.week(), game.club()])
+
+
+def test_retiring_in_the_off_season_loses_no_season():
     career = signed_club()
-    career.week = CALENDAR["season_weeks"]
-    with pytest.raises(ValueError):
-        scouting.retire(career, CALENDAR)
-    assert not career.retired
+    career.week = CALENDAR["off_season_until"]
+    scouting.retire(career)
+    look(career)
+    scouting.sign(career, 0, CALENDAR, RULES, random.Random(0))
+    assert (career.season, career.week) == (1, CALENDAR["off_season_until"])
+
+
+# ---------------------------------------------------------------- money that comes in by luck
+
+
+def luck(fame, reputation, weeks=4000):
+    club, news = Club("Test", 0, reputation=reputation), []
+    rng = random.Random(1)
+    for _ in range(weeks):
+        news += windfall(club, fame, 1, 1, rng)
+    assert club.funds == sum(r["amount"] for r in club.ledger) and len(news) == len(club.ledger)
+    return club
+
+
+def test_money_comes_in_now_and_then_and_more_for_a_known_skater():
+    rules = load_club_rules()["windfalls"]
+    unknown, famous = luck(0, 0), luck(90, 90)
+    assert len(unknown.ledger) / 4000 == pytest.approx(rules["chance"], abs=0.015)
+    assert not any("Advertisement" in r["text"] or "grant" in r["text"] for r in unknown.ledger)
+    assert {r["text"] for r in famous.ledger} == {e["label"] for e in rules["events"]}
+    assert famous.funds > 2 * unknown.funds
+    assert all(r["amount"] > 0 for r in famous.ledger)
+
+
+def test_a_week_can_bring_money():
+    career = signed_club(funds=0)
+    for n in range(200):
+        career.week = 1
+        news = career.finish_week(CALENDAR, RULES, random.Random(n))
+        if career.club.funds:
+            break
+    assert career.club.ledger[-1]["amount"] == career.club.funds and any("+$" in line for line in news)
 
 
 @pytest.mark.parametrize("funds", [0, 100, 10_000])
 def test_a_retired_skater_never_leaves_the_club_stuck(funds):
     career = signed_club(funds=funds)
-    scouting.retire(career, CALENDAR)
+    scouting.retire(career)
     fees = [x["fee"] for x in look(career)]
     assert min(fees) <= funds and max(fees) > 100
     scouting.sign(career, fees.index(min(fees)), CALENDAR, RULES, random.Random(0))
@@ -306,7 +408,7 @@ def test_the_terminal_asks_again_after_a_candidate_it_cannot_pay(monkeypatch):
         pass
 
     career = signed_club(funds=100)
-    scouting.retire(career, CALENDAR)
+    scouting.retire(career)
     fees = [x["fee"] for x in look(career)]
     answers = iter([str(fees.index(max(fees)) + 1), "", str(fees.index(min(fees)) + 1), "Mina Seo"])
 

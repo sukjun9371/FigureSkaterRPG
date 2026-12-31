@@ -20,6 +20,7 @@ lowering anything the skater already has.
     version 9  the club: money, upgrades, reputation; choreography limits and costumes
     version 10 jumps in combination as a skill of their own, jump quality, programs chosen at the start of a season
     version 11 the Junior short program keeps rotating after 2029-30; one mastery per spin
+    version 12 injuries
 """
 
 from __future__ import annotations
@@ -33,12 +34,13 @@ from pathlib import Path
 from . import spins
 from .capability import known_combos
 from .choreography import after_competition, carry_over, freshness, quality_limit
-from .club import Club, new_club, season_reputation, settle
+from .club import Club, new_club, season_reputation, settle, windfall
 from .condition import update_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
                                      get_segment_rules, programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
 from .hosts import season_events
+from .injuries import REST, ends_career, heal, maybe_injure
 from .models import Event, Rules, Skater
 from .records import career_record, season_label
 from .reputation import fade, from_history, reputation_gain
@@ -48,7 +50,7 @@ from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 11
+SAVE_VERSION = 12
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -166,6 +168,14 @@ class Career:
         gains = [(s, after_competition(self.skater.programs[s], place <= 3, rules, rng)) for s in segments_for_category(self.category)]
         return ["Familiarity from competing: " + ", ".join(f"{s} +{g}" for s, g in gains) + "."] if any(g for _, g in gains) else []
 
+    def skip_to_next_season(self) -> list[str]:
+        """The rest of the season passes without a skater. Returns news lines."""
+        news = self._club_season()
+        self.season += 1
+        self.week = 1
+        self.season_start_year += 1
+        return news
+
     def _club_season(self) -> list[str]:
         """The club's reputation after the season that ends now. Returns news lines."""
         before = self.club.reputation
@@ -187,11 +197,16 @@ class Career:
             top = (get_segment_rules(self.category, season, segment) or {}).get("max_element_level") or spins.TOP_LEVEL
             spins.update_program(self.skater, self.skater.programs[segment], catalog, top)
 
-    def finish_session(self, report: str, rules: Rules) -> bool:
-        """Note a training session; True when the week's sessions are used up."""
-        self.sessions.append(report)
+    def finish_session(self, report: str, rules: Rules, kind: str = REST, rng: random.Random | None = None) -> bool:
+        """Note a training session, after which she may be injured (`kind`: see
+        injuries.session_chance) and even have to retire. True when the week's sessions are used up."""
+        hurt = maybe_injure(self.skater, kind, load_catalog(), rng or random.Random())
+        self.sessions.append(f"{report}  {hurt}" if hurt else report)
         self.match_spin_levels()
         update_condition(self.skater, rules)
+        if ends_career(self.skater):
+            self.retired = True
+            return False  # this week waits for the club's next skater
         return len(self.sessions) >= rules.training["sessions_per_week"]
 
     def finish_week(self, calendar: dict, rules: Rules, rng: random.Random) -> list[str]:
@@ -199,7 +214,8 @@ class Career:
         condition. Starts a new season after the last week. Returns news lines."""
         weekly_recovery(self.skater, rules)
         new_season_starts = self.week >= calendar["season_weeks"]
-        news = [] if new_season_starts else week_event(self.skater, rng)
+        news = [] if new_season_starts else week_event(self.skater, rng) + windfall(self.club, self.skater.reputation, self.season, self.week, rng)
+        news += heal(self.skater, self.skater.injury.get("weeks", 0) if new_season_starts else 1)  # the break heals everything
         self.sessions = []
         self.week += 1
         if new_season_starts:
@@ -325,6 +341,9 @@ def migrate_save(data: dict) -> dict:
         version = 10
     if version < 11:
         _v10_to_v11(data)
+        version = 11
+    if version < 12:
+        data["skater"].setdefault("injury", {})
     data["version"] = SAVE_VERSION
     return data
 

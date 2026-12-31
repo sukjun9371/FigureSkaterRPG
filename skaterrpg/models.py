@@ -140,6 +140,7 @@ class Skater:
     strengths: list[str] = field(default_factory=list)  # element families, e.g. "Lz", "LSp"
     weaknesses: list[str] = field(default_factory=list)
     condition: str = "Normal"  # condition of the week, see condition.py
+    injury: dict = field(default_factory=dict)  # {} or {"name", "severity", "weeks"}, see injuries.py
     blurb: str = ""  # one line for the skater picker
     consistency: dict[str, int] = field(default_factory=dict)  # element code -> %; for a spin's levels it follows from spins
     spins: dict[str, int] = field(default_factory=dict)  # spin family -> mastery 0-100, see spins.py

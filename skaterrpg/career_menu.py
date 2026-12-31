@@ -16,6 +16,7 @@ from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_
 from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems,
                                      planned_base, season_id, segments_for_category)
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
+from .injuries import REST, attribute_kind, blocked, injury_view, risk_warning
 from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
 from .models import ElementDef, Program, Rules, Skater
 from .programs import program_warnings
@@ -150,6 +151,10 @@ class CareerScreens:
             when = "THIS WEEK" if week == c.week else f"in week {week} ({week - c.week} weeks away)"
             print(f"  Next competition: {self.events[event_id].name} {when}")
         print("=" * 68)
+        if injury := injury_view(s):
+            print(f"  ! Injured: {injury['name']} ({injury['severity']}), {injury['text']}. She can only rest or do light sessions.")
+        if risk := risk_warning(s, self.rules):
+            print(f"  ! {risk}")
         if s.energy <= 30:
             print("  ! She is low on energy: her condition is poor and she skates worse. Consider resting.")
 
@@ -175,15 +180,17 @@ class CareerScreens:
         done, total = len(self.career.sessions), t["sessions_per_week"]
         print(f"Training session {done + 1} of {total} this week. What will she do?")
         pick = choose("Choice", options)
+        if pick in (0, 2) and self.is_blocked():
+            return False
         if pick == 0:
             return self.train_menu()
         if pick == 1:
             return self.attribute_menu()
         if pick == 2:
             segment = self.pick_segment("Which program?")
-            return self.session_done(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))
+            return self.session_done(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng), "run_through")
         if pick == 3:
-            return self.session_done(rest(self.skater, self.rules, self.rng))
+            return self.session_done(rest(self.skater, self.rules, self.rng), REST)
         if pick == 4:
             self.edit_programs()
         elif pick == 5:
@@ -217,6 +224,8 @@ class CareerScreens:
             "Save and quit",
         ])
         if pick == 0:
+            if self.is_blocked():
+                return False
             if not can_enter(self.career.club, event_id):
                 print(f"\nThe club has {money(self.career.club.funds)} and can't pay the entry fee of {money(fee)}.")
                 pause()
@@ -276,7 +285,7 @@ class CareerScreens:
                 pause()
                 return False
             return self.session_done(train_combo(self.skater, jump, self.catalog, self.rules, self.rng,
-                                                 training_boost(self.career.club, jump.stat)))
+                                                 training_boost(self.career.club, jump.stat)), "jump")
         element = pick_element(self.skater, self.catalog, self.rules, "Train which element?")
         ok, why = can_practise(self.skater, element, self.catalog, self.rules)
         if not ok:
@@ -284,7 +293,8 @@ class CareerScreens:
             pause()
             return False
         return self.session_done(train_element(self.skater, element, self.catalog, self.rules, self.rng,
-                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()))
+                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()),
+                                 "jump" if element.is_jump else "element")
 
     def attribute_menu(self) -> bool:
         s, sessions = self.skater, self.rules.training["attributes"]
@@ -295,16 +305,28 @@ class CareerScreens:
                       + ["Back"])
         if pick == len(names):
             return False
+        if self.is_blocked(names[pick]):
+            return False
         if not can_train_attribute(s, names[pick], self.rules):
             print("\nShe has gone as far as she can there.")
             return False
         return self.session_done(train_attribute(s, names[pick], self.rules, self.rng,
-                                                 training_boost(self.career.club, names[pick]), self.career.program_freshness()))
+                                                 training_boost(self.career.club, names[pick]), self.career.program_freshness()),
+                                 attribute_kind(names[pick], self.rules))
 
-    def session_done(self, report: str) -> bool:
-        """Show and note a training session. True when the week is used up."""
-        print(f"\n{report}   (energy now {self.skater.energy})")
-        return self.career.finish_session(report, self.rules)
+    def is_blocked(self, attribute: str = "") -> bool:
+        """Say so if an injury keeps her from this."""
+        why = blocked(self.skater, attribute)
+        if why:
+            print(f"\n{why}.")
+            pause()
+        return bool(why)
+
+    def session_done(self, report: str, kind: str) -> bool:
+        """Note and show a training session. True when the week is used up."""
+        done = self.career.finish_session(report, self.rules, kind, self.rng)
+        print(f"\n{self.career.sessions[-1]}   (energy now {self.skater.energy})")
+        return done
 
     # ------------------------------------------------------------ calendar
 
@@ -420,12 +442,10 @@ class CareerScreens:
     def retire_menu(self) -> bool:
         """True when she has retired."""
         c = self.career
-        closed = scouting.search_state(c, self.calendar)
-        if closed:
-            raise ValueError(f"She can't retire now: {closed.lower()}.")
-        if choose(f"{self.skater.name}'s career will end for good, and the club signs its next skater. Sure?", ["Yes, retire her", "No"]) == 1:
+        if choose(f"{self.skater.name}'s career will end for good, and the club signs its next skater"
+                  f"{'' if c.is_off_season(self.calendar) else ', who starts next season'}. Sure?", ["Yes, retire her", "No"]) == 1:
             return False
-        print(f"\n*** {scouting.retire(c, self.calendar)} Thank you for everything! ***")
+        print(f"\n*** {scouting.retire(c)} Thank you for everything! ***")
         save_career(c)
         self.show_record()
         return True
@@ -438,8 +458,11 @@ class CareerScreens:
             s = skater_from_dict(x["skater"])
             print(f"\n  {i}. {s.name}, {s.age}   signing fee {money(x['fee'])}\n     {s.blurb}")
             print("     " + "  ".join(f"{k.replace('_', ' ')} {s.stat(k)}/{s.potential_of(k)}" for k in s.stats))
-        pick = choose("Sign", [x["skater"]["name"] for x in found] + ([] if c.retired else ["Nobody"]))
+        pick = choose("Sign", [x["skater"]["name"] for x in found] + ([f"See three others ({money(scouting.refresh_cost())})"] if c.retired else ["Nobody"]))
         if pick == len(found):
+            if c.retired:
+                print("  " + scouting.refresh(c, self.catalog, self.rules, self.calendar, load_names(), self.rng))
+                save_career(c)
             return False
         if not c.retired and choose(f"{self.skater.name} will retire for good. Sure?", ["Yes, sign her", "No"]) == 1:
             return False

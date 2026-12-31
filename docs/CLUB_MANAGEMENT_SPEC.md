@@ -1,10 +1,10 @@
 # Club Management — Design Specification
 
-*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D34. Amounts and formulas are provisional. Where D27 to D34 differ from older text, they take precedence.*
-*Last updated: 2026-12-30.*
+*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D43. Amounts and formulas are provisional. Where D27 to D43 differ from older text, they take precedence.*
+*Last updated: 2026-12-31.*
 *Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
 
-This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D34) says what is.
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D43) says what is.
 
 ## 1. Goals and principles
 
@@ -61,12 +61,12 @@ The existing recruitment configuration already includes a potential bonus: mean 
 
 ## 3. Recruitment
 
-As built: D32.
+As built: D32, D41 and D42.
 
 ### 3.1 Candidate window
 - Provide **three candidates** in a recruitment window.
 - Provide **one free recruitment window per season**.
-- Additional paid searches may be considered later; they are not part of the initial scope.
+- Additional paid searches: only after the skater has retired (D42).
 - The player chooses whether to sign a candidate. Signing incurs a one-time recruitment fee.
 - No recurring maintenance or retention fee is charged.
 
@@ -306,7 +306,7 @@ These have a provisional answer in the code (D28 to D34) and need the owner's co
 
 Still open, nothing built:
 - How program preparation should influence Musicality and the broader artistry model; intentionally deferred.
-- Music selection, paid extra searches and several skaters at once.
+- Music selection and several skaters at once.
 
 Do not treat an open question as a finalized rule.
 
@@ -463,3 +463,30 @@ Owner's request: with a repeated program, artistry and the other pieces should g
 3. **Attributes behind the components** (Artistry, Musicality, Skating Skills; `program_attributes` in `rules.json`): sessions, side gains and raising the limit give the average of her programs: 100% with both new, about 58% with one repeated, 15% with both.
 4. **Unchanged:** nothing she has is lost, familiarity still grows (her advantage with an old program), and reputation still counts.
 5. Programs in older saves count as new in the season under way.
+
+### D41. Retiring at any time (2026-12-31)
+
+Owner's request, replaces D33 point 1. The player can retire her skater in any week, also during the season, before a competition, or when the skater has only just signed.
+
+1. **The next skater starts with the next season** (owner). When the skater retires during the season, the rest of it passes as soon as the next one is signed. In the off-season the next one starts right away, since the season has not begun.
+2. **Club reputation** still counts the results of the season that was cut short.
+3. **Looking for a new skater without retiring** the current one still works only in the off-season, once a season (D32).
+
+### D42. Younger candidates, and paying to see three others (2026-12-31)
+
+Owner's request, who also agreed to $200 as a start. Numbers PROVISIONAL, in `data/club.json` ("scouting").
+
+1. **Ages:** about nine in ten candidates are 8 to 12 (`age_weights`), no two of the three the same age. Now and then one is older, up to the limits by reputation in D32. The three skaters of a new career keep their own ages (D38).
+2. **Three others** cost $200 each time, as often as the club can pay, but only after the current skater has retired. Just looking around never offers it.
+3. Retiring alone does not bring new candidates: whoever was already looked at this season is still there. After a signing there are three new ones.
+4. The cheapest candidate still never costs more than the club has, so a search can't leave it stuck.
+
+### D43. Money by luck (2026-12-31)
+
+Owner's request: random events such as an advertisement or a donation. Numbers PROVISIONAL, in `data/club.json` ("windfalls").
+
+1. **How often:** a 5% chance every week, about 1.3 a season, next to the other week events.
+2. **Anyone:** a donation ($100 to $300) or a fundraiser ($150 to $400).
+3. **A known club** (reputation 25): a city sports grant ($300 to $700).
+4. **A known skater:** advertisements for a local shop ($300 to $600, her reputation 15), a skating brand ($600 to $1,200, reputation 40) and TV ($1,200 to $2,500, reputation 65).
+5. They are listed in the club's income. Kept modest, because strong players already have money left over (D32).
