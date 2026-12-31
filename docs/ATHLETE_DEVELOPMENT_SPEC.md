@@ -642,3 +642,7 @@ Owner's request. Replaces the spin parts of D3, D8, D9 and D20. Numbers are in `
 6. **Older saves** (format 11): each spin keeps the highest level she had learned. A flying or combination spin beyond the new rules is kept, but can't grow until the basic spins catch up.
 7. **Recruits and rivals** learn the three basic spins, the flying camel, the combination and the choreographic spin first. Their spins grow twice as fast before the player takes over (`childhood_spin_boost`), so they come with real programs: about Level 2 at 11, Level 3 at 13-15 and Level 4 at 17. Rival scores stay about the same.
 8. **Energy** is 100 at the start of every season, and there is no surprise event in that week change.
+
+### D49. Slower component growth (2026-12-31)
+
+Owner's feedback on a simulation: PCS grew a little too fast. A session on Performance, Musicality or Skating skills now gives 2 points instead of 3 (PROVISIONAL). Recruits start as before (`childhood_program_boost`). With new choreography every season and 10 such sessions a season, an average 12-year-old goes from about 57 PCS (short and free together, without reputation) to 64 after one season and 79 after five (was 67 and 83).

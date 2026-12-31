@@ -161,7 +161,8 @@ def _childhood_session(skater: Skater, catalog: dict[str, ElementDef], rules: Ru
         boost = rules.recruitment["childhood_spin_boost"] if element.is_leveled_spin else 1.0
         train_element(skater, element, catalog, rules, rng, boost, can_overcome=False)
     elif attribute:
-        train_attribute(skater, attribute, rules, rng)
+        boost = rules.recruitment["childhood_program_boost"] if attribute in rules.training["program_attributes"] else 1.0
+        train_attribute(skater, attribute, rules, rng, boost)
     else:
         rest(skater, rules, rng)
 

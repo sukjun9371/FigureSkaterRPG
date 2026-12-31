@@ -61,9 +61,9 @@
       "jumping": {"label": "Jumping", "about": "All jumps in general: cleaner landings and a little more GOE", "gain": 3, "energy": "jump", "also": {}, "limit_chance": 0.03, "limit_most": 5},
       "spinning": {"label": "Spinning", "about": "All spins in general, for better GOE", "gain": 3, "energy": "element", "also": {}, "limit_chance": 0.03, "limit_most": 5},
       "footwork": {"label": "Footwork", "about": "All step sequences in general, for better GOE", "gain": 3, "energy": "element", "also": {}, "limit_chance": 0.03, "limit_most": 5},
-      "skating_skills": {"label": "Skating skills", "about": "Edges, speed and flow, with turns", "gain": 3, "also": {"footwork": 1}},
-      "musicality": {"label": "Musicality", "about": "Rhythm, phrasing and feeling for the music", "gain": 3, "also": {"artistry": 0.5}},
-      "artistry": {"label": "Performance", "about": "Expression and presentation", "gain": 3, "also": {}},
+      "skating_skills": {"label": "Skating skills", "about": "Edges, speed and flow, with turns", "gain": 2, "also": {"footwork": 1}},
+      "musicality": {"label": "Musicality", "about": "Rhythm, phrasing and feeling for the music", "gain": 2, "also": {"artistry": 0.5}},
+      "artistry": {"label": "Performance", "about": "Expression and presentation", "gain": 2, "also": {}},
       "mentality": {"label": "Mental training", "about": "Focus and recovering from mistakes", "gain": 3, "also": {"composure": 0.15}},
       "jump_quality": {"label": "Jump quality", "about": "Height, speed and flow of every jump, for a better chance of high GOE", "gain": 3, "energy": "jump", "also": {}},
       "stamina": {"label": "Fitness", "about": "Stamina for the end of the program", "gain": 3, "energy": "fitness", "also": {}}
@@ -88,7 +88,7 @@
     "edit_familiarity_loss": 5,
     "min_familiarity": 20
   },
-  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. first_age_weights: how likely each age is among the three skaters of a new career, mostly 10-14 (D38). Her childhood is simulated with the real training rules: she starts with start_share of each potential; in idle_share of her sessions she does something else; attribute_share of her training sessions go to the attribute furthest behind, jump_share of the others to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL. childhood_condition: how she feels through the simulated years, the average of a child who trains this hard. childhood_spin_boost: spins grow this much faster before the player coaches her (rivals too), so recruits come with real programs although spin_gain is small.",
+  "_recruitment_comment": "Random skaters (recruitment.py). Each attribute's potential is drawn around mean_potential (+ reputation_bonus x club reputation / 100) with the given spread, within min/max. Start age from start_age_weights. first_age_weights: how likely each age is among the three skaters of a new career, mostly 10-14 (D38). Her childhood is simulated with the real training rules: she starts with start_share of each potential; in idle_share of her sessions she does something else; attribute_share of her training sessions go to the attribute furthest behind, jump_share of the others to jumps, she rests when energy would fall below rest_below_energy. PROVISIONAL. childhood_condition: how she feels through the simulated years, the average of a child who trains this hard. childhood_spin_boost: spins grow this much faster before the player coaches her (rivals too), so recruits come with real programs although spin_gain is small; childhood_program_boost: the same for the attributes behind the components (D49).",
   "recruitment": {
     "mean_potential": 70,
     "spread": 8,
@@ -107,7 +107,8 @@
     "jump_share": 0.65,
     "rest_below_energy": 25,
     "childhood_condition": "Off",
-    "childhood_spin_boost": 2
+    "childhood_spin_boost": 2,
+    "childhood_program_boost": 1.5
   },
   "goe_step": 0.10,
   "_jump_quality_comment": "Jump quality (an attribute with its own training) gives clean jumps a chance of extra GOE steps: (jump quality - from) / per_step on average. Up to from it changes nothing. PROVISIONAL.",
