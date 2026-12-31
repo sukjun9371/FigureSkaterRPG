@@ -1,7 +1,7 @@
 """Training sessions. A training week has two (rules.json "sessions_per_week"),
 in any mix, also twice the same (design decision D18):
 
-    train an element   +training % on one element (see element_gain), and a
+    train an element   +training % on one element (a spin: its mastery, spins.py), and a
                        little of its attribute (jumping, spinning, footwork, artistry)
     attribute session  skating skills, musicality, performance, mental training
                        or fitness: that attribute grows toward its potential,
@@ -32,8 +32,9 @@ from __future__ import annotations
 
 import random
 
+from . import spins
 from .capability import (LEARNED, MASTERED, can_practise, can_train_combo, ceiling, combo_ceiling, combo_status, combo_training, fill_combos,
-                         fill_ladders, status, talent, training)
+                         fill_ladders, spin_ceiling, status, talent, training)
 from .choreography import develop, familiarity_gain
 from .condition import condition_modifier
 from .models import ElementDef, Program, Rules, Skater
@@ -188,6 +189,10 @@ def element_gain(skater: Skater, element: ElementDef, rules: Rules, rng: random.
     At least 1 while below the ceiling, never past it.
     """
     t = rules.training
+    if element.is_leveled_spin:
+        current, top = spins.mastery(skater, element.family), spin_ceiling(skater, element, rules)
+        natural = spin_ceiling(skater, element, rules, natural=True)
+        return min(top - current, _gain(skater, element, t["spin_gain"], current, max(natural, top), rules, rng)) if current < top else 0
     current, top = training(skater, element), ceiling(skater, element, rules)
     if current >= top:
         return 0
@@ -210,6 +215,8 @@ def train_element(
     ok, why = can_practise(skater, element, catalog, rules)
     if not ok:
         raise ValueError(f"Can't train {element.code}: {why}")
+    if element.is_leveled_spin:
+        return _train_spin(skater, element, catalog, rules, rng, boost, can_overcome)
     before_status = status(skater, element, catalog, rules)
     before = training(skater, element)
     day = roll_session(rules, rng)
@@ -229,6 +236,24 @@ def train_element(
         line += f"  (her natural limit is {top}%)"
     if element.is_jump and before < rules.combo_jumps["unlock_at"] <= before + gain:
         line += f"  She can now learn it in combination (+{element.code})."
+    return line + (overcome_weakness(skater, element, rules, rng) if can_overcome else "")
+
+
+def _train_spin(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random,
+                boost: float, can_overcome: bool) -> str:
+    """One session on a spin, whatever level `element` has."""
+    family, top = element.family, spin_ceiling(skater, element, rules)
+    before, day = spins.mastery(skater, family), roll_session(rules, rng)
+    after = min(top, before + _scaled(element_gain(skater, element, rules, rng), day["factor"] * boost, rng))
+    spins.set_mastery(skater, family, after, catalog)
+    extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat] * boost, rules, rng)
+    use_energy(skater, rules.training["energy"]["element"])
+    line = _day(day) + f"{family} training: {before}% -> {after}% (+{after - before})" + _also(element.stat, extra)
+    if spins.level_of(after) > spins.level_of(before):
+        line += f"  {spins.level_name(after).upper()}!"
+    basic = spins.held_by(skater, family, rules)
+    if after >= top:
+        line += f"  (no further than her weakest basic spin, the {basic})" if basic else f"  (her natural limit is {top}%)"
     return line + (overcome_weakness(skater, element, rules, rng) if can_overcome else "")
 
 

@@ -20,7 +20,7 @@ RULES = load_rules()
 
 def blank_skater(**changes):
     skater = load_skater()
-    skater.consistency = {}
+    skater.consistency, skater.spins = {}, {}
     skater.strengths, skater.weaknesses = [], []
     skater.energy, skater.condition = 100, "Normal"
     for name, value in changes.items():
@@ -40,7 +40,7 @@ def test_every_starting_skater_has_legal_programs():
 def test_lower_rungs_are_filled_in():
     mira = load_skater()
     assert mira.consistency["2Lz"] >= mira.consistency["3Lz"]
-    assert mira.consistency["FCSp3"] == mira.consistency["FCSp4"]
+    assert mira.consistency["StSq2"] >= mira.consistency["StSq3"]
 
 
 def test_ladders_and_prerequisites():
@@ -195,11 +195,10 @@ def test_more_rotations_learn_slower():
     assert gain("3Lo") > gain("3A") > gain("4T")
 
 
-def test_higher_spin_and_step_levels_learn_slower():
+def test_higher_step_levels_learn_slower():
     def gain(code):
         return element_gain(blank_skater(consistency={code: 20}), CATALOG[code], RULES, random.Random(5))
 
-    assert gain("LSpB") > gain("LSp2") > gain("LSp4")
     assert gain("StSq1") > gain("StSq4")
 
 

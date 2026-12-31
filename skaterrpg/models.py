@@ -47,6 +47,11 @@ class ElementDef:
     def is_jump(self) -> bool:
         return self.type is ElementType.JUMP
 
+    @property
+    def is_leveled_spin(self) -> bool:
+        """A spin with levels, trained as one skill (spins.py). The choreographic spin has none."""
+        return self.type is ElementType.SPIN and self.family != "ChSp"
+
 
 @dataclass(frozen=True)
 class Rules:
@@ -66,6 +71,7 @@ class Rules:
     seconds_per_key: float
     reaction_seconds: float
     combo_consistency_factor: float
+    spins: dict  # one mastery per spin, see spins.py
     combo_jumps: dict  # second and third jumps as their own training, see capability.py
     jump_quality: dict  # what the attribute adds to GOE, see engine.decide_goe
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
@@ -135,7 +141,8 @@ class Skater:
     weaknesses: list[str] = field(default_factory=list)
     condition: str = "Normal"  # condition of the week, see condition.py
     blurb: str = ""  # one line for the skater picker
-    consistency: dict[str, int] = field(default_factory=dict)  # element code -> %
+    consistency: dict[str, int] = field(default_factory=dict)  # element code -> %; for a spin's levels it follows from spins
+    spins: dict[str, int] = field(default_factory=dict)  # spin family -> mastery 0-100, see spins.py
     combo: dict[str, int] = field(default_factory=dict)  # jump code -> % as the 2nd or 3rd jump of a combination
     programs: dict[str, Program] = field(default_factory=dict)
 

@@ -337,6 +337,7 @@ def test_two_whole_seasons_through_the_web_api(category, age):
     game = WebGame(seed=age)
     game.roll_recruit(age)
     week = game.take_recruit("career", category)
+    game.career.club.funds += 20000  # she never trains, so prizes alone may not pay for every event
     skated = []
     for _ in range(2 * CAL["season_weeks"]):
         if not week["category_locked"]:

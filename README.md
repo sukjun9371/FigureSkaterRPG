@@ -84,7 +84,7 @@ Editing programs, viewing capabilities and the calendar don't use up the week.
 
 **Energy and stamina.** Energy (0-100) is how ready she is to train or compete right
 now: training and competing use it, rest restores it, and 6 comes back every week on
-its own. Energy alone decides her condition, from Great (90+) to Bad (under 30). A good
+its own, and every season starts at 100. Energy alone decides her condition, from Great (90+) to Bad (under 30). A good
 condition raises her consistency in competition and helps training a little, a bad one hurts both. Stamina is different: it is a
 long-term attribute that only matters while she skates a program (late elements of the
 free skate), and it doesn't change energy costs. So the off-season is the time to
@@ -129,10 +129,16 @@ Every element has a **training %**. Its status:
 | learned | 50% or more |
 | learning | 1-49% |
 | new | 0%, ready to start |
-| locked | the rung below isn't learned yet: 3T needs 2T at 50%, a level 4 spin needs level 3 |
+| locked | the rung below isn't learned yet: 3T needs 2T at 50%, level 4 steps need level 3 |
 
-Jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level (Base to 4). A lower
+Jumps climb by rotation (1T, 2T, 3T, 4T), steps by level (Base to 4). A lower
 rung is always at least as trained as the ones above it.
+
+**Spins** are one skill each, with one mastery from 0 to 100%. Every 20% is a level:
+Level 1 from 20%, Level 4 from 80%. A flying spin opens once its basic position is at
+Level 2 (the flying combination needs the camel, sit and layback). A combination spin
+can't be mastered further than her weakest basic spin. The spins in her programs always
+have the level she can do now.
 
 **Natural talent** for an element is its stat (jumping, spinning, footwork...) plus or
 minus her strengths and weaknesses. Talent sets a **limit**: the most she can ever train
@@ -154,7 +160,8 @@ easier rotations and levels learn much faster.
 | Triple jump | 24 | about 10 |
 | 3A | 18 | about 13 |
 | Quad jump | 12 | about 20 |
-| Spin / step: Base, L1, L2, L3, L4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 |
+| Step: Base, L1, L2, L3, L4 | 105, 60, 46, 37, 37 | 1, 2, 3, 3, 3 |
+| Spin, all levels together | 6 | about 20 (13 to Level 4) |
 
 The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
 
@@ -340,6 +347,7 @@ skaterrpg/
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls
   scoresheet.py     turns results into the printed score sheet
+  spins.py          one mastery per spin: levels, flying and combination rules
   capability.py     talent, limits, training status, unlocking (ladders)
   training.py       training sessions: elements, attributes, run-through, rest; energy
   season_plan.py    which competitions she enters and earns: qualification, invitations, selection

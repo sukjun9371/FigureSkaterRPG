@@ -39,6 +39,7 @@ def open_programs(career: Career, catalog: dict[str, ElementDef], rules: Rules) 
             career.skater.programs[segment] = new
             if segment in segments_for_category(career.category) and career.levels:
                 news.append(f"{SEGMENT_NAMES[segment]}: new elements, to fit this season's rules.")
+    career.match_spin_levels()  # season limits on levels may have changed
     spec = get_segment_rules(career.category, season, "short") or {}
     if spec.get("solo_jump"):  # Junior: prescribed, and different every season
         news.append(f"Short program this season: solo {spec['solo_jump']}, flying spin {spec['flying_spin']}, "

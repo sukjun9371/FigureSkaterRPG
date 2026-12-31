@@ -19,7 +19,7 @@ lowering anything the skater already has.
     version 8  reputation, and limits that training can raise
     version 9  the club: money, upgrades, reputation; choreography limits and costumes
     version 10 jumps in combination as a skill of their own, jump quality, programs chosen at the start of a season
-    version 11 the Junior short program keeps rotating after 2029-30
+    version 11 the Junior short program keeps rotating after 2029-30; one mastery per spin
 """
 
 from __future__ import annotations
@@ -30,12 +30,13 @@ import random
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from . import spins
 from .capability import known_combos
 from .choreography import after_competition, carry_over, freshness, quality_limit
 from .club import Club, new_club, season_reputation, settle
 from .condition import update_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
-                                     programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
+                                     get_segment_rules, programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
 from .hosts import season_events
 from .models import Event, Rules, Skater
@@ -87,6 +88,7 @@ class Career:
             self.club = new_club(self.skater.club)
         for program in self.skater.programs.values():
             quality_limit(program)  # older programs get their limit once, here
+        self.match_spin_levels()
 
     # -- calendar
 
@@ -116,6 +118,7 @@ class Career:
         """Choose an age-eligible category for this season; locked until rollover."""
         self.category = validate_category_choice(category, self.skater.age)
         self.category_locked = True
+        self.match_spin_levels()
 
     def all_levels(self) -> dict[int, str]:
         return {**self.levels, self.season: self.category}
@@ -177,9 +180,17 @@ class Career:
         """How much the attributes behind her components can grow this season."""
         return freshness([self.skater.programs[s] for s in segments_for_category(self.category)])
 
+    def match_spin_levels(self) -> None:
+        """The spins in her programs always have the level she can do now."""
+        catalog, season = load_catalog(), season_id(self.season_start_year)
+        for segment in segments_for_category(self.category):
+            top = (get_segment_rules(self.category, season, segment) or {}).get("max_element_level") or spins.TOP_LEVEL
+            spins.update_program(self.skater, self.skater.programs[segment], catalog, top)
+
     def finish_session(self, report: str, rules: Rules) -> bool:
         """Note a training session; True when the week's sessions are used up."""
         self.sessions.append(report)
+        self.match_spin_levels()
         update_condition(self.skater, rules)
         return len(self.sessions) >= rules.training["sessions_per_week"]
 
@@ -187,10 +198,12 @@ class Career:
         """End the week: a little Energy comes back, move on, set her
         condition. Starts a new season after the last week. Returns news lines."""
         weekly_recovery(self.skater, rules)
-        news = week_event(self.skater, rng)
+        new_season_starts = self.week >= calendar["season_weeks"]
+        news = [] if new_season_starts else week_event(self.skater, rng)
         self.sessions = []
         self.week += 1
-        if self.week > calendar["season_weeks"]:
+        if new_season_starts:
+            self.skater.energy = 100  # after the break between seasons
             news += self._club_season()
             over = f"{CATEGORY_LABELS[self.category]} season {self.season_label().rsplit(' ', 1)[1]}"
             self.levels[self.season] = self.category
@@ -397,11 +410,16 @@ def _v9_to_v10(data: dict) -> None:
 def _v10_to_v11(data: dict) -> None:
     """From 2030-31 on the Junior short program used to stay at the 2029-30
     requirements. A Junior season under way gets a short program that fits the
-    corrected ones, so she loses no element; the work put into it carries over."""
+    corrected ones, so she loses no element; the work put into it carries over.
+    Spins had a training % per level; now each has one mastery (spins.py)."""
+    catalog, rules = load_catalog(), load_rules()
+    for holder in [data, *data["club"].get("candidates", [])]:
+        skater = skater_from_dict(holder["skater"])
+        spins.from_levels(skater, catalog)
+        holder["skater"] = skater_to_dict(skater)
     if data["category"] != "junior" or not data["category_locked"] or data["season_start_year"] < 2030:
         return
     skater, season = skater_from_dict(data["skater"]), season_id(data["season_start_year"])
-    catalog, rules = load_catalog(), load_rules()
     old = skater.programs["short"]
     if program_problems(old, catalog, rules, "junior", season):
         new = programs_for_category(skater, catalog, rules, "junior", season)["short"]

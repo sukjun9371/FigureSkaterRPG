@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -377,7 +377,7 @@ function elementRows(rows, clickable) {
   return rows.map(r => `
     <button class="item" data-code="${r.code}" ${clickable(r) ? "" : "disabled"}>
       <span class="code">${esc(r.label || r.code)}</span>
-      <span>${esc(r.name)}${handDots(r.hands) || "<br>"}<span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
+      <span>${esc(r.name)}${handDots(r.hands) || "<br>"}<span class="why status-${r.status}">${esc(r.status_text || r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason ? ` · ${esc(r.reason)}` : ""}</span></span>
       <span class="pct">${pct(r.training)}</span>
     </button>`).join("");
 }
@@ -388,6 +388,7 @@ function trainScreen(kind) {
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train one element</h3></div>
     <div class="chips">${KIND_TABS.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
     <p class="muted small">${kind === "combo" ? "A jump behind another one is a skill of its own. It opens once the jump alone is at 80%, and is always harder than the jump alone."
+      : kind === "spin" ? "One mastery per spin: every 20% is a level, Level 4 from 80%. A flying spin opens when its basic position is at Level 2. A combination spin can't pass her weakest basic spin (camel, sit, layback). Her programs always use the level she has."
       : "One element for this session. It also builds the attribute behind it a little. Greyed out: locked (learn the one below first) or nothing left to gain."}</p>
     ${kind === "jump" || kind === "combo" ? `<p class="muted small">The dots are the jump's button pattern: <span class="hands key"><i class="L"></i></span> left thumb, <span class="hands key"><i class="R"></i></span> right, <span class="hands key"><i class="B"></i></span> both at once.</p>` : ""}
     <div class="list">${elementRows(rows, r => r.trainable)}</div>`);
@@ -422,7 +423,8 @@ function capabilityScreen() {
     <p class="small muted">Training % per element. <span class="status-mastered">Green</span> mastered (85+), <span class="status-learned">blue</span> learned (50+), <span class="status-learning">amber</span> learning. (n) = her natural limit. Only a few exceptional jumpers can ever learn the 3A or quads.</p>
     <div class="card"><h3>Jumps</h3>${table(c.jumps, ["1", "2", "3", "4"])}</div>
     <div class="card"><h3>Jumps in combination</h3><p class="small muted">As the second or third jump. Opens at 80% of the jump alone.</p>${table(c.combos, ["1", "2", "3", "4"])}</div>
-    <div class="card"><h3>Spins and steps</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
+    <div class="card"><h3>Spins</h3><p class="small muted">One mastery each, a level every 20%.</p><div class="scroll"><table>${c.spins.map(r => `<tr><td class="l">${esc(r.label)}</td><td><span class="status-${r.status}">${r.training}%</span></td><td>${esc(r.status_text)}</td></tr>`).join("")}</table></div></div>
+    <div class="card"><h3>Steps and choreography</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
   on("back", backToWeek);
 }
 
