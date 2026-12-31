@@ -16,6 +16,14 @@ const SAVE_KEY = "figure-skater-rpg.career";
 const CHORD_MS = 220;  // both thumbs must land within this window
 const LEFT = ["L1", "L2", "L3"], RIGHT = ["R1", "R2", "R3"], ALL = LEFT.concat(RIGHT);
 const KEYS = { w: "L1", s: "L2", x: "L3", o: "R1", l: "R2", ".": "R3" };
+// What went differently on one jump, in words; "" if it went as planned.
+const CALL_TEXT = { q: "a quarter turn short", "<": "under-rotated", "<<": "downgraded" };
+function jumpNote(x) {
+  const what = [x.intended !== x.attempted ? `instead of ${x.intended}` : "", x.popped ? `popped to ${x.performed}` : "",
+    CALL_TEXT[x.rotation_call] || "", x.fell ? "fall" : ""].filter(Boolean);
+  return what.length ? `${x.attempted}: ${what.join(", ")}` : "";
+}
+
 const OUTCOME_CLASS = { clean: "o-clean", shaky: "o-shaky", "under-rotated": "o-under-rotated", fall: "o-fall" };
 
 const main = document.getElementById("main");
@@ -1046,11 +1054,9 @@ const Competition = {
   // -- after a segment
   sheet(v) {
     const rows = v.elements.map(e => {
-      const details = (e.execution || []).filter(x => x.rotation_call || x.popped || x.fell || x.intended !== x.performed).map(x => {
-        const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
-        return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
-      }).join(" / ");
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      const details = (e.execution || []).map(jumpNote).filter(Boolean).join(" · ");
+      const info = e.info.split(" ").filter(x => !/^(q|<+)$/.test(x)).join(" ");  // the call is already behind the jump
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
