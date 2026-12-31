@@ -160,7 +160,7 @@ class CareerScreens:
         t = self.rules.training
         options = [
             "Train an element",
-            "Train an attribute (skating skills, musicality, performance, mental, jump quality, fitness)",
+            "Train an attribute (jumping, spinning, footwork, skating skills, musicality, performance, mental, jump quality, fitness)",
             f"Program run-through (familiarity about +{t['run_through_familiarity']})",
             f"Rest (energy about +{t['energy']['rest']})",
             "Edit programs",

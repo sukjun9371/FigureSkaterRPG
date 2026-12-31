@@ -288,7 +288,7 @@ function weekScreen(w) {
       <h3>Training session ${w.sessions.done + 1} of ${w.sessions.total} this week</h3>
       <button class="btn primary" id="train">Train an element<small>Jumps, spins, steps</small></button>
       <div class="grid2">
-        <button class="btn" id="attributes">Train an attribute<small>Skating, music, performance, mind, fitness</small></button>
+        <button class="btn" id="attributes">Train an attribute<small>Jumping, spinning, footwork, skating, music, mind, fitness</small></button>
         <button class="btn" id="rest">Rest<small>Energy about +${w.rest_gain}</small></button>
       </div>
       <div class="grid2">
@@ -390,10 +390,10 @@ function trainScreen(kind) {
 function attributeScreen() {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train an attribute</h3></div>
-    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jump quality gives clean jumps a better chance of high GOE. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
+    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jump quality gives clean jumps a better chance of high GOE. Jumping, Spinning and Footwork also grow a little when you train single elements; training them here can, rarely, raise their limit.</p>
     <div class="list">${api("attributes").map(a => `
       <button class="item attr" data-id="${a.id}" ${a.trainable ? "" : "disabled"}>
-        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}
+        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? a.rare_limit ? "At her limit. Training rarely raises it" : `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}
           <span class="meter"><span class="pot" style="width:${a.potential}%"></span><span class="cur" style="width:${a.current}%"></span></span></span>
         <span class="mono small">${a.current}/${a.potential}</span>
       </button>`).join("")}</div>`);

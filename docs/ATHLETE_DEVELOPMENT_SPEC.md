@@ -610,3 +610,12 @@ Owner's request: a training that makes all jumps better. A ninth attribute with 
 ### D45. Overcoming a weakness (2026-12-31)
 
 Owner's request: possible, but rare. Each session on an element (or combination jump) she is weak at has a 1.5% chance to end the weakness for good, which also raises her limit there. Childhood training never does. PROVISIONAL.
+
+### D46. Overall jumping, spinning and footwork sessions (2026-12-31)
+
+Owner's request: training for jumping, spinning and footwork as a whole, which may rarely raise the upper limit. Replaces D20 point 4 and D21 point 3 for these three attributes. All numbers PROVISIONAL, in `rules.json` ("attributes").
+
+1. **Three more attribute sessions**, about 3 points each like the others. They do not raise the training % of any element (owner's decision).
+2. **The limit rises only by luck:** each session has a 3% chance of +1 potential (`limit_chance`; more on a good day, less on a bad one), below her limit too, at most 5 points per attribute. There is no steady rise at the limit.
+3. **Consequence:** potential sets learning speed and element limits, so a skater just short of the jumping potential for a 3A or quad (D39) can, with patience, get there.
+4. Recruits' simulated childhoods don't use these sessions, so recruits and rivals are as before.

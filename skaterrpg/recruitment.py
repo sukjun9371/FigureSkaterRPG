@@ -136,7 +136,8 @@ def _combo_pick(skater: Skater, catalog: dict[str, ElementDef], rules: Rules) ->
 
 def _attribute_pick(skater: Skater, rules: Rules) -> str | None:
     """The trainable attribute furthest behind its potential, or None."""
-    share = {a: skater.stat(a) / max(1, skater.potential_of(a)) for a in rules.training["attributes"]}
+    share = {a: skater.stat(a) / max(1, skater.potential_of(a)) for a, x in rules.training["attributes"].items()
+             if "limit_chance" not in x}  # jumping, spinning and footwork grow with their elements
     name = min(share, key=share.get)
     return name if share[name] < 1 else None
 

@@ -526,7 +526,7 @@ class WebGame:
             rows.append({"id": name, "label": x["label"], "about": x["about"], "attribute": name.replace("_", " "),
                          "also": [k.replace("_", " ") for k in x["also"]],
                          "current": s.stat(name), "potential": s.potential_of(name), "trainable": can_train_attribute(s, name, self.rules),
-                         "at_limit": s.stat(name) >= s.potential_of(name), "limit_left": int(limit_room(s, name, self.rules))})
+                         "at_limit": s.stat(name) >= s.potential_of(name), "rare_limit": "limit_chance" in x, "limit_left": int(limit_room(s, name, self.rules))})
         return rows
 
     def train(self, code: str) -> dict:

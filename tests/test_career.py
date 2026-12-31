@@ -418,6 +418,25 @@ def test_attribute_sessions_grow_their_attribute_and_little_else():
         assert grown[name] >= 15 and all(v < grown[name] for k, v in grown.items() if k != name)
 
 
+@pytest.mark.parametrize("name", ["jumping", "spinning", "footwork"])
+def test_overall_sessions_rarely_raise_the_limit(name):
+    rng, most = random.Random(3), RULES.training["attributes"][name]["limit_most"]
+    raised = 0
+    for _ in range(100):
+        skater = blank_skater(consistency={"1T": 50}, potential={k: 70 for k in ATTRIBUTES})
+        skater.stats = {k: 70 for k in ATTRIBUTES}
+        for _ in range(20):
+            line = train_attribute(skater, name, RULES, rng)
+            assert skater.stats[name] < skater.potential[name] or "her limit is now" in line or "only rarely" in line
+        raised += skater.potential[name] - 70
+        assert 70 <= skater.stats[name] <= skater.potential[name] <= 70 + most
+        assert skater.consistency == {"1T": 50}
+    assert 30 < raised < 95  # about 3 in 100 sessions
+    skater.limit_raised[name] = most
+    skater.stats[name] = skater.potential[name]
+    assert not can_train_attribute(skater, name, RULES)
+
+
 def test_an_element_at_her_limit_can_be_practised_while_its_attribute_grows():
     skater = blank_skater(consistency={"1T": 100})
     skater.stats["jumping"], skater.potential["jumping"] = 60, 80

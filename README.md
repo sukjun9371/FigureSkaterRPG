@@ -75,6 +75,7 @@ The number, names and weeks of the Challenger events and international opens cha
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
 | Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
+| Train jumping, spinning or footwork overall | that attribute, toward her potential, and rarely the potential itself (at most +5); energy -8 / -6 / -6 |
 | Program run-through | familiarity up to +8 for one program, less when she knows it well; polishes the choreography; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
@@ -111,8 +112,8 @@ level, such as "Age 18 · Senior season 3".
 skating skills, footwork, musicality, artistry, stamina, mentality) has a current value
 and its own potential, shown as `Jumping 70/76`. The current value counts when she
 skates; the potential sets how fast and how far she can learn. Growth slows close to her
-potential. The five attributes with their own session can then still raise the potential
-itself, by at most 10 points. Musicality and artistry shape the Presentation mark, and
+potential. Most attributes with their own session can then still raise the potential
+itself, by at most 10 points; for jumping, spinning and footwork that is rare, at most 5. Musicality and artistry shape the Presentation mark, and
 mentality helps her recover from a bad landing inside a combination. All numbers are
 provisional.
 

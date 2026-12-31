@@ -5,7 +5,9 @@ in any mix, also twice the same (design decision D18):
                        little of its attribute (jumping, spinning, footwork, artistry)
     attribute session  skating skills, musicality, performance, mental training
                        or fitness: that attribute grows toward its potential,
-                       and once there, slowly raises the potential itself
+                       and once there, slowly raises the potential itself.
+                       Jumping, spinning or footwork overall: the same, but
+                       the potential only rises by rare luck (limit_chance)
     combination jump   +training % on one jump as the second or third of a
                        combination ("+2T"), a skill of its own
     jump quality       an attribute session: better chances of high GOE on jumps
@@ -78,9 +80,10 @@ def attribute_gain(skater: Skater, name: str, base: float, rules: Rules) -> int:
 
 def limit_room(skater: Skater, name: str, rules: Rules) -> float:
     """How many points training can still raise this potential."""
-    if name not in rules.training["attributes"]:
+    session = rules.training["attributes"].get(name)
+    if session is None:
         return 0
-    left = rules.training["limit_most"] - skater.limit_raised.get(name, 0)
+    left = session.get("limit_most", rules.training["limit_most"]) - skater.limit_raised.get(name, 0)
     return max(0, min(left, 99 - skater.potential_of(name)))
 
 
@@ -98,6 +101,18 @@ def raise_limit(skater: Skater, name: str, rules: Rules, factor: float = 1) -> i
     skater.potential[name] = skater.potential_of(name) + up
     skater.stats[name] = skater.stat(name) + up
     return up
+
+
+def lucky_limit(skater: Skater, name: str, rules: Rules, rng: random.Random, factor: float = 1) -> bool:
+    """Jumping, spinning and footwork: rarely, a session raises the potential
+    by a point (D46), more likely on a good day. It makes her learn those
+    elements faster and further, so it stays rare."""
+    chance = rules.training["attributes"][name].get("limit_chance", 0)
+    if not chance or limit_room(skater, name, rules) < 1 or rng.random() >= chance * factor:
+        return False
+    skater.limit_raised[name] = skater.limit_raised.get(name, 0) + 1
+    skater.potential[name] = skater.potential_of(name) + 1
+    return True
 
 
 def small_gain(skater: Skater, name: str, average: float, rules: Rules, rng: random.Random) -> int:
@@ -238,8 +253,10 @@ def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random,
     if not can_train_attribute(skater, name, rules):
         raise ValueError(f"She can't get any better at {name.replace('_', ' ')}.")
     day = roll_session(rules, rng)
+    rare = "limit_chance" in session
+    lucky = lucky_limit(skater, name, rules, rng, day["factor"])
     at_limit = before >= skater.potential_of(name)
-    if at_limit:
+    if at_limit and not rare:
         raise_limit(skater, name, rules, day["factor"])
     else:
         gain = _scaled(attribute_gain(skater, name, session["gain"], rules), day["factor"] * boost, rng)
@@ -247,7 +264,11 @@ def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random,
     extra = "".join(_also(k, small_gain(skater, k, v * boost, rules, rng)) for k, v in session["also"].items())
     use_energy(skater, rules.training["energy"][session.get("energy", "attribute")])
     line = _day(day) + f"{session['label']}: {name.replace('_', ' ')} {before} -> {skater.stats[name]}" + extra
-    if at_limit:
+    if lucky:
+        line += f"  A rare step forward: her limit is now {skater.potential_of(name)}!"
+    elif rare and skater.stat(name) >= skater.potential_of(name):
+        line += "  (at her limit; only rarely does more training raise it)"
+    elif at_limit:
         line += "  Her limit went up!" if skater.stat(name) > before else "  (at her limit; keep going to raise it)"
     elif skater.stat(name) >= skater.potential_of(name):
         line += "  (she reached her limit; more training can raise it a little)"
