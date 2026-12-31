@@ -56,8 +56,13 @@ def load_events(path: Path | None = None) -> list[Event]:
 
 
 def load_hosts() -> dict[str, list[str]]:
-    """Names a series can draw from, by the entry of its events ("gp", "jgp")."""
+    """Names a series can draw from, by the entry of its events ("gp", "jgp", "challenger", ...)."""
     return _read_json(DATA_DIR / "events.json")["hosts"]
+
+
+def load_hosts_in_order() -> list[str]:
+    """The series whose names keep the order of the list through a season."""
+    return _read_json(DATA_DIR / "events.json")["hosts_in_order"]
 
 
 def load_names(path: Path | None = None) -> dict[str, list[str]]:

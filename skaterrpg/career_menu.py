@@ -47,7 +47,7 @@ class CareerScreens:
         self.no_live = no_live
         self.rules: Rules = load_rules()
         self.catalog: dict[str, ElementDef] = load_catalog()
-        self.calendar = load_calendar()
+        self.base_calendar = load_calendar()
 
     @property
     def skater(self) -> Skater:
@@ -92,6 +92,10 @@ class CareerScreens:
                     break
                 except ValueError as problem:
                     print(f"  ! {problem}")
+
+    @property
+    def calendar(self) -> dict:
+        return self.career.calendar(self.base_calendar)
 
     @property
     def events(self) -> dict:
@@ -307,6 +311,8 @@ class CareerScreens:
         while True:
             rows = season_plan.season_view(c, self.calendar, self.events)
             print(f"\nSEASON PLAN   {c.season_label()}")
+            if note := season_plan.olympic_note(c, self.calendar):
+                print(f"  {note}")
             for r in rows:
                 line = f"  Week {r['week']:>2}: {r['name']:<40}"
                 if r["place"]:

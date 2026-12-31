@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "scoresheet.py", "season_plan.py", "season_programs.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -428,6 +428,7 @@ function calendarScreen(v = api("plan_view")) {
     <p class="muted small">${v.ready ? "" : "Choose her competitions. You can change this later, until the week before each event. "}A week with a competition has no training. Goals have to be earned.</p>
     <div class="card"><p class="small">Club funds <b>${esc(v.funds)}</b> · entry fees of this plan <b>${esc(v.planned_fees)}</b></p>
       ${v.fees_too_high ? `<p class="small loss">She needs prize money along the way to pay for all of this.</p>` : ""}</div>
+    ${v.olympics ? `<div class="banner">${esc(v.olympics)}</div>` : ""}
     ${v.message ? `<div class="banner warn">${esc(v.message)}</div>` : ""}
     ${v.events.some(r => r.state === "invited" && !r.now && !r.past) ? `<div class="banner">She is invited to the Grand Prix. Accept or decline below; an invitation stays open until the week before the event.</div>` : ""}
     <div class="list">${v.events.map(r => `

@@ -21,7 +21,7 @@
   "familiarity_start": 45,
   "familiarity_per_week": 1.5,
   "_return_comment": "Chance that a rival she has met enters an event, by her level minus the event's (0 = her own level, -1 = one level above her: only if her ability is within guest_margin of the event's strength). When many could come, the chances shrink so that about known_share of the field is known; it is not a fixed share.",
-  "return_chance": {"-1": 0.3, "0": 0.6, "1": 0.1},
+  "return_chance": {"-1": 0.3, "0": 0.6, "1": 0.05},
   "known_share": 0.6,
   "guest_margin": 5,
   "move_up_margin": 2,

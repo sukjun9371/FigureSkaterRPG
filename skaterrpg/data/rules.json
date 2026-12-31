@@ -124,7 +124,7 @@
   "_components_comment": "What makes up the Composition and Presentation marks (Skating Skills is that attribute alone). PROVISIONAL.",
   "composition": {"choreography": 0.6, "musicality": 0.4},
   "presentation": {"artistry": 0.4, "musicality": 0.35, "familiarity": 0.15, "composure": 0.1},
-  "_reputation_comment": "Reputation 0-100 (reputation.py): at 100 it adds component_bonus to each of the three component marks. A placing earns level_points (Local, Regional, National, International) x its share (podium places, top_half, others) x how far she still is from the limit, which is the lower one of level_limit and category_limit. She keeps season_keep of it into a new season. PROVISIONAL.",
+  "_reputation_comment": "Reputation 0-100 (reputation.py): at 100 it adds component_bonus to each of the three component marks. A placing earns level_points (Local, Regional, National, International) x the prestige of the event (events.json) x its share (podium places, top_half, others) x how far she still is from the limit, which is the lower one of level_limit and category_limit. She keeps season_keep of it into a new season. PROVISIONAL.",
   "reputation": {
     "component_bonus": 1.0,
     "level_points": [4, 7, 12, 18],

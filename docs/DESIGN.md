@@ -57,7 +57,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | Merged |
 | PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
-| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season | In review |
+| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -407,7 +407,7 @@ The code is organised so most balance changes are data edits:
 | `rules.json` | keys, timer, luck, surprise chance, GOE step, PCS factors, falls, capability thresholds, training numbers, conditions |
 | `elements.csv` | every element: base value, key count, key layout, stat, difficulty |
 | `rules.json` → `recruitment` | random skaters: average potential and spread, club reputation bonus, start ages, coaching plan |
-| `calendar.json` | season length, off-season, competition weeks |
+| `calendar.json` | season length, off-season, competition weeks (fixed or drawn), Olympic years, qualification |
 | `events.json` | competitions: name, categories, entry, field size, level and strength |
 | `club.json` | the club: fees, prizes, training upgrades, choreography, costumes, reputation, candidates |
 | `rivals.json` | rivals: talent, returning, development, retirement |

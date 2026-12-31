@@ -7,7 +7,7 @@ data/calendar.json ("qualification"), the events in data/events.json.
 Career.plan maps event id -> state. An event that isn't in the plan is one she
 hasn't chosen, or hasn't been offered. The states stay separate on purpose:
 
-    planned     a goal (Nationals, Worlds): chosen, not yet earned
+    planned     a goal (Nationals, Worlds, the Olympics): chosen, not yet earned
     registered  signed up directly
     assigned    a Junior Grand Prix event earned at the national qualifier
     invited     a Senior Grand Prix invitation waiting for an answer
@@ -20,7 +20,7 @@ hasn't chosen, or hasn't been offered. The states stay separate on purpose:
     done        skated
 
 Career.earned holds what results have given her this season: "nationals",
-"worlds", "world_juniors" (True/False) and "jgp" (number of events).
+"worlds", "olympics" and the other championships (True/False) and "jgp" (number of events).
 """
 
 from __future__ import annotations
@@ -30,9 +30,10 @@ import random
 from .career import ENTERED, Career
 from .club import entry_fee, money, prizes
 from .models import Event
+from .schedule import seasons_until
 
-DIRECT = ("open", "regional", "jgp_qualifier")  # she can simply register
-GOALS = ("nationals", "worlds")  # she can aim for it; results decide
+DIRECT = ("open", "regional", "jgp_qualifier", "challenger", "junior_open")  # she can simply register
+GOALS = ("nationals", "worlds")  # she can aim for it; results decide. "worlds": every championship filled from Nationals
 STATE_TEXT = {
     "planned": "goal", "registered": "entered", "assigned": "assigned", "invited": "invited", "accepted": "entered",
     "declined": "declined", "qualified": "qualified", "selected": "selected", "missed": "not qualified",
@@ -63,8 +64,9 @@ def how_to_enter(event: Event, calendar: dict) -> str:
     if event.entry == "jgp_qualifier":
         places = ", ".join(f"top {place}: {n} event{'s' if n > 1 else ''}" for place, n in q["jgp_assignments"])
         return f"Open entry. Earns Junior Grand Prix events ({places})"
+    register = "Open entry" + (". A podium here replaces Regionals" if event.recognized else "")
     return {
-        "open": "Open entry" + (". A podium here replaces Regionals" if event.recognized else ""),
+        "open": register, "challenger": register, "junior_open": register,
         "regional": f"Open entry. Top {q['nationals_from_regionals']} go to Nationals",
         "nationals": f"Goal. Needs a top {q['nationals_from_regionals']} at Regionals, or a podium at a recognized event",
         "worlds": f"Goal. The federation sends the top {q['selection_quota'].get(event.id, 0)} from Nationals",
@@ -303,6 +305,17 @@ def _final_places(career: Career, series: str, final_entry: str, calendar: dict,
 
 
 # ---------------------------------------------------------------- for the screens
+
+
+def olympic_note(career: Career, calendar: dict) -> str:
+    """How far away the Olympics are, for the plan screen."""
+    left = seasons_until("olympics", calendar, career.season_start_year)
+    if left:
+        return f"The next Olympics are {'next season' if left == 1 else f'in {left} seasons'}."
+    if not any(c["event"] == "olympics" for c in calendar["competitions"]):
+        return ""
+    quota = calendar["qualification"]["selection_quota"]["olympics"]
+    return "Olympic season! " + (f"The top {quota} at Nationals go to the Olympics." if career.category == "senior" else "Only Seniors can go.")
 
 
 def _money_text(event_id: str) -> str:

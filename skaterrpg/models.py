@@ -157,6 +157,7 @@ class Event:
     categories: tuple[str, ...] = ("novice", "junior", "senior")
     entry: str = "open"  # how she gets in, see season_plan.py
     recognized: bool = False  # a podium here replaces Regionals
+    prestige: float = 1.0  # worth of a placing for reputation, next to others of its tier
 
 
 @dataclass

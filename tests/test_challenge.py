@@ -148,7 +148,9 @@ def test_a_weakness_is_rarely_overcome():
 def test_domestic_events_are_easier_than_international_ones():
     events = load_events()
     domestic = [e.strength for e in events if e.tier < 3]
-    assert max(domestic) + 8 <= min(e.strength for e in events if e.tier == 3)
+    abroad = {e.entry: e.strength for e in events if e.tier == 3}
+    assert max(domestic) < abroad["junior_open"] < abroad["challenger"] < abroad["gp"]
+    assert max(domestic) + 8 <= abroad["jgp"]
 
 
 # ---------------------------------------------------------------- saves

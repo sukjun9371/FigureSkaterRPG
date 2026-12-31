@@ -8,8 +8,12 @@
     "national": [1200, 800, 500, 300, 200, 100],
     "junior_series": [1000, 700, 500, 300, 200, 100],
     "senior_series": [2000, 1400, 1000, 600, 400, 200],
+    "junior_open": [600, 400, 250, 150, 100, 60],
+    "challenger": [1500, 1000, 700, 400, 250, 150],
+    "continental": [3000, 2100, 1500, 900, 600, 350],
     "junior_world": [2500, 1700, 1200, 700, 500, 300],
-    "senior_world": [5000, 3500, 2500, 1500, 1000, 600]
+    "senior_world": [5000, 3500, 2500, 1500, 1000, 600],
+    "olympic": [8000, 5500, 4000, 2500, 1500, 1000]
   },
   "events": {
     "club_cup": {"fee": 0, "prize": "local"},
@@ -25,7 +29,16 @@
     "grand_prix_2": {"fee": 700, "prize": "senior_series"},
     "gp_final": {"fee": 700, "prize": "senior_series"},
     "world_juniors": {"fee": 500, "prize": "junior_world"},
-    "worlds": {"fee": 800, "prize": "senior_world"}
+    "worlds": {"fee": 800, "prize": "senior_world"},
+    "continental": {"fee": 600, "prize": "continental"},
+    "olympics": {"fee": 0, "prize": "olympic"},
+    "challenger_1": {"fee": 750, "prize": "challenger"},
+    "challenger_2": {"fee": 750, "prize": "challenger"},
+    "challenger_3": {"fee": 750, "prize": "challenger"},
+    "challenger_4": {"fee": 750, "prize": "challenger"},
+    "junior_open_1": {"fee": 450, "prize": "junior_open"},
+    "junior_open_2": {"fee": 450, "prize": "junior_open"},
+    "junior_open_3": {"fee": 450, "prize": "junior_open"}
   },
   "_upgrades_comment": "Training areas (D24). A session belongs to the area of the attribute it works on; its multiplier scales everything the session gives, but not how far training can raise a limit, run-throughs or rest. costs: level 2 to 5, times the area's price.",
   "upgrades": {
@@ -62,7 +75,7 @@
     },
     "colours": {"Midnight blue": "#1f3568", "Ice blue": "#9cc7e6", "Crimson": "#a61c3c", "Rose": "#e59ab0", "Emerald": "#1c7a55", "Violet": "#6b4aa0", "Gold": "#cfa03a", "Black": "#20232a", "White": "#f3f4f6"}
   },
-  "_reputation_comment": "Club reputation 0-100 (D23), worked out at the end of a season: reputation x season_keep, plus the season's gain x (1 - reputation/100). Results are sorted by worth (level_points by tier x placing share x category_factor) and weighted by result_weights. steady_bonus: at least steady_results results, steady_share of them in the top half.",
+  "_reputation_comment": "Club reputation 0-100 (D23), worked out at the end of a season: reputation x season_keep, plus the season's gain x (1 - reputation/100). Results are sorted by worth (level_points by tier x the event's prestige x placing share x category_factor) and weighted by result_weights. steady_bonus: at least steady_results results, steady_share of them in the top half.",
   "reputation": {
     "season_keep": 0.95,
     "level_points": [2, 5, 9, 14],

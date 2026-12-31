@@ -71,7 +71,7 @@ class WebGame:
         self.draft: Program | None = None  # a new program being designed (season_programs.py)
         self.catalog = load_catalog()
         self.rules = load_rules()
-        self.calendar = load_calendar()
+        self.base_calendar = load_calendar()
         self.names = load_names()
         self.career: Career | None = None
         self.recruit: Skater | None = None
@@ -163,6 +163,11 @@ class WebGame:
                                                                for e in self.events.values() if self.quick_category in e.categories]}
 
     # ------------------------------------------------------------ views
+
+    @property
+    def calendar(self) -> dict:
+        """This season's calendar."""
+        return self.career.calendar(self.base_calendar) if self.career else self.base_calendar
 
     @property
     def events(self) -> dict:
@@ -318,6 +323,7 @@ class WebGame:
     def plan_view(self, message: str = "") -> dict:
         c = self.career
         return {"season": c.season_label(), "category": c.category, "week": c.week, "ready": c.plan_ready, "message": message,
+                "olympics": season_plan.olympic_note(c, self.calendar),
                 "off_season_until": self.calendar["off_season_until"], "events": self.calendar_view(),
                 "competitions": sum(row["entered"] for row in self.calendar_view()), **self._funds_view()}
 

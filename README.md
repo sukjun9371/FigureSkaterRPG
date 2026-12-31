@@ -57,13 +57,17 @@ change the plan until the week before each event.
 |---|---|---|
 | Autumn Club Cup, Autumn Classic, Winter Open | everyone | register |
 | Regional Championships | everyone | register; the top 6 go to Nationals |
-| National Championships | everyone | from Regionals, or a podium this season at the Autumn Classic or a Grand Prix event |
+| National Championships | everyone | from Regionals, or a podium this season at the Autumn Classic or an international event |
 | Junior Grand Prix (2 events) | Junior | from the national qualifier: top 4 earn two events, 5th to 8th one |
 | Grand Prix (2 events) | Senior | by invitation as soon as she qualifies, week 14 at the latest: a total of 180+ this season or last, or top 12 at last season's Worlds |
 | Junior and Senior Grand Prix Final | Junior / Senior | top 6 of the series standings |
+| Challenger Series (1 to 4 a season) | Senior | register |
+| International opens (1 to 3 a season) | Novice, Junior | register |
+| Continental Championships | Senior | the top 3 at Nationals are selected |
+| Olympic Winter Games, every fourth season | Senior | the top 2 at Nationals are selected |
 | World Juniors / World Championships | Junior / Senior | the top 2 at Nationals are selected |
 
-The weeks and all these numbers are in `data/calendar.json`. The Grand Prix rules are decided, the rest is provisional.
+The number, names and weeks of the Challenger events and international opens change every season, and the Grand Prix weeks move a little. The weeks and all these numbers are in `data/calendar.json`. The Grand Prix rules are decided, the rest is provisional.
 
 **Each training week has two sessions**, in any mix, also twice the same:
 
@@ -327,7 +331,8 @@ skaterrpg/
   records.py        career record: medals, best scores, achievements, seasons
   reputation.py     how reputation is earned and what it adds to the components
   week_events.py    small surprises between weeks
-  hosts.py          the Grand Prix hosts of each season
+  hosts.py          the names of the Grand Prix and other series events of each season
+  schedule.py       which competitions a season has, and in which week
   rivals.py         opponents with their own careers: fields, comebacks, development
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls
