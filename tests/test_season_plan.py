@@ -185,9 +185,11 @@ def test_an_unanswered_invitation_expires():
 
 
 @pytest.mark.parametrize("season, event, place, total, invited", [
-    (3, "club_cup", 8, 180.0, True),  # the score alone is enough, at any event
-    (2, "nationals", 9, 180.0, True),
-    (3, "club_cup", 1, 179.99, False),
+    (3, "challenger_1", 8, 180.0, True),  # the score alone is enough, at any international event
+    (2, "junior_open_1", 9, 180.0, True),
+    (3, "challenger_1", 1, 179.99, False),
+    (3, "club_cup", 1, 210.0, False),  # domestic scores don't count
+    (2, "nationals", 1, 210.0, False),
     (1, "worlds", 1, 220.0, False),  # two seasons ago
     (2, "worlds", 12, 150.0, True),  # the place alone is enough
     (2, "worlds", 13, 150.0, False),
@@ -203,7 +205,7 @@ def test_who_gets_grand_prix_invitations(season, event, place, total, invited):
 
 def new_season_after(total, category="senior"):
     c = career(season=2)
-    c.history = [{"season": 2, "week": 22, "event": "nationals", "place": 4, "of": 16, "total": total}]
+    c.history = [{"season": 2, "week": 22, "event": "world_juniors", "place": 4, "of": 24, "total": total}]
     c.week = CAL["season_weeks"]
     c.finish_week(CAL, load_rules(), random.Random(0))
     assert sp.advance(c, CAL, EVENTS, random.Random(0)) == []  # not before she has a category
@@ -230,7 +232,7 @@ def test_no_early_invitation_without_the_result_or_in_junior():
 def test_qualifying_during_the_season_brings_it_the_next_week():
     c, news = new_season_after(150.0)
     assert news == []
-    c.history.append({"season": 3, "week": 10, "event": "club_cup", "place": 1, "of": 8, "total": 190.0})
+    c.history.append({"season": 3, "week": 10, "event": "challenger_1", "place": 1, "of": 12, "total": 190.0})
     c.week = 11
     assert "190.00" in sp.advance(c, CAL, EVENTS, random.Random(0))[0]
     assert c.plan["grand_prix"] == "invited"

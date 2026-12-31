@@ -59,7 +59,7 @@ change the plan until the week before each event.
 | Regional Championships | everyone | register; the top 6 go to Nationals |
 | National Championships | everyone | from Regionals, or a podium this season at the Autumn Classic or an international event |
 | Junior Grand Prix (2 events) | Junior | from the national qualifier: top 4 earn two events, 5th to 8th one |
-| Grand Prix (2 events) | Senior | by invitation as soon as she qualifies, week 14 at the latest: a total of 180+ this season or last, or top 12 at last season's Worlds |
+| Grand Prix (2 events) | Senior | by invitation as soon as she qualifies, week 14 at the latest: 180+ at an international event this season or last, or top 12 at last season's Worlds |
 | Junior and Senior Grand Prix Final | Junior / Senior | top 6 of the series standings |
 | Challenger Series (1 to 4 a season) | Senior | register |
 | International opens (1 to 3 a season) | Novice, Junior | register |

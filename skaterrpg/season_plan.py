@@ -30,6 +30,7 @@ import random
 from .career import ENTERED, Career
 from .club import entry_fee, money, prizes
 from .models import Event
+from .records import counts_for_best
 from .schedule import seasons_until
 
 DIRECT = ("open", "regional", "jgp_qualifier", "challenger", "junior_open")  # she can simply register
@@ -71,7 +72,7 @@ def how_to_enter(event: Event, calendar: dict) -> str:
         "nationals": f"Goal. Needs a top {q['nationals_from_regionals']} at Regionals, or a podium at a recognized event",
         "worlds": f"Goal. The federation sends the top {q['selection_quota'].get(event.id, 0)} from Nationals",
         "jgp": "Earned at the Junior Grand Prix National Qualifier",
-        "gp": f"By invitation: a total of {q['gp_invitations']['min_total']}+ this season or last (by week {q['gp_invitations']['week']}), "
+        "gp": f"By invitation: {q['gp_invitations']['min_total']}+ at an international event this season or last (by week {q['gp_invitations']['week']}), "
               f"or top {q['gp_invitations']['worlds_place']} at last season's Worlds",
         "jgp_final": f"Top {q['final_size']} of the Junior Grand Prix standings",
         "gp_final": f"Top {q['final_size']} of the Grand Prix standings",
@@ -214,14 +215,14 @@ def advance(career: Career, calendar: dict, events: dict[str, Event], rng: rando
 # ---------------------------------------------------------------- Senior Grand Prix invitations
 
 
-def invitation_reason(career: Career, calendar: dict) -> str | None:
+def invitation_reason(career: Career, calendar: dict, events: dict[str, Event]) -> str | None:
     """Why she is invited to the Grand Prix, or None. One of the two is enough:
-    a high enough total this season or last, or a good place at last season's Worlds."""
+    a high enough international total this season or last, or a good place at last season's Worlds."""
     g = calendar["qualification"]["gp_invitations"]
     recent = [h for h in career.history if h["season"] >= career.season - 1]
-    best = max((h["total"] for h in recent), default=0)
+    best = max((h["total"] for h in recent if counts_for_best(events.get(h["event"]))), default=0)
     if best >= g["min_total"]:
-        return f"she has scored {best:.2f}"
+        return f"she has scored {best:.2f} internationally"
     place = next((h["place"] for h in recent if h["event"] == "worlds" and h["season"] == career.season - 1), None)
     if place is not None and place <= g["worlds_place"]:
         return f"she placed {place} at last season's Worlds"
@@ -240,9 +241,9 @@ def _send_invitations(career: Career, calendar: dict, events: dict[str, Event]) 
     g = calendar["qualification"]["gp_invitations"]
     if career.category != "senior" or career.week > g["week"] or any(e.id in career.plan for _, e in _with_entry(career, calendar, events, "gp")):
         return []
-    reason = invitation_reason(career, calendar)
+    reason = invitation_reason(career, calendar, events)
     if reason is None:
-        return [] if career.week < g["week"] else [f"No Grand Prix invitation: she needs a total of {g['min_total']} or a top {g['worlds_place']} at Worlds."]
+        return [] if career.week < g["week"] else [f"No Grand Prix invitation: she needs {g['min_total']} points at an international event or a top {g['worlds_place']} at Worlds."]
     offered = [e for w, e in _with_entry(career, calendar, events, "gp") if w > career.week]
     for e in offered:
         career.plan[e.id] = "invited"

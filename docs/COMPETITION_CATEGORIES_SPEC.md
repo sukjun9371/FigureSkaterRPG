@@ -198,14 +198,14 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 | Junior Grand Prix qualifier (**decided**) | 1st–4th: two events; 5th–8th: one; lower: none (field of 12 is a placeholder) |
 | Regionals to Nationals | top 6 |
 | Recognized events (podium replaces Regionals) | Autumn Classic, both Junior Grand Prix events, both Grand Prix events; same season and category only |
-| Senior Grand Prix invitations (**decided**) | a total score of 180 or more, **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
+| Senior Grand Prix invitations (**decided**) | a total score of 180 or more at an international event (owner, 2026-12-31: domestic scores no longer count), **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
 | Series points | 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1; ties go to the better best place |
 | Unfinished second assignment | adds no points; it is not scored as a last place |
 | Finals | top 6 |
 | World and World Junior selection | top 2 at Nationals; no discretionary replacements |
 | Registration and invitation deadline | the week before the event |
 
-- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events. They are sent as soon as she qualifies (owner's decision, 2026-12-30): at the start of the season, before the season plan, if last season's results are enough; otherwise after the competition that qualifies her, at the latest in week 14.
+- How the invitation rule is read: the score counts at any international event this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events. They are sent as soon as she qualifies (owner's decision, 2026-12-30): at the start of the season, before the season plan, if last season's results are enough; otherwise after the competition that qualifies her, at the latest in week 14.
 - The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
 - Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
 - Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
@@ -233,7 +233,7 @@ Code: `schedule.py`; weeks and chances in `calendar.json`; events in `events.jso
 
 ### 4.11 Personal and season bests (owner, 2026-12-31)
 
-Only international events (tier 3) count toward her personal best in each category and her season best, as in ISU statistics. Club, regional and national results, the Junior Grand Prix qualifier included, stay in her record with their score but are never a best. This covers earlier results too, since the record is worked out from the history. Grand Prix invitations (section 4.9) and the points achievements still count every score.
+Only international events (tier 3) count toward her personal best in each category and her season best, as in ISU statistics. Club, regional and national results, the Junior Grand Prix qualifier included, stay in her record with their score but are never a best. This covers earlier results too, since the record is worked out from the history. The 180 points for a Grand Prix invitation (section 4.9) follow the same rule. The points achievements still count every score.
 
 ## 5. Program requirements — design baseline
 
