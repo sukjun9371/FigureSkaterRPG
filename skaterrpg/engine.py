@@ -121,7 +121,9 @@ def decide_goe(
       typing speed           fast and confident looks better (up to about +-2)
       quality                the skater's stat for the element and artistry
       jump quality           on jumps: a chance of one step more, or even two
-      small judge variation  -1, 0 or +1, mostly 0
+      small judge variation  up to one step either way
+    Then the judges' strictness (rules "goe"): a little off every clean element,
+    and the steps above +2 are harder to get, so +5 stays rare.
     A clean element never goes below 0. Shaky and under-rotated elements
     start at -2 and -3 and typing speed moves them one step either way.
     A fall is always -5.
@@ -139,7 +141,10 @@ def decide_goe(
         if jump:
             extra = max(0, skater.stat("jump_quality") - rules.jump_quality["from"]) / rules.jump_quality["per_step"]
             raw += int(extra) + (rng.random() < extra % 1)
-        raw += rng.choice([-1, 0, 0, 0, 1])
+        strict = rules.goe
+        raw -= strict["strictness"]
+        raw -= max(0, raw - strict["high_from"]) * (1 - strict["high_share"])
+        raw += rng.uniform(-1, 1)
         goe = max(0, round(raw))
     return max(rules.goe_min, min(rules.goe_max, goe))
 

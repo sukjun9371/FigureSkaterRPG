@@ -659,3 +659,12 @@ Owner's request: too much training, with some randomness, can injure a skater; a
 5. **The break between seasons** heals everything.
 6. **Measured** over 3,000 simulated seasons each: about 0.2 injuries a season for a coach who rests her whenever Energy is under 60 (so no session ends under 50), 0.3 when resting under 50, 0.8 under 40, 1.2 under 30 and 1.5 under 20.
 7. **Not affected:** recruits' childhoods and rivals have no injuries. Save format 12.
+
+### D51. Stricter GOE (2027-01-01)
+
+Owner's feedback from playing: GOEs are a little too lenient. The numbers are Claude's proposals, PROVISIONAL, in `rules.json` under `goe`.
+
+1. **Every clean element** loses 0.75 of a step, and above +2 only half of the rest counts. A clean element still never goes below 0. Mistakes and falls are as before.
+2. **Judge variation** is now anything up to one step either way, not a whole step now and then, so that small gains in training always show in the average.
+3. **Measured** on clean jumps, typing in 40% of the time: a solid skater averages +2.2 (was +3.5), a strong one +3.0 (was +4.7), a top one +3.8 (was +5.0).
+4. **Rivals** are judged the same way. In a small simulation the winning total at Worlds went from about 223 to 214. The 180 points for a Grand Prix invitation are unchanged.

@@ -74,6 +74,7 @@ class Rules:
     spins: dict  # one mastery per spin, see spins.py
     combo_jumps: dict  # second and third jumps as their own training, see capability.py
     jump_quality: dict  # what the attribute adds to GOE, see engine.decide_goe
+    goe: dict  # how strict the judges are with clean elements, see engine.decide_goe
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
     mentality: dict  # how mentality softens combo_flow penalties
     composition: dict[str, float]  # shares of the Composition component

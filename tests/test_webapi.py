@@ -161,3 +161,24 @@ def test_quick_competition_doesnt_touch_a_career():
     events = j(game.take_recruit("quick"))["events"]
     done, _ = play(game, game.start_competition(events[0]["id"]))
     assert "week" not in done and game.career is None
+
+
+def test_final_results_show_the_place_in_each_segment():
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+    view, _ = play(game, game.start_competition("worlds"))
+    rows = view["standings"]
+    for segment in ("short", "free"):
+        for r in rows:
+            assert r[f"{segment}_place"] == 1 + sum(o[segment] > r[segment] for o in rows)
+
+
+def test_the_place_in_a_segment_not_skated_is_empty_and_ties_share_it():
+    from skaterrpg.competition import Competition, Entry
+
+    comp = Competition.__new__(Competition)
+    a, b, c = Entry("A", "", 60.0), Entry("B", "", 60.0), Entry("C", "", 50.0)
+    comp.entries = [a, b, c]
+    assert [comp.segment_place(e, "short") for e in (a, b, c)] == [1, 1, 3]
+    assert comp.segment_place(a, "free") is None

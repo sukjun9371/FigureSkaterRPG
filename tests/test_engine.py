@@ -327,3 +327,9 @@ def test_mentality_softens_a_mistake_in_a_combination():
 
     assert flow(50)[0] == load_rules().combo_flow["shaky"] < flow(90)[0] < 0
     assert flow(50)[1] == flow(90)[1]
+
+
+def test_top_goe_is_rare_even_for_a_well_trained_skater():
+    assert average_goe(Outcome.CLEAN, 0.4, 92) < 3
+    assert average_goe(Outcome.CLEAN, 0.4, 92) > average_goe(Outcome.CLEAN, 0.4, 75) > 0.5
+    assert sum(goe(Outcome.CLEAN, 0.4, 92, seed) == 5 for seed in range(200)) == 0

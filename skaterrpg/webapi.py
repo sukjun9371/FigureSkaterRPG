@@ -755,6 +755,7 @@ class WebGame:
         rows = []
         for i, e in enumerate(self.comp.standings(after), 1):
             rows.append({"place": i, "name": e.name, "club": e.club, "short": e.short, "free": e.free,
+                         "short_place": self.comp.segment_place(e, "short"), "free_place": self.comp.segment_place(e, "free"),
                          "total": e.total, "you": e.is_player,
                          "met": e.rival.met if e.rival else 0, "ahead": e.rival.losses if e.rival else 0})
         return rows

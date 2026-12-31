@@ -60,7 +60,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
 | PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47); repeated programs hardly raise the components (club D40); one mastery per spin, with flying and combination spins depending on the basic ones, and full energy at the start of a season (athlete D48); slower PCS growth (athlete D49) (competition spec 5.2; save format 11) | Merged |
 | PR #24 | 2026-12-31 | Injuries from training a tired skater (athlete D50); retiring at any time (club D41); candidates mostly 8 to 12, and paying to see three others after retiring (club D42); advertisements and donations by luck (club D43); save format 12 | Merged |
-| PR #25 | 2027-01-01 | Playtest feedback: fixes and changes collected while playing the live game | In progress |
+| PR #25 | 2027-01-01 | Playtest feedback, collected while playing the live game: stricter GOE (athlete D51); places in the short program and free skate in the final results; a lighter score sheet without explanations of rotation calls | In progress |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -170,9 +170,10 @@ Updated after every session and week.
 Clean GOE = effective consistency (50% gives 0, 80% gives +2, 95% gives +3)
 + typing speed (fast up to about +2, slow down to about -2)
 + stats (element stat and artistry, small)
-+ judge variation (mostly 0, sometimes +-1)
++ judge variation (up to one step either way)
 + jump quality (jumps only, a chance of +1 or +2, athlete D44)
-+ Perfectionist trait (+1). A clean element never goes below 0.
++ Perfectionist trait (+1), then the judges' strictness (athlete D51): 0.75 off, and only half of
+what is over +2 counts, so +5 stays rare. A clean element never goes below 0.
 
 Shaky starts at -2 and under-rotated at -3; typing speed moves each one step either way.
 A fall is always -5.

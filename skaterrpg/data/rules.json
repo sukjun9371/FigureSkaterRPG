@@ -113,6 +113,8 @@
   "goe_step": 0.10,
   "_jump_quality_comment": "Jump quality (an attribute with its own training) gives clean jumps a chance of extra GOE steps: (jump quality - from) / per_step on average. Up to from it changes nothing. PROVISIONAL.",
   "jump_quality": {"from": 40, "per_step": 35},
+  "_goe_comment": "How strict the judges are with a clean element (engine.decide_goe): strictness is taken off every clean element, and above high_from each further step needs more, only high_share of what is over it counts. PROVISIONAL.",
+  "goe": {"strictness": 0.75, "high_from": 2, "high_share": 0.5},
   "_choreo_goe_comment": "ISU Communication 2786 (2026-27): the choreographic sequence and spin have a fixed base value and gain or lose this many points per GOE step.",
   "choreo_goe_points": 0.5,
   "goe_min": -5,

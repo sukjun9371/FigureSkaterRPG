@@ -16,14 +16,7 @@ const SAVE_KEY = "figure-skater-rpg.career";
 const CHORD_MS = 220;  // both thumbs must land within this window
 const LEFT = ["L1", "L2", "L3"], RIGHT = ["R1", "R2", "R3"], ALL = LEFT.concat(RIGHT);
 const KEYS = { w: "L1", s: "L2", x: "L3", o: "R1", l: "R2", ".": "R3" };
-// What went differently on one jump, in words; "" if it went as planned.
-const CALL_TEXT = { q: "a quarter turn short", "<": "under-rotated", "<<": "downgraded" };
-function jumpNote(x) {
-  const what = [x.intended !== x.attempted ? `instead of ${x.intended}` : "", x.popped ? `popped to ${x.performed}` : "",
-    CALL_TEXT[x.rotation_call] || "", x.fell ? "fall" : ""].filter(Boolean);
-  return what.length ? `${x.attempted}: ${what.join(", ")}` : "";
-}
-
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
 const OUTCOME_CLASS = { clean: "o-clean", shaky: "o-shaky", "under-rotated": "o-under-rotated", fall: "o-fall" };
 
 const main = document.getElementById("main");
@@ -1067,9 +1060,8 @@ const Competition = {
   // -- after a segment
   sheet(v) {
     const rows = v.elements.map(e => {
-      const details = (e.execution || []).map(jumpNote).filter(Boolean).join(" · ");
       const info = e.info.split(" ").filter(x => !/^(q|<+)$/.test(x)).join(" ");  // the call is already behind the jump
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(info)}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
@@ -1079,7 +1071,7 @@ const Competition = {
       ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Missing from the program</b><br>${v.rule_violations.map(esc).join("<br>")}</div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
-        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.notes.length) ? `<p class="small muted">* = no value · +REP = 80% of the base value</p>` : ""}${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus: base value ×1.1, GOE unchanged</p>` : ""}</div>
+        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.notes.length) ? `<p class="small muted">* = no value · +REP = 80% of the base value</p>` : ""}${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus</p>` : ""}</div>
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
         <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table></div>
       ${this.standings(v.standings, v.segment)}
@@ -1093,18 +1085,20 @@ const Competition = {
   standings(rows, after) {
     const top = rows.filter((r, i) => i < 8 || r.you);
     const sp = rows.some(r => r.short !== null && r.short !== undefined);  // Novice: free skate only
+    const scored = (score, place) => `<td>${(score || 0).toFixed(2)}${after !== "short" && place ? `<br><span class="small muted">${ordinal(place)}</span>` : ""}</td>`;
     return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
       <tr><th class="l">Pl</th><th class="l">Skater</th>${sp ? "<th>SP</th>" : ""}${after === "short" ? "" : `${sp ? "<th>FS</th>" : ""}<th>Total</th>`}</tr>
-      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}${r.met ? `<br><span class="small muted">met ${r.met}×, you led ${r.ahead}</span>` : ""}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}${r.met ? `<br><span class="small muted">met ${r.met}×, you led ${r.ahead}</span>` : ""}</td>${sp ? scored(r.short, r.short_place) : ""}${after === "short" ? "" : `${sp ? scored(r.free, r.free_place) : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
     </table></div>`;
   },
 
   done(v) {
+    const you = v.standings.find(r => r.you);
     if (this.mode === "career") writeSave();
     render(`
       <h3>${esc(v.event)}</h3>
       <h2>${v.place === 1 ? "Gold!" : v.place <= 3 ? "On the podium!" : "Final placing"}</h2>
-      <div class="card"><p class="el-code">${v.place} <span class="muted small">of ${v.of}</span></p><p class="mono">Total ${v.total.toFixed(2)}</p></div>
+      <div class="card"><p class="el-code">${v.place} <span class="muted small">of ${v.of}</span></p><p class="mono">Total ${v.total.toFixed(2)}</p>${you.short_place ? `<p class="small">Short program ${ordinal(you.short_place)} · Free skate ${ordinal(you.free_place)}</p>` : ""}</div>
       ${v.earned && v.earned.length ? `<div class="banner">${v.earned.map(esc).join("<br>")}</div>` : ""}
       ${this.standings(v.standings, "free")}
       <button class="btn primary" id="back">${this.mode === "career" ? "Back to the week" : "Back to the start"}</button>`);

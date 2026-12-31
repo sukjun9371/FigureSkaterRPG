@@ -107,6 +107,13 @@ class Competition:
             parts.append(f"{gap(at + 1)} ahead of place {at + 2}")
         return f"Place {at + 1} after the short: {', '.join(parts)}."
 
+    def segment_place(self, entry: Entry, segment: str) -> int | None:
+        """Her place in one segment alone; equal scores share it. None if it wasn't skated."""
+        score = getattr(entry, segment)
+        if score is None:
+            return None
+        return 1 + sum((getattr(e, segment) or 0) > score for e in self.entries)
+
     def standings(self, after: str) -> list[Entry]:
         """Ranking after 'short' (by short score) or 'free' (by total)."""
         if after == "short":

@@ -237,7 +237,7 @@ def run_competition(
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
         result = competition.skate(segment)
         print("\n" + format_segment(result, event.name))
-        print("\n" + format_standings(competition.standings(segment), segment))
+        print("\n" + format_standings(competition.standings(segment), segment, competition.segment_place))
     if competition.restore_programs():
         print("\nHer free skate is back to the program she came with.")
     final = competition.standings("free")
