@@ -3,22 +3,22 @@ code,name,type,family,level,base_value,keys,stat,layout,difficulty
 1S,Single Salchow,jump,S,,0.40,2,jumping,jump_easy,5
 1Lo,Single Loop,jump,Lo,,0.50,2,jumping,jump_easy,8
 1F,Single Flip,jump,F,,0.50,2,jumping,jump_easy,8
-1Lz,Single Lutz,jump,Lz,,0.60,2,jumping,jump_easy,10
-1A,Single Axel,jump,A,,1.10,2,jumping,jump_easy,20
-2T,Double Toe Loop,jump,T,,1.30,3,jumping,jump_easy,25
-2S,Double Salchow,jump,S,,1.30,3,jumping,jump_easy,25
-2Lo,Double Loop,jump,Lo,,1.70,3,jumping,jump_easy,30
-2F,Double Flip,jump,F,,1.80,3,jumping,jump_easy,32
-2Lz,Double Lutz,jump,Lz,,2.10,3,jumping,jump_easy,35
-2A,Double Axel,jump,A,,3.30,4,jumping,jump_mid,48
-3T,Triple Toe Loop,jump,T,,4.20,4,jumping,jump_mid,52
-3S,Triple Salchow,jump,S,,4.30,4,jumping,jump_mid,54
-3Lo,Triple Loop,jump,Lo,,4.90,4,jumping,jump_mid,58
-3F,Triple Flip,jump,F,,5.30,5,jumping,jump_hard,63
-3Lz,Triple Lutz,jump,Lz,,5.90,5,jumping,jump_hard,67
-3A,Triple Axel,jump,A,,8.00,5,jumping,jump_hard,85
-4T,Quad Toe Loop,jump,T,,9.50,6,jumping,jump_hard,90
-4S,Quad Salchow,jump,S,,9.70,6,jumping,jump_hard,92
+1Lz,Single Lutz,jump,Lz,,0.60,3,jumping,jump_easy,10
+1A,Single Axel,jump,A,,1.10,3,jumping,jump_easy,20
+2T,Double Toe Loop,jump,T,,1.30,4,jumping,jump_easy,25
+2S,Double Salchow,jump,S,,1.30,4,jumping,jump_easy,25
+2Lo,Double Loop,jump,Lo,,1.70,4,jumping,jump_easy,30
+2F,Double Flip,jump,F,,1.80,4,jumping,jump_easy,32
+2Lz,Double Lutz,jump,Lz,,2.10,5,jumping,jump_easy,35
+2A,Double Axel,jump,A,,3.30,5,jumping,jump_mid,48
+3T,Triple Toe Loop,jump,T,,4.20,6,jumping,jump_mid,52
+3S,Triple Salchow,jump,S,,4.30,6,jumping,jump_mid,54
+3Lo,Triple Loop,jump,Lo,,4.90,6,jumping,jump_mid,58
+3F,Triple Flip,jump,F,,5.30,7,jumping,jump_hard,63
+3Lz,Triple Lutz,jump,Lz,,5.90,7,jumping,jump_hard,67
+3A,Triple Axel,jump,A,,8.00,8,jumping,jump_hard,85
+4T,Quad Toe Loop,jump,T,,9.50,9,jumping,jump_hard,90
+4S,Quad Salchow,jump,S,,9.70,10,jumping,jump_hard,92
 LSpB,Layback Spin (Base),spin,LSp,0,1.40,3,spinning,spin,5
 LSp1,Layback Spin Level 1,spin,LSp,1,1.80,3,spinning,spin,15
 LSp2,Layback Spin Level 2,spin,LSp,2,2.30,4,spinning,spin,30

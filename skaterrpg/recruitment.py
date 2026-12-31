@@ -26,13 +26,13 @@ from __future__ import annotations
 
 import random
 
-from .capability import can_train, ladder, training
+from .capability import can_train, can_train_combo, combo_training, ladder, training
 from .choreography import quality_limit
 from .condition import roll_condition
 from .data_loader import load_calendar, load_catalog, load_club_rules, load_names, load_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Rules, Skater
 from .programs import build_programs
-from .training import competition_energy, rest, train_attribute, train_element, weekly_recovery
+from .training import competition_energy, rest, train_attribute, train_combo, train_element, weekly_recovery
 
 JUMP_FAMILIES = ["T", "S", "Lo", "F", "Lz", "A"]
 # The coach first builds what the standard programs need (D9): triples and
@@ -127,6 +127,13 @@ def _coach_pick(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, rn
     return min(pool, key=key)
 
 
+def _combo_pick(skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> ElementDef | None:
+    """The next jump to learn in combination: as soon as the solo jump allows it."""
+    goal = rules.combo_jumps["coach_goal"]
+    return next((catalog[c] for c in rules.combo_jumps["coach"]
+                 if combo_training(skater, catalog[c]) < goal and can_train_combo(skater, catalog[c], rules)[0]), None)
+
+
 def _attribute_pick(skater: Skater, rules: Rules) -> str | None:
     """The trainable attribute furthest behind its potential, or None."""
     share = {a: skater.stat(a) / max(1, skater.potential_of(a)) for a in rules.training["attributes"]}
@@ -142,8 +149,11 @@ def _childhood_session(skater: Skater, catalog: dict[str, ElementDef], rules: Ru
         return
     attribute = _attribute_pick(skater, rules)
     element = None if attribute and rng.random() < rules.recruitment["attribute_share"] else _coach_pick(skater, catalog, rules, rng)
-    if element is not None:
-        train_element(skater, element, catalog, rules, rng)
+    combo = _combo_pick(skater, catalog, rules) if element is not None and element.is_jump else None
+    if combo is not None:
+        train_combo(skater, combo, catalog, rules, rng, can_overcome=False)
+    elif element is not None:
+        train_element(skater, element, catalog, rules, rng, can_overcome=False)
     elif attribute:
         train_attribute(skater, attribute, rules, rng)
     else:

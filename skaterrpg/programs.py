@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections import Counter
 from itertools import combinations, permutations, product
 
+from .capability import skill
 from .engine import parse_element
 from .judging import LANDING, judge_program
 from .models import ElementDef, ElementType, Program, Rules, Skater
@@ -105,11 +106,11 @@ def program_warnings(program: Program, skater: Skater, catalog: dict[str, Elemen
             parts = parse_element(code, catalog)
         except ValueError:
             continue
-        for part in parts:
-            value = skater.consistency.get(part.code, 0)
-            if value < learned and part.code not in seen:
-                seen.add(part.code)
-                warnings.append(f"{part.code} is only {value}% trained (under {learned}%): beyond her, it will rarely land")
+        for n, part in enumerate(parts):
+            value, name = skill(skater, part, n > 0), ("+" if n else "") + part.code
+            if value < learned and name not in seen:
+                seen.add(name)
+                warnings.append(f"{name} is only {value}% trained (under {learned}%): beyond her, it will rarely land")
     return warnings
 
 
@@ -130,8 +131,18 @@ FOLLOW_UP_FAMILIES = ("T", "Lo")  # second/third jumps of a combination
 # different combinations).
 
 
-def _value(element: ElementDef, skater: Skater) -> float:
-    return element.base_value * (skater.consistency.get(element.code, 0) / 100) ** 2
+def _value(element: ElementDef, skater: Skater, after_jump: bool = False) -> float:
+    return element.base_value * (skill(skater, element, after_jump) / 100) ** 2
+
+
+def _follow_ups(jumps: list[ElementDef], skater: Skater, learned: int, top_rank: int = 9) -> list[ElementDef]:
+    """The three best jumps she can put behind another one, the most valuable
+    first. If she has learned none in combination, the one that comes closest."""
+    options = [j for j in jumps if j.family in FOLLOW_UP_FAMILIES and j.rank <= top_rank]
+    good = [j for j in options if skill(skater, j, True) >= learned]
+    if not good:
+        return sorted(options, key=lambda e: (-skill(skater, e, True), e.difficulty))[:1]
+    return sorted(good, key=lambda e: _value(e, skater, True), reverse=True)[:3]
 
 
 def _usable(elements: list[ElementDef], skater: Skater, learned: int) -> list[ElementDef]:
@@ -170,11 +181,11 @@ def build_programs(skater: Skater, catalog: dict[str, ElementDef], rules: Rules)
         chosen = max(sets, key=lambda c: sum(spin_score(best_spin[f]) for f in c))
         return [best_spin[f].code for f in sorted(chosen, key=lambda f: spin_score(best_spin[f]), reverse=True)]
 
-    value = lambda codes: sum(_value(catalog[c], skater) for c in codes)  # noqa: E731
+    value = lambda codes: sum(_value(catalog[c], skater, n > 0) for n, c in enumerate(codes))  # noqa: E731
     axels = [j for j in jumps if j.family == "A"] or [catalog["1A"]]
     by_value = lambda js: sorted(js, key=lambda e: _value(e, skater), reverse=True)  # noqa: E731
-    follow = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES])[:3]
-    follow_doubles = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES and j.rank <= 2])[:3]
+    follow = _follow_ups(of_type(ElementType.JUMP), skater, learned)
+    follow_doubles = _follow_ups(of_type(ElementType.JUMP), skater, learned, 2)
     firsts = by_value(jumps)[:6]
     combos = [[a.code, b.code] for a in firsts for b in follow if a.code != b.code]
     combos += [[a.code, b.code, c.code] for a in firsts for b in follow_doubles for c in follow_doubles
@@ -263,7 +274,7 @@ def build_short(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, sp
     pool = [e for e in jumps if e.family != "A" and e.rank in spec["combination_ranks"]]
 
     def worth(layout: tuple[ElementDef, ...]) -> tuple:
-        return sum(_value(e, skater) for e in layout), -sum(e.difficulty for e in layout)
+        return sum(_value(e, skater, n == 2) for n, e in enumerate(layout)), -sum(e.difficulty for e in layout)
 
     options = [(solo, a, b) for solo in solos for a in pool for b in pool
                if b.family in FOLLOW_UP_FAMILIES and len({solo.code, a.code, b.code}) == 3
@@ -281,9 +292,9 @@ def build_free(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, spe
     all_jumps = [e for e in catalog.values() if e.is_jump and e.rank <= top]
     jumps = _usable(all_jumps, skater, rules.capability["learned"])
     by_value = lambda js: sorted(js, key=lambda e: _value(e, skater), reverse=True)  # noqa: E731
-    value = lambda codes: sum(_value(catalog[c], skater) for c in codes)  # noqa: E731
-    follow = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES])[:3]
-    doubles = by_value([j for j in jumps if j.family in FOLLOW_UP_FAMILIES and j.rank <= 2])[:3]
+    value = lambda codes: sum(_value(catalog[c], skater, n > 0) for n, c in enumerate(codes))  # noqa: E731
+    follow = _follow_ups(all_jumps, skater, rules.capability["learned"])
+    doubles = _follow_ups(all_jumps, skater, rules.capability["learned"], 2)
     firsts = by_value(jumps)[:6]
     candidates = [[j.code] for j in jumps] + [[a.code, b.code] for a in firsts for b in follow if a.code != b.code]
     if spec["max_jumps_per_combination"] > 2:

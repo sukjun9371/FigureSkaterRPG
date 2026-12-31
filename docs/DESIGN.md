@@ -56,7 +56,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #18 | 2026-12-30 | Club management: money, training upgrades, choreography and costumes, club reputation, retiring and recruiting the next skater (club D27 to D34); seasons named by age and level; changing the free skate after the short; random Grand Prix hosts, earlier invitations | Merged |
 | PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | Merged |
 | PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
-| PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | In review |
+| PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
+| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -99,8 +100,8 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 ### 3.2 The element mini-game (the player's skill)
 
 *Two versions of the same rules:* the **terminal** (keys below) and the **web version**
-(phone first): six big buttons, three per thumb. Jumps alternate thumbs (hard jumps add
-a two-thumb chord), spins stay on one thumb, step sequences zigzag. The sequence is
+(phone first): six big buttons, three per thumb (left blue, right red). Every jump has its own
+fixed hand pattern with two-thumb presses (`jump_patterns`, athlete D40), spins stay on one thumb, step sequences zigzag. The sequence is
 hidden until the player taps Ready. On a computer the six buttons are W S X / O L .
 
 For each element a key sequence appears, with a **live timer bar** that shrinks
@@ -124,7 +125,7 @@ turn green (right) or red (wrong), and the next key is shown in [brackets].
 | Mid jump (2A, 3T, 3S, 3Lo) | `Q W Z X` / `P O . ,` |
 | Hard jump (3F, 3Lz, 3A, quads) | `1 2 Q Z` / `9 0 . /` |
 
-- **Length:** harder elements have more keys (2A: 4, 3Lz: 5, a level 4 spin: 6).
+- **Length:** harder elements have more keys (2A: 5, 3Lz: 7, a level 4 spin: 6), and jumps worth more leave less time per key.
 - **Time limit** grows with the skater's effective consistency and composure: a skater
   in form gets more time.
 - **Combinations play as one element:** one Space, one shared timer bar with the time of
@@ -132,7 +133,8 @@ turn green (right) or red (wrong), and the next key is shown in [brackets].
   the first jump carries over. Each jump is judged on its own, and **a fall ends the
   combination** (later jumps are not done and score nothing).
 - **Surprise key:** while typing, one key a little ahead can change (magenta with `!`).
-  Chance per layout: easy jump 10%, spin 15%, step 20%, mid jump 20%, hard jump 30%.
+  Chance per layout: easy jump 15%, spin 20%, step 25%, mid jump 28%, hard jump 38%, for a
+  composure of 50. A nervous skater has more, a calm one fewer (athlete D41).
 - Backspace fixes a key but the clock keeps running.
 
 ### 3.3 The skater's luck (her skill)
@@ -150,7 +152,7 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 | Program familiarity | low familiarity lowers it |
 | Energy, composure | low energy or nerves lower it |
 | Stamina | low stamina hurts the second half of the free skate |
-| Combination | the 2nd and later jumps are a little harder (x0.95) |
+| Combination | the 2nd and later jumps count her training in combination and are harder (x0.85), athlete D42 |
 
 **Chance to hold a perfectly typed element:**
 - At 50% or more (learned): `1 - (100 - consistency)% x 0.35`. 80% gives 93%, 99% gives 99.65%.
@@ -166,6 +168,7 @@ Clean GOE = effective consistency (50% gives 0, 80% gives +2, 95% gives +3)
 + typing speed (fast up to about +2, slow down to about -2)
 + stats (element stat and artistry, small)
 + judge variation (mostly 0, sometimes +-1)
++ jump quality (jumps only, a chance of +1 or +2, athlete D44)
 + Perfectionist trait (+1). A clean element never goes below 0.
 
 Shaky starts at -2 and under-rotated at -3; typing speed moves each one step either way.

@@ -38,9 +38,9 @@ def test_fall_is_independent_of_rotation_call():
 def test_jump_mastery_is_the_primary_execution_input():
     skater = load_skater()
     skater.consistency["3Lz"] = 95
-    high = effective_jump_mastery(skater, "3Lz")
+    high = effective_jump_mastery(skater, load_catalog()["3Lz"])
     skater.consistency["3Lz"] = 30
-    low = effective_jump_mastery(skater, "3Lz")
+    low = effective_jump_mastery(skater, load_catalog()["3Lz"])
     assert high > low
     assert high - low > 40
 

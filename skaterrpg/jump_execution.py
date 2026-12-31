@@ -9,6 +9,7 @@ from __future__ import annotations
 import random
 from dataclasses import asdict, dataclass
 
+from .capability import skill
 from .models import ElementDef, ElementType, Outcome, Skater
 
 
@@ -47,12 +48,13 @@ def lower_rotation(code: str, catalog: dict[str, ElementDef]) -> ElementDef | No
 
 def effective_jump_mastery(
     skater: Skater,
-    attempted_code: str,
+    attempted: ElementDef,
     condition_modifier: float = 0.0,
     pressure: float = 50.0,
+    after_jump: bool = False,
 ) -> float:
     """Jump mastery is weighted most heavily; other attributes are modifiers."""
-    mastery = skater.consistency.get(attempted_code, 0.0)
+    mastery = skill(skater, attempted, after_jump)
     value = (
         mastery * 0.82
         + skater.stat("jumping") * 0.08
@@ -73,6 +75,7 @@ def resolve_jump_execution(
     rng: random.Random,
     condition_modifier: float = 0.0,
     pressure: float = 50.0,
+    after_jump: bool = False,  # the second or third jump of a combination
 ) -> JumpExecution:
     """Resolve pop, rotation call, and fall as distinct execution dimensions.
 
@@ -80,7 +83,7 @@ def resolve_jump_execution(
     challenge. A fall signal sets the fall event, but does not force a
     rotation call. The model can also produce q, <, <<, or a pop independently.
     """
-    effective = effective_jump_mastery(skater, attempted_code, condition_modifier, pressure)
+    effective = effective_jump_mastery(skater, catalog[attempted_code], condition_modifier, pressure, after_jump)
     lower = lower_rotation(attempted_code, catalog)
 
     pop_chance = 0.0002 + 0.12 * (1.0 - effective / 100.0) ** 3

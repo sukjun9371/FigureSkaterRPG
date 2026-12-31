@@ -449,3 +449,7 @@ Owner's request for a little customization. The player can change the skater's n
 ### D38. Starting ages center on 10 to 14 (2026-12-30)
 
 Owner's request. The three skaters of a new career are still 6 to 19 and never the same age, but about 80% of them are 10 to 14 (`first_age_weights` in `rules.json`, PROVISIONAL). The off-season search keeps its own ages, because a club's reputation opens older ones.
+
+### D39. Keep or replace the programs at the start of a season (2026-12-31)
+
+Owner's request. After choosing her category, and before the season plan, the player keeps each program or makes a new one. For a new one the layout is designed first (from the old or a suggested layout; free, nothing changes yet), then the choreography is bought: **cheap, moderate or fancy** (the tiers of D30, renamed; same prices and quality), which decides its quality. A program that is kept now also keeps its elements; before, the layout was rebuilt every season. It is only replaced when she changes category or the season's rules no longer allow it. A new career asks too. Choreography can still be bought later in the season.

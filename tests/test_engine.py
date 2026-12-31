@@ -91,7 +91,7 @@ def test_combination_is_one_attempt_per_jump():
     executor = Scripted(Outcome.CLEAN, Outcome.CLEAN, Outcome.CLEAN)
     element = skate_one("3S+2T+2Lo", executor)
     assert [t.part for t in executor.tasks] == ["jump 1 of 3: 3S", "jump 2 of 3: 2T", "jump 3 of 3: 2Lo"]
-    assert [t.n_keys for t in executor.tasks] == [4, 3, 3]
+    assert [t.n_keys for t in executor.tasks] == [6, 4, 4]
     assert element.executed == "3S+2T+2Lo"
     assert element.base_value == 7.30
 
@@ -128,7 +128,7 @@ def test_second_jump_of_a_combination_is_harder_before_flow():
     parts = [catalog["3T"], catalog["3T"]]
     plan = ComboPlan(1, "3T+3T", parts, skater, Program("free", ["3T+3T"]), 0, 1, rules)
     first, second = plan.planned
-    assert second.consistency < first.consistency  # the 0.95 combination factor
+    assert second.consistency < first.consistency  # combo_consistency_factor
 
 
 def test_landing_changes_the_next_jump():  # clean helps, bad landings hurt

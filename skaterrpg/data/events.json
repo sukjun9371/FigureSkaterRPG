@@ -6,18 +6,18 @@
     "jgp": ["Junior Grand Prix: Riga", "Junior Grand Prix: Gdansk", "Junior Grand Prix: Bangkok", "Junior Grand Prix: Ankara", "Junior Grand Prix: Budapest", "Junior Grand Prix: Ljubljana", "Junior Grand Prix: Yokohama", "Junior Grand Prix: Ostrava"]
   },
   "events": [
-    {"id": "jgp_qualifier", "name": "Junior Grand Prix National Qualifier", "level": "National", "field_size": 12, "tier": 2, "strength": 69, "categories": ["junior"], "entry": "jgp_qualifier"},
-    {"id": "club_cup", "name": "Autumn Club Cup", "level": "Local", "field_size": 8, "tier": 0, "strength": 61},
+    {"id": "jgp_qualifier", "name": "Junior Grand Prix National Qualifier", "level": "National", "field_size": 12, "tier": 2, "strength": 62, "categories": ["junior"], "entry": "jgp_qualifier"},
+    {"id": "club_cup", "name": "Autumn Club Cup", "level": "Local", "field_size": 8, "tier": 0, "strength": 59},
     {"id": "jgp_1", "name": "Junior Grand Prix: Riga", "level": "International series", "field_size": 12, "tier": 3, "strength": 72, "categories": ["junior"], "entry": "jgp", "recognized": true},
-    {"id": "autumn_classic", "name": "Autumn Classic", "level": "Regional open", "field_size": 10, "tier": 1, "strength": 67, "recognized": true},
-    {"id": "regional", "name": "Regional Championships", "level": "Regional", "field_size": 12, "tier": 1, "strength": 66, "entry": "regional"},
+    {"id": "autumn_classic", "name": "Autumn Classic", "level": "Regional open", "field_size": 10, "tier": 1, "strength": 62, "recognized": true},
+    {"id": "regional", "name": "Regional Championships", "level": "Regional", "field_size": 12, "tier": 1, "strength": 61, "entry": "regional"},
     {"id": "jgp_2", "name": "Junior Grand Prix: Gdansk", "level": "International series", "field_size": 12, "tier": 3, "strength": 72, "categories": ["junior"], "entry": "jgp", "recognized": true},
     {"id": "grand_prix", "name": "Grand Prix: Skate Canada", "level": "International series", "field_size": 12, "tier": 3, "strength": 74, "categories": ["senior"], "entry": "gp", "recognized": true},
     {"id": "grand_prix_2", "name": "Grand Prix: Sapporo", "level": "International series", "field_size": 12, "tier": 3, "strength": 74, "categories": ["senior"], "entry": "gp", "recognized": true},
     {"id": "jgp_final", "name": "Junior Grand Prix Final", "level": "International series", "field_size": 6, "tier": 3, "strength": 76, "categories": ["junior"], "entry": "jgp_final"},
     {"id": "gp_final", "name": "Grand Prix Final", "level": "International series", "field_size": 6, "tier": 3, "strength": 78, "categories": ["senior"], "entry": "gp_final"},
-    {"id": "nationals", "name": "National Championships", "level": "National", "field_size": 16, "tier": 2, "strength": 70, "entry": "nationals"},
-    {"id": "winter_open", "name": "Winter Open", "level": "Local", "field_size": 10, "tier": 0, "strength": 63},
+    {"id": "nationals", "name": "National Championships", "level": "National", "field_size": 16, "tier": 2, "strength": 63, "entry": "nationals"},
+    {"id": "winter_open", "name": "Winter Open", "level": "Local", "field_size": 10, "tier": 0, "strength": 60},
     {"id": "world_juniors", "name": "World Junior Championships", "level": "World", "field_size": 24, "tier": 3, "strength": 73, "categories": ["junior"], "entry": "worlds"},
     {"id": "worlds", "name": "World Championships", "level": "World", "field_size": 24, "tier": 3, "strength": 75, "categories": ["senior"], "entry": "worlds"}
   ]

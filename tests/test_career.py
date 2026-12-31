@@ -326,8 +326,8 @@ def test_unknown_old_skater_gets_potential_equal_to_current():
     data = version1_save()
     data["skater"]["name"] = "Someone New"
     s = Career.from_dict(data).skater
-    assert {k: v for k, v in s.potential.items() if k not in ("musicality", "mentality")} == \
-        {k: v for k, v in s.stats.items() if k not in ("musicality", "mentality")}
+    later = ("musicality", "mentality", "jump_quality")  # added by save upgrades, with room to train
+    assert {k: v for k, v in s.potential.items() if k not in later} == {k: v for k, v in s.stats.items() if k not in later}
 
 
 def test_saves_from_a_newer_game_are_refused():

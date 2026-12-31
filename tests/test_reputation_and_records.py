@@ -51,7 +51,7 @@ def test_a_version_7_save_is_credited_for_its_results():
         del data["skater"][key]
     again = Career.from_dict(data)
     assert again.skater.reputation == career.skater.reputation > 0
-    assert again.skater.limit_raised == {} and again.skater.stats == career.skater.stats
+    assert again.skater.limit_raised == {} and {**career.skater.stats, "jump_quality": 40} == again.skater.stats
 
 
 def test_record_reports_reputation():

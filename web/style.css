@@ -248,3 +248,14 @@ details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .topbar .link { white-space: nowrap; }
 .field { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; gap: 10px; margin: 8px 0; font-size: 0.9rem; }
 .field input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--ice); color: var(--ink); font: 600 16px var(--font-body); }
+
+/* a jump's button pattern: blue left thumb, red right thumb, half and half = both */
+.hands { display: flex; gap: 4px; margin: 4px 0 2px; }
+.hands.key { display: inline-flex; margin: 0; }
+.hands i { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+.hands i.R { background: var(--red); }
+.hands i.B { width: 18px; border-radius: 5px; background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%); }
+
+/* a long combination: smaller steps, so all of it fits above the pad */
+.parts.many .step { grid-template-columns: repeat(2, 9px); grid-template-rows: repeat(3, 9px); column-gap: 7px; row-gap: 3px; padding: 5px 6px; }
+.parts.many .step .dot { width: 9px; height: 9px; }

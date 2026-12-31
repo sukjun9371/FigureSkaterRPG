@@ -18,12 +18,12 @@ import random
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 
-from .capability import ceiling, training
+from .capability import ceiling, combo_ceiling, combo_training, training
 from .competition_categories import eligible_categories, programs_for_category
 from .data_loader import load_rival_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
 from .recruitment import CORE_JUMP_RANK, CORE_SPINS, CORE_TOP_RANK, roll_affinities, roll_start_age
-from .training import element_gain
+from .training import combo_gain, element_gain
 
 LEVELS = ("Local", "Regional", "National", "International")
 
@@ -105,6 +105,10 @@ def quick_training(skater: Skater, weeks: float, catalog: dict[str, ElementDef],
             gain = element_gain(skater, rung, rules, _Average)
             skater.consistency[rung.code] = training(skater, rung) + gain
             left, done, jumps_done = left - 1, done + 1, jumps_done + rung.is_jump
+            while left > 0 and rung.code in rules.combo_jumps["coach"] and (  # as in the childhood, next to the solo jump
+                    combo_training(skater, rung) < min(rules.combo_jumps["coach_goal"], combo_ceiling(skater, rung, rules))):
+                skater.combo[rung.code] = combo_training(skater, rung) + combo_gain(skater, rung, rules, _Average)
+                left, done, jumps_done = left - 1, done + 1, jumps_done + 1
             if skater.consistency[rung.code] >= min(goal, top):
                 queue.pop(0)
                 if top < learned:  # she will never learn this one, so nothing above it either

@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import random
 
-from .capability import LEARNED, LEARNING, LOCKED, MASTERED, NEW, ceiling, ladder, status, training
+from .capability import (LEARNED, LEARNING, LOCKED, MASTERED, NEW, can_train_combo, ceiling, combo_status, combo_training, ladder, skill,
+                         status, training)
 from .competition import Competition
 from .competition_categories import CATEGORY_LABELS, eligible_categories
 from .condition import condition_modifier
@@ -112,6 +113,11 @@ def show_capabilities(skater: Skater, catalog: dict[str, ElementDef], rules: Rul
             row = {r.rank: r for r in ladder(e, catalog)}
             cells = [element_cell(skater, row[k], catalog, rules) if k in row else " " * 11 for k in (1, 2, 3, 4)]
             print(f"  {FAMILY_NAMES.get(family, family):<16}" + "".join(cells))
+    print(f"\n  {'IN COMBINATION':<16}(as the second or third jump; opens at {rules.combo_jumps['unlock_at']}% of the solo jump)")
+    for (kind, family), e in families.items():
+        if kind is ElementType.JUMP:
+            cells = [f"{f'{combo_training(skater, r):>3} {MARKS[combo_status(skater, r, rules)]}':<11}" for r in ladder(e, catalog)]
+            print(f"  {'+' + FAMILY_NAMES.get(family, family):<16}" + "".join(cells))
 
     print(f"\n  {'SPINS / STEPS':<22}" + "".join(f"{h:<11}" for h in ("base", "level 1", "level 2", "level 3", "level 4")))
     for (kind, family), e in families.items():
@@ -146,11 +152,19 @@ def pick_element(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, p
     return pick_from(kind, skater, catalog, rules, prompt)
 
 
+def pick_combo_jump(skater: Skater, catalog: dict[str, ElementDef], rules: Rules, prompt: str,
+                    elements: list[ElementDef] | None = None) -> ElementDef:
+    """A jump to do behind another one, with her training for it in combination."""
+    elements = elements or [e for e in catalog.values() if e.is_jump]
+    return elements[choose(prompt, [f"+{e.code:<6}{e.name:<38}{combo_training(skater, e):>3}%  {combo_status(skater, e, rules):<10}"
+                                    f"{can_train_combo(skater, e, rules)[1]}" for e in elements])]
+
+
 def describe_planned(code: str, skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> str:
     """'3Lz+3T   68/85%   learned/mastered' for a program line."""
     parts = parse_element(code, catalog)
-    pct = "/".join(str(training(skater, p)) for p in parts) + "%"
-    statuses = "/".join(status(skater, p, catalog, rules) for p in parts)
+    pct = "/".join(str(skill(skater, p, n > 0)) for n, p in enumerate(parts)) + "%"
+    statuses = "/".join(combo_status(skater, p, rules) if n else status(skater, p, catalog, rules) for n, p in enumerate(parts))
     return f"{code:<12}{pct:<10}{statuses}"
 
 
@@ -174,10 +188,11 @@ def pick_executor(rules: Rules, rng: random.Random, auto: bool | None = None, no
         executor = KeyPressExecutor(rules.keys, rng, luck_scale=rules.luck_scale, learned_at=learned, floor=rules.landing_floor)
     print("\nFor each element you'll see keys to type, e.g.")
     print("  SPIN  A  S  D  F      STEP  E  R  T  Y      JUMP  Q  P  1  0  (left, right, left...)")
+    print("Every jump has its own left/right pattern; a toe loop always goes left right right left left ...")
     print("Harder jumps reach further: easy Q W / O P, mid adds Z X / . ,  hard adds 1 2 / 9 0 /")
     if live:
         print("Press Space when ready, then type the keys before the bar runs out (no Enter needed).")
-        print("Watch out: sometimes a key ahead of you changes (shown in magenta with '!').")
+        print("Watch out: sometimes a key ahead of you changes (magenta with '!'), more often when she is nervous (low composure).")
     else:
         print("Type them (spaces optional) and press Enter before time runs out.")
     print("A combination is one element; a fall ends it. A clean landing helps the next jump, a bad one hurts.")

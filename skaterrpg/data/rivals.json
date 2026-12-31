@@ -1,6 +1,6 @@
 {
   "_comment": "Rivals (rivals.py). PROVISIONAL, all of it. An event's strength (events.json) is the average talent of a new opponent there, on the 0-100 scale of the attributes; a recruit of the player averages 70. level_strength: what counts as normal at Local, Regional, National and International level.",
-  "level_strength": [61, 66, 70, 74],
+  "level_strength": [59, 61, 63, 74],
   "_reputation_comment": "Reputation of a rival by her level, plus reputation_per_ability for each point of ability above what is normal there; at most the category limit in rules.json.",
   "_choreo_comment": "Better choreography at higher levels, as the player's club can buy it.",
   "choreo_by_level": [0, 4, 9, 15],
@@ -21,7 +21,7 @@
   "familiarity_start": 45,
   "familiarity_per_week": 1.5,
   "_return_comment": "Chance that a rival she has met enters an event, by her level minus the event's (0 = her own level, -1 = one level above her: only if her ability is within guest_margin of the event's strength). When many could come, the chances shrink so that about known_share of the field is known; it is not a fixed share.",
-  "return_chance": {"-1": 0.3, "0": 0.6, "1": 0.25},
+  "return_chance": {"-1": 0.3, "0": 0.6, "1": 0.1},
   "known_share": 0.6,
   "guest_margin": 5,
   "move_up_margin": 2,

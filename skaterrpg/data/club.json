@@ -33,7 +33,7 @@
     "multipliers": [1.0, 1.05, 1.1, 1.15, 1.2],
     "costs": [400, 900, 1800, 3200],
     "areas": {
-      "jump": {"label": "Jump training", "about": "Jumps and the Jumping attribute", "price": 1.25, "attributes": ["jumping"]},
+      "jump": {"label": "Jump training", "about": "Jumps, combinations and jump quality", "price": 1.25, "attributes": ["jumping", "jump_quality"]},
       "spin": {"label": "Spin training", "about": "Spins and the Spinning attribute", "price": 1.0, "attributes": ["spinning"]},
       "skating": {"label": "Skating development", "about": "Skating skills, footwork and step sequences", "price": 1.0, "attributes": ["skating_skills", "footwork"]},
       "artistic": {"label": "Artistic development", "about": "Musicality, artistry and choreographic elements", "price": 1.0, "attributes": ["musicality", "artistry"]},
@@ -44,9 +44,9 @@
   "_choreography_comment": "Choreography (D25). quality: range by tier; exceptional_chance: how often exceptional_bonus comes on top. growth_room: how far practice, competitions (growth_share of what is left each time) and a yearly refresh (refresh_share) can still raise it, never past best_quality. Commissioning after the off-season costs mid_season_factor. Keeping a program is free.",
   "choreography": {
     "tiers": {
-      "basic": {"label": "Basic", "cost": 300, "quality": [45, 58]},
-      "professional": {"label": "Professional", "cost": 1000, "quality": [58, 71]},
-      "elite": {"label": "Elite", "cost": 2500, "quality": [70, 83]}
+      "basic": {"label": "Cheap", "cost": 300, "quality": [45, 58]},
+      "professional": {"label": "Moderate", "cost": 1000, "quality": [58, 71]},
+      "elite": {"label": "Fancy", "cost": 2500, "quality": [70, 83]}
     },
     "exceptional_chance": 0.08, "exceptional_bonus": 7,
     "best_quality": 97, "growth_room": 12, "growth_share": 0.05,

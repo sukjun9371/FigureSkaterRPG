@@ -11,7 +11,7 @@ class FakePlan:
     def __init__(self, judgment):
         self.skater = SimpleNamespace(
             competitive_judgment=judgment,
-            consistency={"3T": 0, "2T": 100},
+            consistency={"3T": 0, "2T": 100}, combo={"3T": 0, "2T": 100},
         )
         self.parts = [
             SimpleNamespace(code="3Lz", base_value=5.9),

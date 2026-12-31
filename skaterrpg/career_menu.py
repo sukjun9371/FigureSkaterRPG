@@ -9,12 +9,11 @@ from __future__ import annotations
 import random
 
 from . import season_plan
-from .capability import can_practise
+from .capability import can_practise, can_train_combo
 from .career import Career, save_career
-from . import choreography, scouting
-from .choreography import carry_over
+from . import choreography, scouting, season_programs
 from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
-from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems, programs_for_category,
+from .competition_categories import (CATEGORY_LABELS, get_segment_rules, program_problems,
                                      planned_base, season_id, segments_for_category)
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .layout import Row, choices, most_jumps, move_row, program_rows, set_row
@@ -24,13 +23,14 @@ from .records import career_record
 from .rivals import rivals_view
 from .scoresheet import SEGMENT_NAMES
 from .scoring import bonus_positions
-from .training import can_train_attribute, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_element
+from .training import can_train_attribute, competition_energy, edit_familiarity, rest, run_through, train_attribute, train_combo, train_element
 from .ui import (
     ask_name,
     choose,
     choose_category,
     describe_planned,
     pause,
+    pick_combo_jump,
     pick_element,
     pick_executor,
     pick_from,
@@ -64,13 +64,34 @@ class CareerScreens:
 
     def new_season_category(self) -> None:
         """Choose a category at the season boundary and rebuild the programs for it."""
-        s, old = self.skater, self.skater.programs
-        self.career.choose_category(choose_category(s))
-        s.programs = programs_for_category(s, self.catalog, self.rules, self.career.category, self.season)
-        for segment, program in s.programs.items():
-            carry_over(old[segment], program)
-        for line in season_plan.open_season(self.career, self.calendar, self.events):
+        self.career.choose_category(choose_category(self.skater))
+        news = season_programs.open_programs(self.career, self.catalog, self.rules)
+        for line in news + season_plan.open_season(self.career, self.calendar, self.events):
             print(f"\n*** {line} ***")
+
+    def season_programs(self) -> None:
+        """Keep each program, or design a new one and pay for its choreography."""
+        c = self.career
+        for segment in segments_for_category(c.category):
+            self.show_program(self.skater.programs[segment])
+            pick = choose(f"Her {SEGMENT_NAMES[segment].lower()} this season", ["Keep it", "New program, starting from this layout",
+                                                                               "New program, starting from a suggested layout"])
+            if pick == 0:
+                continue
+            new = season_programs.draft(c, segment, self.catalog, self.rules, "suggested" if pick == 2 else "current")
+            self.edit_program(segment, new)
+            while True:
+                preseason = c.is_off_season(self.calendar)
+                tiers = choreography.preparation_view(c.club, self.skater, new, c.season, preseason)["tiers"]
+                pick = choose(f"Choreography (funds {money(c.club.funds)})",
+                              [f"{t['label']}: {t['cost']}, quality {t['low']}-{t['high']}" for t in tiers] + ["Keep the old program after all"])
+                if pick == len(tiers):
+                    break
+                try:
+                    print("  " + season_programs.adopt(c, new, tiers[pick]["id"], preseason, self.rng))
+                    break
+                except ValueError as problem:
+                    print(f"  ! {problem}")
 
     @property
     def events(self) -> dict:
@@ -88,6 +109,10 @@ class CareerScreens:
                 continue
             if not self.career.category_locked:
                 self.new_season_category()
+            if not self.career.programs_ready:
+                self.season_programs()
+                self.career.programs_ready = True
+                save_career(self.career)
             if not self.career.plan_ready:
                 self.plan_season()
                 self.career.plan_ready = True
@@ -131,7 +156,7 @@ class CareerScreens:
         t = self.rules.training
         options = [
             "Train an element",
-            "Train an attribute (skating skills, musicality, performance, mental, fitness)",
+            "Train an attribute (skating skills, musicality, performance, mental, jump quality, fitness)",
             f"Program run-through (familiarity about +{t['run_through_familiarity']})",
             f"Rest (energy about +{t['energy']['rest']})",
             "Edit programs",
@@ -239,6 +264,15 @@ class CareerScreens:
     # ------------------------------------------------------------ training
 
     def train_menu(self) -> bool:
+        if choose("What kind of session?", ["An element", "A jump in combination (+2T, +3T...)"]) == 1:
+            jump = pick_combo_jump(self.skater, self.catalog, self.rules, "Which jump, behind another one?")
+            ok, why = can_train_combo(self.skater, jump, self.rules)
+            if not ok:
+                print(f"\nShe can't train +{jump.code} now: {why}.")
+                pause()
+                return False
+            return self.session_done(train_combo(self.skater, jump, self.catalog, self.rules, self.rng,
+                                                 training_boost(self.career.club, jump.stat)))
         element = pick_element(self.skater, self.catalog, self.rules, "Train which element?")
         ok, why = can_practise(self.skater, element, self.catalog, self.rules)
         if not ok:
@@ -468,8 +502,9 @@ class CareerScreens:
         if choose("Her free skate", ["Keep it as planned", "Change it for this competition"]) == 1:
             self.edit_program("free")
 
-    def edit_program(self, segment: str) -> None:
-        program = self.skater.programs[segment]
+    def edit_program(self, segment: str, draft: Program | None = None) -> None:
+        """Her program, or a new one being designed (`draft`)."""
+        program = draft or self.skater.programs[segment]
         spec = get_segment_rules(self.career.category, self.season, segment)
         while True:
             self.show_program(program)
@@ -490,6 +525,8 @@ class CareerScreens:
             if pick == 1 and not rows[i].code:
                 continue
             set_row(program, i, self.build_element(rows, i, spec) if pick == 0 else None, self.catalog, spec)
+            if draft is not None:
+                continue
             edit_familiarity(program, self.rules)
             print(f"  Familiarity is now {program.familiarity} (a run-through session brings it back up).")
 
@@ -526,5 +563,8 @@ class CareerScreens:
         for n in range(size):
             prompt = place.label if size == 1 else f"Jump {n + 1} of {size}"
             options = choices(place, self.catalog, picked)
+            if picked:
+                picked.append(pick_combo_jump(self.skater, self.catalog, self.rules, prompt, options).code)
+                continue
             picked.append(pick_from(place.kind, self.skater, self.catalog, self.rules, prompt, options).code)
         return "+".join(picked)
