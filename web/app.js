@@ -586,6 +586,7 @@ function prepareScreen(segment, back, v = api("preparation", segment), pick = nu
 
 // Medals, best scores, achievements and every season's results.
 function recordBody(r) {
+  const change = d => d === null ? "" : ` <span class="${d < 0 ? "loss" : "gain"}">${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}</span>`;
   const [gold, silver, bronze] = r.medals;
   const medal = n => n <= 3 ? `<span class="medal m${n}">${n}</span>` : `<span class="medal">${n}</span>`;
   return `
@@ -598,11 +599,14 @@ function recordBody(r) {
     </div>
     <h3>Achievements</h3>
     <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
-    ${r.seasons.map(s => `<h3>${esc(s.label)}</h3>
-      ${s.season_best === null ? "" : `<p class="small muted">Season best <b class="mono">${s.season_best.toFixed(2)}</b></p>`}
+    <h3>Seasons</h3>
+    ${r.seasons.some(s => s.tes !== null) ? `<p class="small muted">TES and PCS are averages over the season, with the change since the season before at the same level.</p>` : ""}
+    ${r.seasons.map((s, i) => `<details class="card season"${i ? "" : " open"}><summary><span>${esc(s.label)}
+      <span class="why">${s.results.length} competition${s.results.length === 1 ? "" : "s"}${s.season_best === null ? "" : ` · season best ${s.season_best.toFixed(2)}`}</span>
+      ${s.tes === null ? "" : `<span class="why mono">TES ${s.tes.toFixed(2)}${change(s.tes_change)} · PCS ${s.pcs.toFixed(2)}${change(s.pcs_change)}</span>`}</span></summary>
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
-        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
-        <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`
+        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}${x.tes === null ? "" : `<br>TES ${x.tes.toFixed(2)} · PCS ${x.pcs.toFixed(2)}`}</span></span>
+        <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div></details>`).join("")}`
     : `<div class="card"><p>No competitions yet. Her results, medals and achievements will be kept here, season by season.</p></div>`}`;
 }
 

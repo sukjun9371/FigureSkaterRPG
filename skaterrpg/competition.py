@@ -89,6 +89,10 @@ class Competition:
         setattr(self.player, segment, result.total)
         return result
 
+    def marks(self) -> dict[str, dict]:
+        """Her TES and PCS in every segment, for the career record."""
+        return {segment: {"tes": r.tes, "pcs": r.pcs} for segment, r in self.results.items()}
+
     def restore_programs(self) -> bool:
         """After the event: her programs are again as she entered them. True if one had been changed."""
         changed = False

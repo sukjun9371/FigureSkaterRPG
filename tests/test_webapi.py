@@ -101,6 +101,8 @@ def test_a_whole_career_competition_through_json():
     assert {"element", "attempt", "element_done", "segment_done"} <= {v["type"] for v in seen}
     assert done["place"] >= 1 and done["week"]["week"] == game.career.week
     assert game.career.history[-1]["place"] == done["place"]
+    marks = game.career.history[-1]["marks"]
+    assert marks and all(m["tes"] > 0 and m["pcs"] > 0 for m in marks.values())
     assert all("last" in v for v in seen if v["type"] == "element_done")  # every element reports how it landed
 
 

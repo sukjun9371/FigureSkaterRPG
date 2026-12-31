@@ -242,6 +242,12 @@ tr.you td { color: var(--blue); font-weight: 700; }
 .place { font-size: 0.8rem; font-weight: 600; color: var(--blue); }
 .item.prog.empty { border-style: dashed; background: none; }
 details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.season summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; min-height: 44px; }
+.season summary::-webkit-details-marker { display: none; }
+.season summary::after { content: "▾"; font-size: 1.2rem; color: var(--muted); transition: transform 0.15s; }
+.season:not([open]) summary::after { transform: rotate(-90deg); }
+.season summary .why { display: block; font-weight: 500; font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+.season .list { margin-top: 10px; }
 .medal { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 700 0.85rem var(--font-mono); border: 1px solid var(--line); color: var(--muted); }
 .medal.m1 { background: #e3b341; border-color: #c8992a; color: #2b2000; }
 .medal.m2 { background: #c3cad3; border-color: #a5aeb9; color: #1d232b; }

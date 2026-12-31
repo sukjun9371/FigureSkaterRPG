@@ -674,7 +674,7 @@ class WebGame:
         if self.quick is None:
             record_event(self.career.rivals, [e.rival for e in final], self.comp.event, self.career.season)
             mileage = self.career.program_mileage(place, self.rules, self.rng)
-            news = self.career.record(self.event_id, place, len(final), self.comp.player.total)
+            news = self.career.record(self.event_id, place, len(final), self.comp.player.total, self.comp.marks())
             competition_energy(self.skater, self.rules)
             earned = news + mileage + season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
             view["earned"] += earned

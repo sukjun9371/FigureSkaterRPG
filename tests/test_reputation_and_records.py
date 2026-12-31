@@ -1,16 +1,18 @@
 """Reputation, the career record, how sessions vary, and events between weeks."""
 
+import json
 import random
 
 import pytest
 
 from skater_fixtures import load_skater
-from skaterrpg.career import Career
+from skaterrpg.career import SAVE_VERSION, Career, migrate_save
 from skaterrpg.data_loader import load_events, load_rules, load_week_events
 from skaterrpg.models import ATTRIBUTES
 from skaterrpg.records import career_record, season_label
 from skaterrpg.reputation import fade, reputation_gain
 from skaterrpg.training import rest, roll_session, run_through, train_attribute
+from skaterrpg.webapi import WebGame
 from skaterrpg.week_events import apply_effect, week_event
 
 RULES = load_rules()
@@ -135,3 +137,31 @@ def test_week_events_happen_now_and_then():
     rng, s = random.Random(5), load_skater()
     happened = sum(bool(week_event(s, rng)) for _ in range(1000))
     assert happened / 1000 == pytest.approx(load_week_events()["chance"], abs=0.05)
+
+
+# ---------------------------------------------------------------- TES and PCS
+
+
+def test_seasons_show_average_tes_and_pcs_and_the_change():
+    def skated(season, tes, pcs, category="senior"):
+        marks = {"short": {"tes": tes, "pcs": pcs}, "free": {"tes": 2 * tes, "pcs": 2 * pcs}}
+        return {**result(season, "club_cup", 5, 3 * (tes + pcs), category), "marks": marks}
+
+    history = [result(1, "club_cup", 5, 100, "junior"), skated(2, 20, 15, "junior"), skated(3, 30, 20), skated(4, 32, 21), skated(4, 34, 19)]
+    s4, s3, s2, s1 = career_record(history, str, EVENTS)["seasons"]
+    assert (s1["tes"], s1["results"][0]["tes"], s1["tes_change"]) == (None, None, None)  # from before they were kept
+    assert (s2["tes"], s2["pcs"], s2["tes_change"]) == (60, 45, None)
+    assert (s3["tes"], s3["tes_change"]) == (90, None)  # her first Senior season
+    assert (s4["tes"], s4["tes_change"], s4["pcs"], s4["pcs_change"]) == (99, 9, 60, 0)
+    assert s4["results"][0]["tes"] == 96
+
+
+def test_older_results_load_without_tes_and_pcs():
+    game = WebGame(1)
+    game.roll_recruit(14)
+    game.take_recruit("career")
+    data = json.loads(game.save())
+    data["version"], data["history"] = 12, [result(1, "club_cup", 3, 90, "junior")]
+    data["history"][0]["total"] = 90.0
+    loaded = migrate_save(data)
+    assert loaded["version"] == SAVE_VERSION and loaded["history"][0]["marks"] == {}
