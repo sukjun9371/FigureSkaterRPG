@@ -363,6 +363,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Web version (browser, phone first) | Done 2026-12-28: the engine runs step by step; `webapi.py` + `web/` with the 6-button pad; GitHub Pages |
 | Two sessions a week, attribute training (steps 3 and 6, D18) | Done 2026-12-30, see D20 |
 | Harder game: jump patterns, nerves, combination training, jump quality, overcoming weaknesses (D40-D45) | Done 2026-12-31 |
+| 4. Spins | Partly done 2026-12-31: one mastery per spin, flying and combination rules (D48) |
 | 5, 7-9 | Not started |
 
 ## 16. Decisions log
@@ -610,3 +611,38 @@ Owner's request: a training that makes all jumps better. A ninth attribute with 
 ### D45. Overcoming a weakness (2026-12-31)
 
 Owner's request: possible, but rare. Each session on an element (or combination jump) she is weak at has a 1.5% chance to end the weakness for good, which also raises her limit there. Childhood training never does. PROVISIONAL.
+
+### D46. Overall jumping, spinning and footwork sessions (2026-12-31)
+
+Owner's request: training for jumping, spinning and footwork as a whole, which may rarely raise the upper limit. Replaces D20 point 4 and D21 point 3 for these three attributes. All numbers PROVISIONAL, in `rules.json` ("attributes").
+
+1. **Three more attribute sessions**, about 3 points each like the others. They do not raise the training % of any element (owner's decision).
+2. **The limit rises only by luck:** each session has a 3% chance of +1 potential (`limit_chance`; more on a good day, less on a bad one), below her limit too, at most 5 points per attribute. There is no steady rise at the limit.
+3. **Consequence:** potential sets learning speed and element limits, so a skater just short of the jumping potential for a 3A or quad (D39) can, with patience, get there.
+4. Recruits' simulated childhoods don't use these sessions, so recruits and rivals are as before.
+
+### D47. Condition follows Energy (2026-12-31)
+
+Owner's request: condition should come from Energy, not chance. Replaces the weekly roll, and D7 and the "more likely" wording of D4 point 1 where they differ. All numbers PROVISIONAL, in `rules.json` ("conditions").
+
+1. **Tiers by Energy:** Great 90+, Good 75+, Normal 50+, Off 30+, Bad below. Composure no longer plays a part here; it still counts on its own in competition. The condition is updated after every session, at the start of a week and when a save is loaded.
+2. **Smaller bonuses:** Great +5 and Good +2 (were +8 and +4), because a rested skater now always has them. Off (-5) and Bad (-10) are unchanged.
+3. **Training:** condition already shifted element gains (2% per point), so a tired skater now learns up to 20% less.
+4. **Recruits:** the simulated childhood uses one fixed condition (`childhood_condition`), chosen so that recruits stay about as good as before.
+
+### D48. One mastery per spin; seasons start rested (2026-12-31)
+
+Owner's request. Replaces the spin parts of D3, D8, D9 and D20. Numbers are in `rules.json` ("spins", `spin_gain`, `element_also`) and PROVISIONAL.
+
+1. **One mastery (0-100%) per spin, a level every 20%:** Base below 20%, Level 1 from 20%, Level 4 from 80%. In competition, a level she just reached is as reliable as an element at 50%, and one she is 20 points past as one at 100%.
+2. **Flying spins** open when their basic position is at Level 2: FCSp needs CSp, FSSp needs SSp, FCCoSp needs CSp, SSp and LSp. The owner asked for a required level; Level 2 is Claude's proposal.
+3. **Combination spins** (CCoSp, FCCoSp) can't be mastered further than the weakest of CSp, SSp and LSp.
+4. **Slower:** base gain 6 points a session, slowing toward the limit (one level used to gain 37-105 of its own %). At average talent that is about 26 sessions from nothing to Level 4 and 39 to 100%; the old ladder took about 22 in all. A spin session adds about half as much Spinning as before.
+5. **Programs:** a planned spin always has her current level, up to the category's highest.
+6. **Older saves** (format 11): each spin keeps the highest level she had learned. A flying or combination spin beyond the new rules is kept, but can't grow until the basic spins catch up.
+7. **Recruits and rivals** learn the three basic spins, the flying camel, the combination and the choreographic spin first. Their spins grow twice as fast before the player takes over (`childhood_spin_boost`), so they come with real programs: about Level 2 at 11, Level 3 at 13-15 and Level 4 at 17. Rival scores stay about the same.
+8. **Energy** is 100 at the start of every season, and there is no surprise event in that week change.
+
+### D49. Slower component growth (2026-12-31)
+
+Owner's feedback on a simulation: PCS grew a little too fast. A session on Performance, Musicality or Skating skills now gives 2 points instead of 3 (PROVISIONAL). Recruits start as before (`childhood_program_boost`). With new choreography every season and 10 such sessions a season, an average 12-year-old goes from about 57 PCS (short and free together, without reputation) to 64 after one season and 79 after five (was 67 and 83).

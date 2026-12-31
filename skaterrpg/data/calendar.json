@@ -46,10 +46,11 @@
     {"week": 26, "event": "world_juniors"},
     {"week": 27, "event": "worlds"}
   ],
-  "_qualification_comment": "See COMPETITION_CATEGORIES_SPEC.md section 4.9. Decided by the owner (2026-12-30): jgp_assignments, gp_invitations min_total and worlds_place. The rest is PROVISIONAL. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. selection_quota: Nationals places sent to each championship. gp_invitations: sent as soon as she qualifies, from the start of the season and at the latest in 'week', to a Senior who has scored at least min_total in one competition this season or last, or placed worlds_place or better at last season's World Championships. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
+  "_qualification_comment": "See COMPETITION_CATEGORIES_SPEC.md section 4.9. Decided by the owner (2026-12-30): jgp_assignments, gp_invitations min_total and worlds_place. The rest is PROVISIONAL. jgp_assignments: [worst place, events earned] in order. nationals_from_regionals: places that go through. nationals_from_last_nationals: this place or better at last season's Nationals, in the same category, needs no Regionals (owner, 2026-12-31). selection_quota: Nationals places sent to each championship. gp_invitations: sent as soon as she qualifies, from the start of the season and at the latest in 'week', to a Senior who has scored at least min_total in one international competition (tier 3) this season or last, or placed worlds_place or better at last season's World Championships. series_points: per placement at a Grand Prix event. series_events and series_slots: size of the whole series, most of which happens off screen. final_size: how many reach the Final.",
   "qualification": {
     "jgp_assignments": [[4, 2], [8, 1]],
     "nationals_from_regionals": 6,
+    "nationals_from_last_nationals": 3,
     "selection_quota": {"world_juniors": 2, "worlds": 2, "olympics": 2, "continental": 3},
     "gp_invitations": {"week": 14, "min_total": 180, "worlds_place": 12},
     "series_points": [15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1],

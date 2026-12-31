@@ -8,7 +8,7 @@
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
   "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
+  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -16,6 +16,14 @@ const SAVE_KEY = "figure-skater-rpg.career";
 const CHORD_MS = 220;  // both thumbs must land within this window
 const LEFT = ["L1", "L2", "L3"], RIGHT = ["R1", "R2", "R3"], ALL = LEFT.concat(RIGHT);
 const KEYS = { w: "L1", s: "L2", x: "L3", o: "R1", l: "R2", ".": "R3" };
+// What went differently on one jump, in words; "" if it went as planned.
+const CALL_TEXT = { q: "a quarter turn short", "<": "under-rotated", "<<": "downgraded" };
+function jumpNote(x) {
+  const what = [x.intended !== x.attempted ? `instead of ${x.intended}` : "", x.popped ? `popped to ${x.performed}` : "",
+    CALL_TEXT[x.rotation_call] || "", x.fell ? "fall" : ""].filter(Boolean);
+  return what.length ? `${x.attempted}: ${what.join(", ")}` : "";
+}
+
 const OUTCOME_CLASS = { clean: "o-clean", shaky: "o-shaky", "under-rotated": "o-under-rotated", fall: "o-fall" };
 
 const main = document.getElementById("main");
@@ -241,10 +249,11 @@ function seasonProgramsScreen(v = api("season_programs"), news = []) {
     <div class="topbar"><button class="link" id="menu">‹ Menu</button><h3>${esc(v.season)}</h3></div>
     <h2>Keep her programs, or make new ones?</h2>
     ${v.message ? note(v) : ""}${news.length ? `<div class="banner">${news.map(esc).join("<br>")}</div>` : ""}
-    <p class="muted small">Keeping one is free and she already knows it. For a new one you design the layout first, then choose the choreography: cheap, moderate or fancy. Club funds <b>${esc(v.funds)}</b>.</p>
+    <p class="muted small">Keeping one is free and she already knows it, but her component marks (PCS) hardly rise with repeated programs: artistry, musicality and skating skills grow about half as fast with one, and very little with only repeated ones. For a new one you design the layout first, then choose the choreography: cheap, moderate or fancy. Club funds <b>${esc(v.funds)}</b>.</p>
     ${v.programs.map(p => `<div class="card"><h3>${esc(p.name)}</h3>
       <p class="mono small">${esc(p.elements.join("  "))}</p>
       <p class="small muted">Base value ${p.base.toFixed(2)} · choreography ${p.choreo} (${esc(p.tier)}) · familiarity ${p.familiarity}</p>
+      ${p.repeated ? `<p class="small"><b>Repeated program:</b> skated for ${p.repeated} season${p.repeated === 1 ? "" : "s"} already.</p>` : ""}
       ${p.problems.length ? `<p class="small loss">${p.problems.map(esc).join("<br>")}</p>` : ""}
       <button class="btn" data-new="${p.segment}">Make a new ${p.segment} program</button></div>`).join("")}
     <button class="btn primary" id="keep">Continue with ${v.programs.length > 1 ? "these programs" : "this program"}<small>Then: the season plan</small></button>`);
@@ -288,7 +297,7 @@ function weekScreen(w) {
       <h3>Training session ${w.sessions.done + 1} of ${w.sessions.total} this week</h3>
       <button class="btn primary" id="train">Train an element<small>Jumps, spins, steps</small></button>
       <div class="grid2">
-        <button class="btn" id="attributes">Train an attribute<small>Skating, music, performance, mind, fitness</small></button>
+        <button class="btn" id="attributes">Train an attribute<small>Jumping, spinning, footwork, skating, music, mind, fitness</small></button>
         <button class="btn" id="rest">Rest<small>Energy about +${w.rest_gain}</small></button>
       </div>
       <div class="grid2">
@@ -302,10 +311,10 @@ function weekScreen(w) {
       <h2>${esc(s.name)}</h2>
       <p><b>${esc(w.season_label)}</b></p>
       <div class="stat"><span>Energy</span><span class="meter"><span class="cur" style="width:${s.energy}%;background:${energyColor}"></span></span><span class="mono small">${s.energy}</span></div>
-      <p class="small">Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"} · Club funds <b>${esc(w.funds)}</b></p>
+      <p class="small">Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod}) · ${w.off_season ? "Off-season" : "Season"} · Club funds <b>${esc(w.funds)}</b></p>
       <p class="small muted">${w.competition ? `Competition week: ${esc(w.competition)}. No training this week.` : w.next ? `Next: ${esc(w.next.name)} in ${w.next.in} week${w.next.in === 1 ? "" : "s"} (week ${w.next.week})` : "No competitions entered. See Season plan."}</p>
     </div>
-    ${w.low_energy ? `<div class="banner warn">She is low on energy: a bad week is likely and she'll skate worse. Consider resting.</div>` : ""}
+    ${w.low_energy ? `<div class="banner warn">She is low on energy, so her condition is poor and she'll skate worse. Consider resting.</div>` : ""}
     ${w.rule_problems.length ? `<div class="banner warn">Her programs don't match this season's rules yet. See Programs.</div>` : ""}
     ${w.invitations.length ? `<div class="banner">Invitation waiting: ${w.invitations.map(esc).join(", ")}. Answer in the season plan.</div>` : ""}
     <div class="stack">${actions}</div>
@@ -368,7 +377,7 @@ function elementRows(rows, clickable) {
   return rows.map(r => `
     <button class="item" data-code="${r.code}" ${clickable(r) ? "" : "disabled"}>
       <span class="code">${esc(r.label || r.code)}</span>
-      <span>${esc(r.name)}${handDots(r.hands) || "<br>"}<span class="why status-${r.status}">${esc(r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason && !r.trainable ? ` · ${esc(r.reason)}` : ""}</span></span>
+      <span>${esc(r.name)}${handDots(r.hands) || "<br>"}<span class="why status-${r.status}">${esc(r.status_text || r.status)}${r.limit < 100 && r.limit > 0 ? ` · limit ${r.limit}%` : ""}${r.reason ? ` · ${esc(r.reason)}` : ""}</span></span>
       <span class="pct">${pct(r.training)}</span>
     </button>`).join("");
 }
@@ -379,6 +388,7 @@ function trainScreen(kind) {
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train one element</h3></div>
     <div class="chips">${KIND_TABS.map(([k, n]) => `<button class="chip" data-kind="${k}" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
     <p class="muted small">${kind === "combo" ? "A jump behind another one is a skill of its own. It opens once the jump alone is at 80%, and is always harder than the jump alone."
+      : kind === "spin" ? "One mastery per spin: every 20% is a level, Level 4 from 80%. A flying spin opens when its basic position is at Level 2. A combination spin can't pass her weakest basic spin (camel, sit, layback). Her programs always use the level she has."
       : "One element for this session. It also builds the attribute behind it a little. Greyed out: locked (learn the one below first) or nothing left to gain."}</p>
     ${kind === "jump" || kind === "combo" ? `<p class="muted small">The dots are the jump's button pattern: <span class="hands key"><i class="L"></i></span> left thumb, <span class="hands key"><i class="R"></i></span> right, <span class="hands key"><i class="B"></i></span> both at once.</p>` : ""}
     <div class="list">${elementRows(rows, r => r.trainable)}</div>`);
@@ -390,10 +400,10 @@ function trainScreen(kind) {
 function attributeScreen() {
   render(`
     <div class="topbar"><button class="link" id="back">‹ Week</button><h3>Train an attribute</h3></div>
-    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jump quality gives clean jumps a better chance of high GOE. Jumping, Spinning and Footwork grow when you train jumps, spins and steps.</p>
+    <p class="muted small">One session. At her limit, training raises the limit itself, more slowly. Jump quality gives clean jumps a better chance of high GOE. Jumping, Spinning and Footwork also grow a little when you train single elements; training them here can, rarely, raise their limit.</p>
     <div class="list">${api("attributes").map(a => `
       <button class="item attr" data-id="${a.id}" ${a.trainable ? "" : "disabled"}>
-        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}
+        <span><b>${esc(a.label)}</b><br><span class="why">${esc(a.about)}${a.also.length ? `. Also a little ${esc(a.also.join(", "))}` : ""}</span>${a.at_limit ? `<br><span class="why status-learning">${a.trainable ? a.rare_limit ? "At her limit. Training rarely raises it" : `At her limit. Training can still raise it by ${a.limit_left}` : "As far as she can go"}</span>` : ""}${a.held_back ? `<br><span class="why">Grows less while she repeats a program</span>` : ""}
           <span class="meter"><span class="pot" style="width:${a.potential}%"></span><span class="cur" style="width:${a.current}%"></span></span></span>
         <span class="mono small">${a.current}/${a.potential}</span>
       </button>`).join("")}</div>`);
@@ -413,7 +423,8 @@ function capabilityScreen() {
     <p class="small muted">Training % per element. <span class="status-mastered">Green</span> mastered (85+), <span class="status-learned">blue</span> learned (50+), <span class="status-learning">amber</span> learning. (n) = her natural limit. Only a few exceptional jumpers can ever learn the 3A or quads.</p>
     <div class="card"><h3>Jumps</h3>${table(c.jumps, ["1", "2", "3", "4"])}</div>
     <div class="card"><h3>Jumps in combination</h3><p class="small muted">As the second or third jump. Opens at 80% of the jump alone.</p>${table(c.combos, ["1", "2", "3", "4"])}</div>
-    <div class="card"><h3>Spins and steps</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
+    <div class="card"><h3>Spins</h3><p class="small muted">One mastery each, a level every 20%.</p><div class="scroll"><table>${c.spins.map(r => `<tr><td class="l">${esc(r.label)}</td><td><span class="status-${r.status}">${r.training}%</span></td><td>${esc(r.status_text)}</td></tr>`).join("")}</table></div></div>
+    <div class="card"><h3>Steps and choreography</h3>${table(c.others, ["B", "1", "2", "3", "4"])}</div>`);
   on("back", backToWeek);
 }
 
@@ -541,7 +552,7 @@ function prepareScreen(segment, back, v = api("preparation", segment), pick = nu
       <div class="stat"><span>Quality</span><span class="meter"><span class="pot" style="width:${v.limit}%"></span><span class="cur" style="width:${v.quality}%"></span></span><span class="mono small">${v.quality}/${v.limit}</span></div>
       <div class="stat"><span>Familiarity</span><span class="meter"><span class="cur" style="width:${v.familiarity}%"></span></span><span class="mono small">${v.familiarity}</span></div>
       <p class="small muted">Quality raises Composition. Familiarity raises Presentation and makes elements safer. Run-throughs and competitions improve both.</p>
-      <button class="btn" id="refresh" ${v.refresh.possible && v.refresh.affordable ? "" : "disabled"}>Refresh it<small>${esc(v.refresh.why || `${v.refresh.cost} · better quality, stays familiar, once a season`)}</small></button></div>
+      <button class="btn" id="refresh" ${v.refresh.possible && v.refresh.affordable ? "" : "disabled"}>Refresh it<small>${esc(v.refresh.why || `${v.refresh.cost} · ${v.repeated ? "helps very little: this program is repeated" : "better quality, stays familiar, once a season"}`)}</small></button></div>
     <h3>New choreography</h3>
     <p class="small muted">Replaces this program's choreography; the elements stay. Familiarity starts over.${v.preseason ? " It costs more once the season has started." : " It costs more now, during the season."}</p>
     <div class="list">${v.tiers.map(t => `<div class="item money"><span><b>${esc(t.label)}</b><br><span class="why">Quality ${t.low} to ${t.high}, sometimes better</span></span>
@@ -579,11 +590,13 @@ function recordBody(r) {
     <div class="card">
       <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
       <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation} of 100</p>
-      ${r.best.map(b => `<p class="small">Best ${esc(b.category)} score: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
+      ${r.best.map(b => `<p class="small">Personal best, ${esc(b.category)}: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
+      <p class="small muted">Only international events count for personal and season bests.</p>
     </div>
     <h3>Achievements</h3>
     <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
     ${r.seasons.map(s => `<h3>${esc(s.label)}</h3>
+      ${s.season_best === null ? "" : `<p class="small muted">Season best <b class="mono">${s.season_best.toFixed(2)}</b></p>`}
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
         <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
         <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`
@@ -796,7 +809,7 @@ const Competition = {
       <h2>${esc(s.name)}</h2>
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
-        <p>Condition this week: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
+        <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
         ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change on the way. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change on the way."}</p>` : ""}
       </div>
@@ -1044,11 +1057,9 @@ const Competition = {
   // -- after a segment
   sheet(v) {
     const rows = v.elements.map(e => {
-      const details = (e.execution || []).filter(x => x.rotation_call || x.popped || x.fell || x.intended !== x.performed).map(x => {
-        const flags = [x.rotation_call, x.popped ? "POP" : "", x.fell ? "FALL" : ""].filter(Boolean).join(" · ");
-        return x.intended + " → " + x.attempted + " → " + x.performed + (flags ? " (" + flags + ")" : "");
-      }).join(" / ");
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(e.info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      const details = (e.execution || []).map(jumpNote).filter(Boolean).join(" · ");
+      const info = e.info.split(" ").filter(x => !/^(q|<+)$/.test(x)).join(" ");  // the call is already behind the jump
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");

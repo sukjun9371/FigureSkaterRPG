@@ -197,15 +197,16 @@ Rules in `season_plan.py`; events in `data/events.json`; weeks and numbers in `d
 |---|---|
 | Junior Grand Prix qualifier (**decided**) | 1st–4th: two events; 5th–8th: one; lower: none (field of 12 is a placeholder) |
 | Regionals to Nationals | top 6 |
+| Last season's Nationals (owner, 2026-12-31) | the top 3 go straight to this season's Nationals. Same category only, like the podium exemption |
 | Recognized events (podium replaces Regionals) | Autumn Classic, both Junior Grand Prix events, both Grand Prix events; same season and category only |
-| Senior Grand Prix invitations (**decided**) | a total score of 180 or more, **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
+| Senior Grand Prix invitations (**decided**) | a total score of 180 or more at an international event (owner, 2026-12-31: domestic scores no longer count), **or** a top-12 finish at Senior Worlds. No qualification points or ranking |
 | Series points | 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1; ties go to the better best place |
 | Unfinished second assignment | adds no points; it is not scored as a last place |
 | Finals | top 6 |
 | World and World Junior selection | top 2 at Nationals; no discretionary replacements |
 | Registration and invitation deadline | the week before the event |
 
-- How the invitation rule is read: the score counts at any competition this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events. They are sent as soon as she qualifies (owner's decision, 2026-12-30): at the start of the season, before the season plan, if last season's results are enough; otherwise after the competition that qualifies her, at the latest in week 14.
+- How the invitation rule is read: the score counts at any international event this season or last, and Worlds means last season's. Meeting either one brings invitations to both of the game's Grand Prix events. They are sent as soon as she qualifies (owner's decision, 2026-12-30): at the start of the season, before the season plan, if last season's results are enough; otherwise after the competition that qualifies her, at the latest in week 14.
 - The game has two events per Grand Prix series that she can skate. The rest of each six-event series, and the other skaters' points, are simulated lightly for the standings.
 - Meeting the podium exemption meets the only entry requirement for Nationals in this first version; the player still has to choose Nationals.
 - Careers saved before this keep Nationals open for the season under way and choose a plan when opened.
@@ -230,6 +231,10 @@ Code: `schedule.py`; weeks and chances in `calendar.json`; events in `events.jso
 - **Level:** Challenger fields (69) are between Nationals and the Grand Prix; international opens (66) just above Nationals. They are worth 0.75 and 0.6 of a normal international event for reputation (`prestige`). Fees are higher than for the Grand Prix, as the club spec asks (section 4.4).
 - **Recognized events:** that a podium at the new events replaces Regionals is a data flag (`recognized`), still an open question in section 8.
 - Like the hosts, the schedule is drawn from the skater's name and the season, so it needs no saving. A season under way in an older save keeps its old weeks (`standard_season`, save format 10).
+
+### 4.11 Personal and season bests (owner, 2026-12-31)
+
+Only international events (tier 3) count toward her personal best in each category and her season best, as in ISU statistics. Club, regional and national results, the Junior Grand Prix qualifier included, stay in her record with their score but are never a best. This covers earlier results too, since the record is worked out from the history. The 180 points for a Grand Prix invitation (section 4.9) follow the same rule. The points achievements still count every score.
 
 ## 5. Program requirements — design baseline
 
@@ -271,11 +276,16 @@ The documented cycle and the extrapolated continuation are:
 | 2024–25 | F | FCSp | Layback/sideways or Sit |
 | 2025–26 | Lo | FSSp | Layback/sideways or Camel |
 | 2026–27 | Lz | FCSp | Layback/sideways or Sit |
-| 2027–28 | F* | FSSp* | To be verified |
-| 2028–29 | Lo* | FCSp* | To be verified |
-| 2029–30 | Lz* | FSSp* | To be verified |
+| 2027–28 | F* | FSSp* | Layback/sideways or Camel* |
+| 2028–29 | Lo* | FCSp* | Layback/sideways or Sit* |
+| 2029–30 | Lz* | FSSp* | Layback/sideways or Camel* |
+| 2030–31 | F* | FCSp* | Layback/sideways or Sit* |
+| 2031–32 | Lo* | FSSp* | Layback/sideways or Camel* |
+| 2032–33 on | the cycle starts again at 2026–27 | | |
 
 The 2024–25 through 2026–27 entries reflect the season requirements identified during research. Entries marked with an asterisk are a logical continuation of the six-combination cycle, **not published official requirements**. Do not treat future seasons as confirmed ISU rules until official publication.
+
+**In the code (2026-12-31):** `JUNIOR_SOLO_JUMPS` and `JUNIOR_SPINS` in `competition_categories.py` hold the cycle, which now runs without end. Before, the seasons were listed one by one up to 2029–30 and every later season repeated that one (solo Lutz, flying sit spin). Once the ISU publishes a season, an entry for it in `SEASON_RULES` overrides the cycle. A Junior season under way in an older save from 2030–31 on gets a short program that fits (save format 11). The 2026–27 values are from the [Technical Panel Handbook 2026–27](https://patinageromand.ch/wp-content/uploads/2026/08/TP-HandbookSingles-26-27-15-July-2026-1784641784-3364.pdf); 2025–26 (Loop, flying sit, layback or camel) matches [Skate Ontario's guide](https://skateontario.org/wp-content/uploads/2018/04/2025-2026-Singles-Program-Requirements-Quick-Reference-Guide-a3icwm.pdf).
 
 #### Junior Free Skate
 
@@ -463,7 +473,7 @@ Do not silently treat these as settled:
 
 - Future-season changes to Junior/Senior Free Skate combination/sequence and repetition rules; the 2026–27 baseline is documented in section 5.
 - Full Junior Short Program annual required-element set, including the one-position spin alternatives for each season.
-- Official Junior seasonal requirements after 2026–27; the 2027–30 rotation in section 5.2 is an extrapolation only.
+- Official Junior seasonal requirements after 2026–27; the rotation in section 5.2 from 2027–28 on is an extrapolation only.
 - Spin revolutions, positions and level features.
 - The GOE basis of a `+REP` jump (section 5.5).
 - Junior Grand Prix National Qualifier tie-breakers and field size (the placement mapping is decided, section 4.9).

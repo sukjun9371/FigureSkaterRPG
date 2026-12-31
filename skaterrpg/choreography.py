@@ -31,8 +31,18 @@ def quality_limit(program: Program) -> int:
 
 def carry_over(old: Program, new: Program) -> None:
     """The same program with other elements: everything but the elements stays."""
-    for name in ("familiarity", "choreo_quality", "choreo_limit", "choreo_tier", "refreshed", "costume"):
+    for name in ("familiarity", "choreo_quality", "choreo_limit", "choreo_tier", "refreshed", "costume", "seasons"):
         setattr(new, name, getattr(old, name))
+
+
+def growth(program: Program) -> float:
+    """1 in the first season of a choreography, a small share once it is repeated."""
+    return _rules()["repeat_share"] if program.seasons else 1.0
+
+
+def freshness(programs: list[Program]) -> float:
+    """How much the attributes behind the components can grow with these programs: their average."""
+    return sum(map(growth, programs)) / len(programs) if programs else 1.0
 
 
 # ---------------------------------------------------------------- choreography
@@ -53,7 +63,7 @@ def commission(club: Club, program: Program, tier: str, season: int, week: int, 
         quality += r["exceptional_bonus"]
     program.choreo_quality = min(r["best_quality"], quality)
     program.choreo_limit = min(r["best_quality"], program.choreo_quality + r["growth_room"])
-    program.choreo_tier, program.refreshed = tier, 0
+    program.choreo_tier, program.refreshed, program.seasons = tier, 0, 0
     program.familiarity = r["new_familiarity"]
     return (f"New {SEGMENT_NAMES[program.segment].lower()}: choreography quality {program.choreo_quality}"
             + (", an exceptional piece of work!" if special else ".") + f" Familiarity starts at {program.familiarity}.")
@@ -69,14 +79,15 @@ def refresh(club: Club, program: Program, season: int, week: int) -> str:
         raise ValueError("This choreography is as good as it can get. Only a new program can be better.")
     club.book(season, week, f"Choreography refresh, {SEGMENT_NAMES[program.segment].lower()}", -r["refresh_cost"])
     before = program.choreo_quality
-    program.choreo_quality += max(1, round(room * r["refresh_share"]))
+    program.choreo_quality += max(1, round(room * r["refresh_share"] * growth(program)))
     program.refreshed = season
     return f"{SEGMENT_NAMES[program.segment].capitalize()} refreshed: choreography quality {before} -> {program.choreo_quality}."
 
 
 def develop(program: Program, rng: random.Random) -> int:
-    """Skating a program polishes it a little, less and less toward its limit."""
-    exact = (quality_limit(program) - program.choreo_quality) * _rules()["growth_share"]
+    """Skating a program polishes it a little, less and less toward its limit,
+    and hardly at all once it is repeated."""
+    exact = (quality_limit(program) - program.choreo_quality) * _rules()["growth_share"] * growth(program)
     gain = int(exact) + (rng.random() < exact % 1)
     program.choreo_quality += gain
     return gain
@@ -139,7 +150,7 @@ def preparation_view(club: Club, skater: Skater, program: Program, season: int, 
     return {
         "segment": program.segment, "name": SEGMENT_NAMES[program.segment], "funds": money(club.funds), "preseason": preseason,
         "quality": program.choreo_quality, "limit": quality_limit(program), "familiarity": program.familiarity,
-        "tier": tier["label"] if tier else "Her own",
+        "tier": tier["label"] if tier else "Her own", "repeated": program.seasons,
         "refresh": {"cost": money(cost), "possible": room > 0 and program.refreshed != season, "affordable": club.funds >= cost,
                     "why": "Already done this season" if program.refreshed == season else "" if room > 0 else "As good as it can get"},
         "tiers": [{"id": k, "label": t["label"], "low": t["quality"][0], "high": t["quality"][1],

@@ -105,11 +105,13 @@ def load_skaters(path: Path) -> list[Skater]:
     filled in. The game itself has no preset skaters (see recruitment.py); this
     reads test fixtures and similar files."""
     from .capability import fill_ladders, known_combos
+    from .spins import from_levels
 
     catalog, rules = load_catalog(), load_rules()
     skaters = [skater_from_dict(s) for s in _read_json(path)["skaters"]]
     for skater in skaters:
         fill_ladders(skater, catalog)
+        from_levels(skater, catalog)
         known_combos(skater, catalog, rules)
     return skaters
 

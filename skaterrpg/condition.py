@@ -1,25 +1,18 @@
-"""Condition of the week: how the skater feels going into an event.
+"""Condition: how the skater feels, decided by her Energy alone (no chance).
 
-Rolled once per week (for now, once per competition). Tiers and their
-consistency modifiers live in data/rules.json ("conditions"). A skater low on
-Energy is more likely to have a bad week, a calm one a good week.
+Tiers, the Energy each one needs and their consistency modifiers live in
+data/rules.json ("conditions"). It is set again whenever a week starts and
+after every training session (update_condition).
 """
 
 from __future__ import annotations
 
-import random
-
 from .models import Rules, Skater
 
 
-def roll_condition(skater: Skater, rules: Rules, rng: random.Random) -> str:
-    """Pick this week's condition and store it on the skater. Returns its name."""
-    roll = rng.randint(1, 100) - (100 - skater.energy) / 2 + (skater.composure - 50) / 5
-    for tier in rules.conditions:  # best first
-        if roll >= tier["min"]:
-            skater.condition = tier["name"]
-            return tier["name"]
-    skater.condition = rules.conditions[-1]["name"]
+def update_condition(skater: Skater, rules: Rules) -> str:
+    """Set her condition from her Energy. Returns its name."""
+    skater.condition = next(t["name"] for t in rules.conditions if skater.energy >= t["min_energy"])
     return skater.condition
 
 

@@ -18,7 +18,8 @@ import random
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 
-from .capability import ceiling, combo_ceiling, combo_training, training
+from . import spins
+from .capability import can_train, ceiling, combo_ceiling, combo_training, spin_ceiling, training
 from .competition_categories import eligible_categories, programs_for_category
 from .data_loader import load_rival_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
@@ -75,6 +76,13 @@ def _ladders(codes: tuple[str, ...]) -> tuple:
     return tuple(tuple(sorted(r, key=lambda e: e.rank)) for r in rows.values())
 
 
+def _stage(skater: Skater, element: ElementDef) -> float:
+    """The coach does the easiest first; an Axel comes after the other jumps of its rotation."""
+    if element.is_leveled_spin:
+        return spins.level_of(spins.mastery(skater, element.family))
+    return element.rank + (0.5 if element.family == "A" else 0)
+
+
 def quick_training(skater: Skater, weeks: float, catalog: dict[str, ElementDef], rules: Rules) -> None:
     """Her element training after this many training weeks: the childhood
     simulation (recruitment.py) without energy, conditions and dice."""
@@ -98,8 +106,20 @@ def quick_training(skater: Skater, weeks: float, catalog: dict[str, ElementDef],
             jumps = [q for q in queues if q[0].is_jump]
             others = [q for q in queues if not q[0].is_jump]
             pool = jumps if jumps and (not others or jumps_done <= share * done) else others
-            queue = min(pool, key=lambda q: q[0].rank + (0.5 if q[0].family == "A" else 0))
+            # A spin may have to wait for her basic spins.
+            pool = [q for q in pool if not q[0].is_leveled_spin or can_train(skater, q[0], catalog, rules)[0]] or jumps
+            if not pool:
+                break
+            queue = min(pool, key=lambda q: _stage(skater, q[0]))
             rung = queue[0]
+            if rung.is_leveled_spin:
+                gain = round(element_gain(skater, rung, rules, _Average) * rules.recruitment["childhood_spin_boost"])
+                spins.set_mastery(skater, rung.family, min(spin_ceiling(skater, rung, rules), spins.mastery(skater, rung.family) + gain), catalog)
+                left, done = left - 1, done + 1
+                if spins.mastery(skater, rung.family) >= spin_ceiling(skater, rung, rules, natural=True):
+                    queue.clear()
+                queues = [q for q in queues if q]
+                continue
             goal = 100 if (rung.is_jump or len(queue) == 1) else learned
             top = ceiling(skater, rung, rules)
             gain = element_gain(skater, rung, rules, _Average)

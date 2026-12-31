@@ -1,4 +1,5 @@
 """2026-27 Junior and Senior layout rules, and what happens in later seasons."""
+import json
 import random
 
 import pytest
@@ -80,6 +81,24 @@ def test_later_seasons_keep_rules_and_say_they_are_carried_over():
     assert (junior["solo_jump"], junior["flying_spin"]) == ("F", "FSSp")
     assert junior["second_half_bonus"]["jump_elements"] == 1
     assert "second_half_bonus" not in get_segment_rules("junior", "2024-25", "short")
+
+
+def test_a_junior_season_saved_with_the_stuck_rotation_gets_a_legal_short_program():
+    game = WebGame(seed=2)
+    game.roll_recruit(14)
+    game.take_recruit("career", "junior")
+    game.career.season_start_year = 2029
+    skater = game.skater
+    skater.programs = programs_for_category(skater, CATALOG, RULES, "junior", "2029-30")
+    skater.programs["short"].familiarity = 44
+    data = json.loads(game.save())
+    data.update(version=10, season_start_year=2030)
+    again = Career.from_dict(data)
+    short = again.skater.programs["short"]
+    assert program_problems(short, CATALOG, RULES, "junior", "2030-31") == []
+    assert short.familiarity > 0 and again.skater.programs["free"].elements == skater.programs["free"].elements
+    data["season_start_year"] = 2029  # a season that was right stays as it is
+    assert Career.from_dict(data).skater.programs["short"].elements == skater.programs["short"].elements
 
 
 def test_a_stale_junior_short_program_is_reported_and_kept_after_loading():

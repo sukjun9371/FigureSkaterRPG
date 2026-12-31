@@ -51,6 +51,17 @@ def test_junior_short_program_rotation_is_season_data():
     assert get_segment_rules("junior", "2026-27", "short")["solo_jump"] == "Lz"
 
 
+def test_junior_short_program_keeps_rotating_for_a_whole_career():
+    rows = [get_segment_rules("junior", season_id(y), "short") for y in range(2026, 2050)]
+    assert [(r["solo_jump"], r["flying_spin"]) for r in rows[:7]] == [
+        ("Lz", "FCSp"), ("F", "FSSp"), ("Lo", "FCSp"), ("Lz", "FSSp"), ("F", "FCSp"), ("Lo", "FSSp"), ("Lz", "FCSp")]
+    for now, later in zip(rows, rows[1:]):
+        assert now["solo_jump"] != later["solo_jump"] and now["flying_spin"] != later["flying_spin"]
+    for r in rows:
+        assert r["spin_places"]["one_position"] == (["LSp", "SSp"] if r["flying_spin"] == "FCSp" else ["LSp", "CSp"])
+        assert r["max_step_sequences"] == 1 and r["second_half_bonus"]
+
+
 def test_novice_has_no_short_program_rule():
     assert get_segment_rules("novice", "2026-27", "short") is None
     assert get_segment_rules("novice", "2026-27", "free")["max_jump_elements"] == 5

@@ -1,11 +1,13 @@
 """Training sessions. A training week has two (rules.json "sessions_per_week"),
 in any mix, also twice the same (design decision D18):
 
-    train an element   +training % on one element (see element_gain), and a
+    train an element   +training % on one element (a spin: its mastery, spins.py), and a
                        little of its attribute (jumping, spinning, footwork, artistry)
     attribute session  skating skills, musicality, performance, mental training
                        or fitness: that attribute grows toward its potential,
-                       and once there, slowly raises the potential itself
+                       and once there, slowly raises the potential itself.
+                       Jumping, spinning or footwork overall: the same, but
+                       the potential only rises by rare luck (limit_chance)
     combination jump   +training % on one jump as the second or third of a
                        combination ("+2T"), a skill of its own
     jump quality       an attribute session: better chances of high GOE on jumps
@@ -14,8 +16,8 @@ in any mix, also twice the same (design decision D18):
 
 Energy (0-100) is her readiness to train and compete. Training and competing
 use it, rest restores it, and a little comes back every week on its own.
-Low Energy makes a bad week more likely and hurts in competition; for now it
-does not change training gains (design decision D7). Costs are the same for
+Energy decides her condition (condition.py), which counts in competition and
+shifts training gains a little (D47). Costs are the same for
 every skater: Stamina does not change them, it only matters while skating a
 program (design decision D4).
 
@@ -30,8 +32,9 @@ from __future__ import annotations
 
 import random
 
+from . import spins
 from .capability import (LEARNED, MASTERED, can_practise, can_train_combo, ceiling, combo_ceiling, combo_status, combo_training, fill_combos,
-                         fill_ladders, status, talent, training)
+                         fill_ladders, spin_ceiling, status, talent, training)
 from .choreography import develop, familiarity_gain
 from .condition import condition_modifier
 from .models import ElementDef, Program, Rules, Skater
@@ -78,9 +81,10 @@ def attribute_gain(skater: Skater, name: str, base: float, rules: Rules) -> int:
 
 def limit_room(skater: Skater, name: str, rules: Rules) -> float:
     """How many points training can still raise this potential."""
-    if name not in rules.training["attributes"]:
+    session = rules.training["attributes"].get(name)
+    if session is None:
         return 0
-    left = rules.training["limit_most"] - skater.limit_raised.get(name, 0)
+    left = session.get("limit_most", rules.training["limit_most"]) - skater.limit_raised.get(name, 0)
     return max(0, min(left, 99 - skater.potential_of(name)))
 
 
@@ -100,6 +104,18 @@ def raise_limit(skater: Skater, name: str, rules: Rules, factor: float = 1) -> i
     return up
 
 
+def lucky_limit(skater: Skater, name: str, rules: Rules, rng: random.Random, factor: float = 1) -> bool:
+    """Jumping, spinning and footwork: rarely, a session raises the potential
+    by a point (D46), more likely on a good day. It makes her learn those
+    elements faster and further, so it stays rare."""
+    chance = rules.training["attributes"][name].get("limit_chance", 0)
+    if not chance or limit_room(skater, name, rules) < 1 or rng.random() >= chance * factor:
+        return False
+    skater.limit_raised[name] = skater.limit_raised.get(name, 0) + 1
+    skater.potential[name] = skater.potential_of(name) + 1
+    return True
+
+
 def small_gain(skater: Skater, name: str, average: float, rules: Rules, rng: random.Random) -> int:
     """A side effect of a session: `average` points over many sessions (so often
     0 in a single one), less near her potential, never past it. Changes the
@@ -117,6 +133,11 @@ def small_gain(skater: Skater, name: str, average: float, rules: Rules, rng: ran
     else:
         skater.stats[name] = skater.stat(name) + gain
     return gain
+
+
+def _with_programs(name: str, fresh: float, rules: Rules) -> float:
+    """fresh (choreography.freshness) for the attributes behind the components, 1 for the others."""
+    return fresh if name in rules.training["program_attributes"] else 1.0
 
 
 def _also(name: str, gain: int) -> str:
@@ -168,6 +189,10 @@ def element_gain(skater: Skater, element: ElementDef, rules: Rules, rng: random.
     At least 1 while below the ceiling, never past it.
     """
     t = rules.training
+    if element.is_leveled_spin:
+        current, top = spins.mastery(skater, element.family), spin_ceiling(skater, element, rules)
+        natural = spin_ceiling(skater, element, rules, natural=True)
+        return min(top - current, _gain(skater, element, t["spin_gain"], current, max(natural, top), rules, rng)) if current < top else 0
     current, top = training(skater, element), ceiling(skater, element, rules)
     if current >= top:
         return 0
@@ -182,20 +207,24 @@ def element_gain(skater: Skater, element: ElementDef, rules: Rules, rng: random.
 
 def train_element(
     skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random,
-    boost: float = 1.0, can_overcome: bool = True,
+    boost: float = 1.0, can_overcome: bool = True, fresh: float = 1.0,
 ) -> str:
-    """boost: what the club's training upgrades multiply the gains with (club.training_boost).
+    """fresh: how new her programs are (choreography.freshness), for what this adds to Artistry.
+    boost: what the club's training upgrades multiply the gains with (club.training_boost).
     can_overcome: False in a simulated childhood, so recruits keep the weaknesses they were given."""
     ok, why = can_practise(skater, element, catalog, rules)
     if not ok:
         raise ValueError(f"Can't train {element.code}: {why}")
+    if element.is_leveled_spin:
+        return _train_spin(skater, element, catalog, rules, rng, boost, can_overcome)
     before_status = status(skater, element, catalog, rules)
     before = training(skater, element)
     day = roll_session(rules, rng)
     gain = min(ceiling(skater, element, rules) - before, _scaled(element_gain(skater, element, rules, rng), day["factor"] * boost, rng))
     skater.consistency[element.code] = before + gain
     fill_ladders(skater, catalog)
-    extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat] * boost, rules, rng)
+    extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat] * boost * _with_programs(element.stat, fresh, rules),
+                       rules, rng)
     cost = rules.training["energy"]
     use_energy(skater, cost["jump"] if element.is_jump else cost["element"])
     after_status = status(skater, element, catalog, rules)
@@ -207,6 +236,24 @@ def train_element(
         line += f"  (her natural limit is {top}%)"
     if element.is_jump and before < rules.combo_jumps["unlock_at"] <= before + gain:
         line += f"  She can now learn it in combination (+{element.code})."
+    return line + (overcome_weakness(skater, element, rules, rng) if can_overcome else "")
+
+
+def _train_spin(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules, rng: random.Random,
+                boost: float, can_overcome: bool) -> str:
+    """One session on a spin, whatever level `element` has."""
+    family, top = element.family, spin_ceiling(skater, element, rules)
+    before, day = spins.mastery(skater, family), roll_session(rules, rng)
+    after = min(top, before + _scaled(element_gain(skater, element, rules, rng), day["factor"] * boost, rng))
+    spins.set_mastery(skater, family, after, catalog)
+    extra = small_gain(skater, element.stat, rules.training["element_also"][element.stat] * boost, rules, rng)
+    use_energy(skater, rules.training["energy"]["element"])
+    line = _day(day) + f"{family} training: {before}% -> {after}% (+{after - before})" + _also(element.stat, extra)
+    if spins.level_of(after) > spins.level_of(before):
+        line += f"  {spins.level_name(after).upper()}!"
+    basic = spins.held_by(skater, family, rules)
+    if after >= top:
+        line += f"  (no further than her weakest basic spin, the {basic})" if basic else f"  (her natural limit is {top}%)"
     return line + (overcome_weakness(skater, element, rules, rng) if can_overcome else "")
 
 
@@ -230,24 +277,31 @@ def train_combo(skater: Skater, element: ElementDef, catalog: dict[str, ElementD
     return line + (overcome_weakness(skater, element, rules, rng) if can_overcome else "")
 
 
-def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random, boost: float = 1.0) -> str:
+def train_attribute(skater: Skater, name: str, rules: Rules, rng: random.Random, boost: float = 1.0, fresh: float = 1.0) -> str:
     """One session aimed at an attribute (rules.json "attributes"). The boost
-    of the club's upgrades does not speed up raising a limit (D24)."""
+    of the club's upgrades does not speed up raising a limit (D24). fresh: how new her programs are
+    (choreography.freshness); repeated ones hold back the attributes behind the components."""
     session = rules.training["attributes"][name]
     before = skater.stat(name)
     if not can_train_attribute(skater, name, rules):
         raise ValueError(f"She can't get any better at {name.replace('_', ' ')}.")
     day = roll_session(rules, rng)
+    rare = "limit_chance" in session
+    lucky = lucky_limit(skater, name, rules, rng, day["factor"])
     at_limit = before >= skater.potential_of(name)
-    if at_limit:
-        raise_limit(skater, name, rules, day["factor"])
+    if at_limit and not rare:
+        raise_limit(skater, name, rules, day["factor"] * _with_programs(name, fresh, rules))
     else:
-        gain = _scaled(attribute_gain(skater, name, session["gain"], rules), day["factor"] * boost, rng)
+        gain = _scaled(attribute_gain(skater, name, session["gain"], rules), day["factor"] * boost * _with_programs(name, fresh, rules), rng)
         skater.stats[name] = min(skater.potential_of(name), before + gain)
-    extra = "".join(_also(k, small_gain(skater, k, v * boost, rules, rng)) for k, v in session["also"].items())
+    extra = "".join(_also(k, small_gain(skater, k, v * boost * _with_programs(k, fresh, rules), rules, rng)) for k, v in session["also"].items())
     use_energy(skater, rules.training["energy"][session.get("energy", "attribute")])
     line = _day(day) + f"{session['label']}: {name.replace('_', ' ')} {before} -> {skater.stats[name]}" + extra
-    if at_limit:
+    if lucky:
+        line += f"  A rare step forward: her limit is now {skater.potential_of(name)}!"
+    elif rare and skater.stat(name) >= skater.potential_of(name):
+        line += "  (at her limit; only rarely does more training raise it)"
+    elif at_limit:
         line += "  Her limit went up!" if skater.stat(name) > before else "  (at her limit; keep going to raise it)"
     elif skater.stat(name) >= skater.potential_of(name):
         line += "  (she reached her limit; more training can raise it a little)"

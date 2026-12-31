@@ -151,7 +151,7 @@ class CareerScreens:
             print(f"  Next competition: {self.events[event_id].name} {when}")
         print("=" * 68)
         if s.energy <= 30:
-            print("  ! She is low on energy: competition consistency is lower and a bad week is more likely. Consider resting.")
+            print("  ! She is low on energy: her condition is poor and she skates worse. Consider resting.")
 
     # ------------------------------------------------------------ weeks
 
@@ -160,7 +160,7 @@ class CareerScreens:
         t = self.rules.training
         options = [
             "Train an element",
-            "Train an attribute (skating skills, musicality, performance, mental, jump quality, fitness)",
+            "Train an attribute (jumping, spinning, footwork, skating skills, musicality, performance, mental, jump quality, fitness)",
             f"Program run-through (familiarity about +{t['run_through_familiarity']})",
             f"Rest (energy about +{t['energy']['rest']})",
             "Edit programs",
@@ -284,19 +284,22 @@ class CareerScreens:
             pause()
             return False
         return self.session_done(train_element(self.skater, element, self.catalog, self.rules, self.rng,
-                                               training_boost(self.career.club, element.stat)))
+                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()))
 
     def attribute_menu(self) -> bool:
         s, sessions = self.skater, self.rules.training["attributes"]
         names = list(sessions)
-        pick = choose("Which one?", [f"{sessions[n]['label']:<16}{s.stat(n)}/{s.potential_of(n)}   {sessions[n]['about']}" for n in names]
+        held_back = self.rules.training["program_attributes"] if self.career.program_freshness() < 1 else []
+        pick = choose("Which one?", [f"{sessions[n]['label']:<16}{s.stat(n)}/{s.potential_of(n)}   {sessions[n]['about']}"
+                                      + ("  (grows less: she repeats a program)" if n in held_back else "") for n in names]
                       + ["Back"])
         if pick == len(names):
             return False
         if not can_train_attribute(s, names[pick], self.rules):
             print("\nShe has gone as far as she can there.")
             return False
-        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng, training_boost(self.career.club, names[pick])))
+        return self.session_done(train_attribute(s, names[pick], self.rules, self.rng,
+                                                 training_boost(self.career.club, names[pick]), self.career.program_freshness()))
 
     def session_done(self, report: str) -> bool:
         """Show and note a training session. True when the week is used up."""
@@ -363,13 +366,15 @@ class CareerScreens:
         print(f"\nCAREER RECORD   {r['competitions']} competitions   gold {gold}, silver {silver}, bronze {bronze}"
               f"   reputation {self.skater.reputation}")
         for b in r["best"]:
-            print(f"  Best {b['category']} score: {b['total']:.2f} at {b['event']} ({b['season']})")
+            print(f"  Personal best, {b['category']}: {b['total']:.2f} at {b['event']} ({b['season']})")
+        if r["competitions"]:
+            print("  Only international events count for personal and season bests.")
         if r["achievements"]:
             print("\n  Achievements")
         for a in r["achievements"]:
             print(f"    {a['label']:<32} {a['event']} ({a['season']})")
         for s in r["seasons"]:
-            print(f"\n  {s['label']}")
+            print(f"\n  {s['label']}" + (f"   season best {s['season_best']:.2f}" if s["season_best"] is not None else ""))
             for x in s["results"]:
                 print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}")
         pause()
@@ -542,7 +547,7 @@ class CareerScreens:
 
     def show_program(self, program: Program) -> None:
         print(f"\n{SEGMENT_NAMES[program.segment].upper()}   familiarity {program.familiarity}   "
-              f"choreography {program.choreo_quality}   "
+              f"choreography {program.choreo_quality}   " + ("REPEATED: her components hardly grow with it   " if program.seasons else "") +
               f"planned base value {planned_base(program, self.catalog, self.career.category, self.season):.2f}")
         bonus = bonus_positions(program.elements, self.catalog,
                                 get_segment_rules(self.career.category, self.season, program.segment))

@@ -57,9 +57,9 @@ change the plan until the week before each event.
 |---|---|---|
 | Autumn Club Cup, Autumn Classic, Winter Open | everyone | register |
 | Regional Championships | everyone | register; the top 6 go to Nationals |
-| National Championships | everyone | from Regionals, or a podium this season at the Autumn Classic or an international event |
+| National Championships | everyone | from Regionals, a podium this season at the Autumn Classic or an international event, or a podium at last season's Nationals at the same level |
 | Junior Grand Prix (2 events) | Junior | from the national qualifier: top 4 earn two events, 5th to 8th one |
-| Grand Prix (2 events) | Senior | by invitation as soon as she qualifies, week 14 at the latest: a total of 180+ this season or last, or top 12 at last season's Worlds |
+| Grand Prix (2 events) | Senior | by invitation as soon as she qualifies, week 14 at the latest: 180+ at an international event this season or last, or top 12 at last season's Worlds |
 | Junior and Senior Grand Prix Final | Junior / Senior | top 6 of the series standings |
 | Challenger Series (1 to 4 a season) | Senior | register |
 | International opens (1 to 3 a season) | Novice, Junior | register |
@@ -75,6 +75,7 @@ The number, names and weeks of the Challenger events and international opens cha
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
 | Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
+| Train jumping, spinning or footwork overall | that attribute, toward her potential, and rarely the potential itself (at most +5); energy -8 / -6 / -6 |
 | Program run-through | familiarity up to +8 for one program, less when she knows it well; polishes the choreography; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
@@ -83,8 +84,8 @@ Editing programs, viewing capabilities and the calendar don't use up the week.
 
 **Energy and stamina.** Energy (0-100) is how ready she is to train or compete right
 now: training and competing use it, rest restores it, and 6 comes back every week on
-its own. Low energy does not reduce training gains for now; it does lower consistency
-in competition and makes a bad week (condition of the week) more likely. Stamina is different: it is a
+its own, and every season starts at 100. Energy alone decides her condition, from Great (90+) to Bad (under 30). A good
+condition raises her consistency in competition and helps training a little, a bad one hurts both. Stamina is different: it is a
 long-term attribute that only matters while she skates a program (late elements of the
 free skate), and it doesn't change energy costs. So the off-season is the time to
 build, and in season you juggle training, rest and events.
@@ -97,22 +98,24 @@ Club Cup, Regionals and Nationals are free to enter, so she can always compete. 
 
 - **Training upgrades** (Club): six areas, five levels, up to 20% more from each session. Permanent.
 - **Choreography** (Programs): new choreography per program, or a yearly refresh of the one she has.
+  With a program kept for another season, artistry, musicality, skating skills and choreography
+  grow less (hardly at all if every program is repeated), so new programs are the way to a higher PCS.
 - **Costumes** (Programs): mostly for the look.
 - **The next skater** (Club, off-season): three candidates a season. You can retire
   your skater in any off-season, or sign one of them directly, which also ends her career. The
   club keeps its money, upgrades, reputation and her record.
 
 **Reputation** (0-100) grows with good placings, more at bigger events, and adds up to 1.0
-to each component mark. **Career record** shows her medals, best scores, achievements and
-the results of every season. Seasons are named by her age and how long she has been at that
+to each component mark. **Career record** shows her medals, personal and season bests
+(international events only), achievements and the results of every season. Seasons are named by her age and how long she has been at that
 level, such as "Age 18 · Senior season 3".
 
 **Current attributes and potential.** Each of the eight attributes (jumping, spinning,
 skating skills, footwork, musicality, artistry, stamina, mentality) has a current value
 and its own potential, shown as `Jumping 70/76`. The current value counts when she
 skates; the potential sets how fast and how far she can learn. Growth slows close to her
-potential. The five attributes with their own session can then still raise the potential
-itself, by at most 10 points. Musicality and artistry shape the Presentation mark, and
+potential. Most attributes with their own session can then still raise the potential
+itself, by at most 10 points; for jumping, spinning and footwork that is rare, at most 5. Musicality and artistry shape the Presentation mark, and
 mentality helps her recover from a bad landing inside a combination. All numbers are
 provisional.
 
@@ -126,10 +129,16 @@ Every element has a **training %**. Its status:
 | learned | 50% or more |
 | learning | 1-49% |
 | new | 0%, ready to start |
-| locked | the rung below isn't learned yet: 3T needs 2T at 50%, a level 4 spin needs level 3 |
+| locked | the rung below isn't learned yet: 3T needs 2T at 50%, level 4 steps need level 3 |
 
-Jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level (Base to 4). A lower
+Jumps climb by rotation (1T, 2T, 3T, 4T), steps by level (Base to 4). A lower
 rung is always at least as trained as the ones above it.
+
+**Spins** are one skill each, with one mastery from 0 to 100%. Every 20% is a level:
+Level 1 from 20%, Level 4 from 80%. A flying spin opens once its basic position is at
+Level 2 (the flying combination needs the camel, sit and layback). A combination spin
+can't be mastered further than her weakest basic spin. The spins in her programs always
+have the level she can do now.
 
 **Natural talent** for an element is its stat (jumping, spinning, footwork...) plus or
 minus her strengths and weaknesses. Talent sets a **limit**: the most she can ever train
@@ -151,7 +160,8 @@ easier rotations and levels learn much faster.
 | Triple jump | 24 | about 10 |
 | 3A | 18 | about 13 |
 | Quad jump | 12 | about 20 |
-| Spin / step: Base, L1, L2, L3, L4 | 140, 80, 62, 50, 50 | 1, 2, 3, 4, 4 |
+| Step: Base, L1, L2, L3, L4 | 105, 60, 46, 37, 37 | 1, 2, 3, 3, 3 |
+| Spin, all levels together | 6 | about 20 (13 to Level 4) |
 
 The 3A and quad times assume a skater talented enough for a limit of 100; at average talent (70) the 3A stops at 55% and quads at about 40%.
 
@@ -241,7 +251,7 @@ next to each element and is built from:
 |---|---|
 | Training | her training % for that element |
 | Strengths / weaknesses | +8 / -8 for listed element families, e.g. `Lz`, `F`, `LSp`, `StSq` |
-| Condition of the week | rolled before the event: Great +8, Good +4, Normal 0, Off -5, Bad -10. Low energy makes bad weeks likelier, composure good ones |
+| Condition | from her energy, no chance: Great (90+) +5, Good (75+) +2, Normal (50+) 0, Off (30+) -5, Bad -10 |
 | Program and body | familiarity, energy, composure, stamina late in the free skate, second jump of a combo |
 
 The same number also sets the time limit, so a skater in form gets more time *and*
@@ -318,7 +328,7 @@ skaterrpg/
   models.py         data classes only (Skater, Program, ElementDef, ...)
   scoring.py        pure score math: base value, GOE, PCS, deductions
   minigame.py       key sequence, timer, judging, landing roll, surprise key; the executors
-  condition.py      condition of the week
+  condition.py      condition, from energy
   terminal.py       reads single key presses for the live timer (Mac, Linux, Windows)
   engine.py         perform_program(): skates a whole program and scores it
   programs.py       checks a program (layout rules, unlearned elements); builds programs automatically
@@ -337,6 +347,7 @@ skaterrpg/
   competition_categories.py  category eligibility, season rules, and post-performance validation
   jump_execution.py per-jump rotation calls, pops, and independent falls
   scoresheet.py     turns results into the printed score sheet
+  spins.py          one mastery per spin: levels, flying and combination rules
   capability.py     talent, limits, training status, unlocking (ladders)
   training.py       training sessions: elements, attributes, run-through, rest; energy
   season_plan.py    which competitions she enters and earns: qualification, invitations, selection

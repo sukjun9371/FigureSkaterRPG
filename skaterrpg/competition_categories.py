@@ -77,6 +77,22 @@ SHORT_SENIOR = {"axel_ranks": [2, 3], "solo_ranks": [3], "combination_ranks": [2
 SHORT_JUNIOR = {"axel_ranks": [2], "solo_ranks": [2, 3], "combination_ranks": [2, 3], "combination_min_triples": 0}
 JUNIOR_FALLS = [1.0]  # every fall; the Senior scale is in rules.json (ISU Sports Rules 2026, Rule 353)
 
+# Junior Women's short program: what the ISU prescribes changes every season. The
+# solo jump goes round in three, the spins in two, so a pair returns after six
+# seasons. Both lists start at BASELINE_SEASON (ISU handbook 2026-27); later
+# seasons continue the cycle, which 2023-24 to 2025-26 also followed. A season
+# with its own entry in SEASON_RULES (once published) overrides the cycle.
+JUNIOR_SOLO_JUMPS = ("Lz", "F", "Lo")
+JUNIOR_SPINS = ({"flying_spin": "FCSp", "one_position_spin_alternatives": ["LSp", "SSp"]},
+                {"flying_spin": "FSSp", "one_position_spin_alternatives": ["LSp", "CSp"]})
+
+
+def junior_short_requirements(season: str) -> dict[str, Any]:
+    """The prescribed solo jump and spins of any season from the baseline on."""
+    n = int(season[:4]) - int(BASELINE_SEASON[:4])
+    return {"solo_jump": JUNIOR_SOLO_JUMPS[n % len(JUNIOR_SOLO_JUMPS)], **copy.deepcopy(JUNIOR_SPINS[n % len(JUNIOR_SPINS)])}
+
+
 # The current baseline is for the 2026-27 game season. Unknown detailed
 # constraints remain None and are surfaced as validation-required metadata.
 SEASON_RULES: dict[str, dict[str, Any]] = {
@@ -100,9 +116,8 @@ SEASON_RULES: dict[str, dict[str, Any]] = {
         "junior": {
             "short": {
                 "duration_seconds": 160, "duration_tolerance_seconds": 10,
-                "required_element_count": 7, "second_half_bonus": BONUS_SHORT, "solo_jump": "Lz", **SHORT_JUNIOR,
+                "required_element_count": 7, "second_half_bonus": BONUS_SHORT, **SHORT_JUNIOR,
                 "max_step_sequences": 1, "max_choreographic_sequences": 0, "fall_deductions": JUNIOR_FALLS,
-                "flying_spin": "FCSp", "one_position_spin_alternatives": ["LSp", "SSp"],
                 "validation_status": "checked against the ISU handbook 2026-27",
                 "unverified": [],
             },
@@ -133,27 +148,6 @@ SEASON_RULES: dict[str, dict[str, Any]] = {
                 "unverified": [],
             },
         },
-    },
-    "2029-30": {
-        "junior": {"short": {"duration_seconds": 160, "duration_tolerance_seconds": 10,
-            "required_element_count": 7, "solo_jump": "Lz", "flying_spin": "FSSp",
-            "one_position_spin_alternatives": [],
-            "validation_status": "extrapolated from the documented rotation; not an official published rule",
-            "unverified": ["all_future_season_requirements"]}}
-    },
-    "2028-29": {
-        "junior": {"short": {"duration_seconds": 160, "duration_tolerance_seconds": 10,
-            "required_element_count": 7, "solo_jump": "Lo", "flying_spin": "FCSp",
-            "one_position_spin_alternatives": [],
-            "validation_status": "extrapolated from the documented rotation; not an official published rule",
-            "unverified": ["all_future_season_requirements"]}}
-    },
-    "2027-28": {
-        "junior": {"short": {"duration_seconds": 160, "duration_tolerance_seconds": 10,
-            "required_element_count": 7, "solo_jump": "F", "flying_spin": "FSSp",
-            "one_position_spin_alternatives": [],
-            "validation_status": "extrapolated from the documented rotation; not an official published rule",
-            "unverified": ["all_future_season_requirements"]}}
     },
     "2025-26": {
         "junior": {
@@ -208,14 +202,18 @@ def get_segment_rules(category: str, season: str, segment: str) -> dict[str, Any
     for rules_season, rules in known.items():
         if rules_season >= BASELINE_SEASON:
             merged.update(copy.deepcopy(rules))
+    latest = max(known)
+    if latest != season:
+        merged["validation_status"] = f"carried over from {latest}; {season} rules are not published or not checked yet"
+    if value == "junior" and segment == "short":
+        merged.update({**junior_short_requirements(season), **copy.deepcopy(known.get(season, {}))})
+        if latest != season:
+            merged["validation_status"] = "solo jump and spins follow the ISU rotation; not published for this season yet"
     if segment == "short":
         flying = [merged["flying_spin"]] if merged.get("flying_spin") else ["FCSp", "FSSp"]
         merged["spin_places"] = {"flying": flying, "combination": list(SHORT_COMBINATION_SPINS),
                                  "one_position": merged.get("one_position_spin_alternatives") or list(ONE_POSITION_SPIN_FAMILIES)}
         merged["different_positions"] = True
-    latest = max(known)
-    if latest != season:
-        merged["validation_status"] = f"carried over from {latest}; {season} rules are not published or not checked yet"
     return merged
 
 

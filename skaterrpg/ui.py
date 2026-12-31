@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import random
 
-from .capability import (LEARNED, LEARNING, LOCKED, MASTERED, NEW, can_train_combo, ceiling, combo_status, combo_training, ladder, skill,
+from . import spins
+from .capability import (LEARNED, LEARNING, LOCKED, MASTERED, NEW, can_practise, can_train_combo, ceiling, combo_status, combo_training, ladder, shown_training, spin_ceiling,
                          status, training)
 from .competition import Competition
 from .competition_categories import CATEGORY_LABELS, eligible_categories
@@ -85,6 +86,10 @@ def show_skater(skater: Skater, rules: Rules | None = None) -> None:
 
 def element_line(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> str:
     """'3Lz  Triple Lutz            68%  learned    limit 100'"""
+    if element.is_leveled_spin:
+        value = spins.mastery(skater, element.family)
+        return (f"{element.family:<7}{element.name.split(' Level')[0].replace(' (Base)', ''):<38}{value:>3}%  {spins.level_name(value):<10} "
+                f"limit {spin_ceiling(skater, element, rules, natural=True)}%  {can_practise(skater, element, catalog, rules)[1]}")
     st = status(skater, element, catalog, rules)
     return (f"{element.code:<7}{element.name:<38}{training(skater, element):>3}%  {st:<10}"
             f"limit {ceiling(skater, element, rules)}%")
@@ -119,9 +124,12 @@ def show_capabilities(skater: Skater, catalog: dict[str, ElementDef], rules: Rul
             cells = [f"{f'{combo_training(skater, r):>3} {MARKS[combo_status(skater, r, rules)]}':<11}" for r in ladder(e, catalog)]
             print(f"  {'+' + FAMILY_NAMES.get(family, family):<16}" + "".join(cells))
 
-    print(f"\n  {'SPINS / STEPS':<22}" + "".join(f"{h:<11}" for h in ("base", "level 1", "level 2", "level 3", "level 4")))
+    print("\n  SPINS (one mastery each, a level every 20%)")
+    for e in spins.one_per_spin(skater, [e for e in catalog.values() if e.is_leveled_spin], catalog):
+        print("  " + element_line(skater, e, catalog, rules))
+    print(f"\n  {'STEPS / CHOREO':<22}" + "".join(f"{h:<11}" for h in ("base", "level 1", "level 2", "level 3", "level 4")))
     for (kind, family), e in families.items():
-        if kind is not ElementType.JUMP:
+        if kind is not ElementType.JUMP and not e.is_leveled_spin:
             row = {r.rank: r for r in ladder(e, catalog)}
             cells = [element_cell(skater, row[k], catalog, rules) if k in row else " " * 11 for k in range(5)]
             print(f"  {FAMILY_NAMES.get(family, family) + ' (' + family + ')':<22}"[:24] + "".join(cells))
@@ -141,6 +149,8 @@ def pick_from(kind: ElementType, skater: Skater, catalog: dict[str, ElementDef],
               elements: list[ElementDef] | None = None) -> ElementDef:
     """One element of a kind, or of the given `elements`."""
     elements = elements or [e for e in catalog.values() if e.type is kind]
+    if kind is ElementType.SPIN:
+        elements = spins.one_per_spin(skater, elements, catalog)
     print(f"\n        {'Element':<38}{'trained':>8}  {'status':<9}")
     return elements[choose(prompt, [element_line(skater, e, catalog, rules) for e in elements])]
 
@@ -163,7 +173,7 @@ def pick_combo_jump(skater: Skater, catalog: dict[str, ElementDef], rules: Rules
 def describe_planned(code: str, skater: Skater, catalog: dict[str, ElementDef], rules: Rules) -> str:
     """'3Lz+3T   68/85%   learned/mastered' for a program line."""
     parts = parse_element(code, catalog)
-    pct = "/".join(str(skill(skater, p, n > 0)) for n, p in enumerate(parts)) + "%"
+    pct = "/".join(str(shown_training(skater, p, n > 0)) for n, p in enumerate(parts)) + "%"
     statuses = "/".join(combo_status(skater, p, rules) if n else status(skater, p, catalog, rules) for n, p in enumerate(parts))
     return f"{code:<12}{pct:<10}{statuses}"
 
@@ -219,7 +229,7 @@ def run_competition(
 ) -> tuple[int, int, float]:
     """Skate the category's programs. Returns (place, field size, total)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
-    print(f"Condition this week: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
+    print(f"Condition: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
     for segment in competition.segments:
         if before_free and segment == "free" and "short" in competition.results:

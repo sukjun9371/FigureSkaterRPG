@@ -57,7 +57,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #19 | 2026-12-30 | Three skaters to choose from in a new career (club D35) | Merged |
 | PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
-| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | In review |
+| PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
+| PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47); repeated programs hardly raise the components (club D40); one mastery per spin, with flying and combination spins depending on the basic ones, and full energy at the start of a season (athlete D48); slower PCS growth (athlete D49) (competition spec 5.2; save format 11) | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -148,7 +149,7 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 |---|---|
 | Training | her training % for that element |
 | Strengths / weaknesses | +8 / -8 for listed families (e.g. Lz, F, LSp, StSq) |
-| Condition of the week | Great +8, Good +4, Normal 0, Off -5, Bad -10 |
+| Condition | Great +5, Good +2, Normal 0, Off -5, Bad -10 |
 | Program familiarity | low familiarity lowers it |
 | Energy, composure | low energy or nerves lower it |
 | Stamina | low stamina hurts the second half of the free skate |
@@ -159,8 +160,8 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 - Below 50% (not learned): falls in a straight line to **5% at 0%**, and a miss costs
   **two steps** (clean to under-rotated, shaky to fall).
 
-**Condition of the week:** roll = 1-100, minus (100 - energy)/2, plus (composure-50)/5. Tiers:
-Great 80+, Good 60+, Normal 30+, Off 10+, Bad below. Rolled every week in career mode.
+**Condition** follows energy, without chance (athlete D47): Great 90+, Good 75+, Normal 50+, Off 30+, Bad below.
+Updated after every session and week.
 
 ### 3.4 GOE (how good a clean element looks)
 
@@ -186,9 +187,12 @@ A fall is always -5.
 | new | 0%, can start |
 | locked | the rung below isn't learned yet |
 
-- **Ladders:** jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level (Base to 4).
-  3T is locked until 2T is learned; a level 4 spin until level 3 is learned. A lower
+- **Ladders:** jumps climb by rotation (1T, 2T, 3T, 4T), steps by level (Base to 4).
+  3T is locked until 2T is learned; level 4 steps until level 3 is learned. A lower
   rung is always at least as trained as the rungs above it.
+- **Spins (athlete D48):** one mastery per spin, a level every 20%. Flying spins need their basic
+  position at Level 2; combination spins stop at her weakest basic spin (CSp, SSp, LSp). Planned
+  spins always have her current level.
 - **Natural talent** for an element = its stat (jumping, spinning or footwork) +-
   strengths/weaknesses. Stats are now *current* attributes, each with its own potential
   (since step 2); only stamina is trained directly so far.
@@ -208,16 +212,17 @@ A fall is always -5.
 |---|---|
 | Train an element | + training % on that element, and a little of its attribute (Jumping, Spinning, Footwork or Artistry); energy -6 (jumps -8) |
 | Train an attribute | Skating skills, Musicality, Performance (Artistry), Mental training or Fitness (Stamina), toward her potential, then slowly raising it (at most +10); energy -5 (fitness -8) |
+| Train jumping, spinning or footwork overall | that attribute, toward her potential; a 3% chance to raise the potential by 1 (at most +5, D46); energy -8 / -6 / -6 |
 | Program run-through | familiarity up to +8 for one program, less when she knows it well; polishes the choreography; energy -5 |
 | Rest | energy +15 |
 | *(competition week)* | compete (energy -15) or withdraw (= rest); **no training** |
 
 - Energy costs are the same for every skater; stamina only matters inside programs.
-- Every week 6 energy comes back on its own.
+- Every week 6 energy comes back on its own. A new season starts at 100.
 - **How a session goes** varies, rest included: from a breakthrough (double) to nothing worked (x0.1).
   About one week in five also has a small surprise (`week_events.json`).
 - **Gain per session** = base x potential/70 x (room left under her limit, never below 25%) x
-  condition, +-25% random, at least 1. Energy doesn't change gains for now (D7). Base by
+  condition, +-25% random, at least 1. Energy changes gains only through her condition (D47). Base by
   element (D8, provisional):
 
   | Element | Base gain | Sessions from 0% to 100% (average talent) |
@@ -229,7 +234,8 @@ A fall is always -5.
   | Triple jump | 18 | about 13 |
   | 3A | 7 | about 33 |
   | Quad jump | 5 | about 47 |
-  | Spin / step: Base, L1, L2, L3, L4 | 105, 60, 46, 37, 37 | 1, 4, 5, 6, 6 |
+  | Step: Base, L1, L2, L3, L4 | 105, 60, 46, 37, 37 | 1, 4, 5, 6, 6 |
+  | Spin (one mastery, D48) | 6 | about 39 (26 to Level 4) |
 
   The 3A and quads assume a skater with the rare talent to learn them.
 
@@ -340,7 +346,7 @@ Open, as of PR #9:
 
 - [ ] **Not built yet from the spec:** D1 (unlock at 100%, cap by the lower jump; the code
       still opens the next rung at 50% and fills lower rungs), D5 (strengths/weaknesses
-      still add a flat +-8 in competition), D6 edge flaws, spins rework (step 4), skill decay (step 5), aging
+      still add a flat +-8 in competition), D6 edge flaws, the rest of the spins rework (step 4: features and positions), skill decay (step 5), aging
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).

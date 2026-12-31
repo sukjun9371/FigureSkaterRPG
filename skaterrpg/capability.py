@@ -12,8 +12,8 @@
                locked: the rung below on the ladder is not learned yet, or a
                rare jump that is out of her reach
 
-Ladders: jumps climb by rotation (1T, 2T, 3T, 4T), spins and steps by level
-(Base, 1, 2, 3, 4). Anyone who can do a 3T can do a 2T, so a lower rung is
+Ladders: jumps climb by rotation (1T, 2T, 3T, 4T), steps by level (Base, 1, 2,
+3, 4). A spin is one skill whose mastery gives the level (spins.py). Anyone who can do a 3T can do a 2T, so a lower rung is
 always at least as trained as the rungs above it (fill_ladders).
 
 A jump as the second or third of a combination ("+2T") is a separate skill
@@ -25,6 +25,7 @@ Numbers live in data/rules.json under "capability" and "combo_jumps".
 
 from __future__ import annotations
 
+from . import spins
 from .models import ElementDef, Rules, Skater
 
 MASTERED, LEARNED, LEARNING, NEW, LOCKED = "mastered", "learned", "learning", "new", "locked"
@@ -54,8 +55,23 @@ def in_reach(skater: Skater, element: ElementDef, rules: Rules) -> bool:
     return gifted or (potential >= need["potential"] and element.family not in skater.weaknesses)
 
 
+def spin_ceiling(skater: Skater, element: ElementDef, rules: Rules, natural: bool = False) -> int:
+    """The spin mastery she can reach; natural: whatever her basic spins allow now."""
+    cap = rules.capability
+    gap = max(0, rules.spins["difficulty"][element.family] - talent(skater, element, rules))
+    top = max(cap["min_ceiling"], min(100, 100 - gap * cap["ceiling_slope"]))
+    return top if natural else spins.limit(skater, element.family, top, rules)
+
+
+def shown_training(skater: Skater, element: ElementDef, after_jump: bool = False) -> int:
+    """The % the screens show: a spin's mastery, else skill()."""
+    return spins.mastery(skater, element.family) if element.is_leveled_spin else skill(skater, element, after_jump)
+
+
 def ceiling(skater: Skater, element: ElementDef, rules: Rules) -> int:
     cap = rules.capability
+    if element.is_leveled_spin:
+        return spins.level_training(spin_ceiling(skater, element, rules), element.rank)
     gap = max(0, element.difficulty - talent(skater, element, rules))
     top = max(cap["min_ceiling"], min(100, 100 - gap * cap["ceiling_slope"]))
     if not in_reach(skater, element, rules):
@@ -95,6 +111,8 @@ def can_train(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef
     if training(skater, element) == 0 and not in_reach(skater, element, rules):
         need = rules.capability["rare_jumps"][element.code]
         return False, f"needs a rare talent: {element.stat} potential {need['potential']}+, or a gift for this jump and {need['gifted']}+"
+    if element.is_leveled_spin:
+        return _can_train_spin(skater, element, rules)
     if status(skater, element, catalog, rules) == LOCKED:
         below = prerequisite(element, catalog)
         return False, f"locked: learn {below.code} first (needs {rules.capability['learned']}%)"
@@ -104,11 +122,26 @@ def can_train(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef
     return True, ""
 
 
+def _can_train_spin(skater: Skater, element: ElementDef, rules: Rules) -> tuple[bool, str]:
+    family = element.family
+    position = spins.missing_position(skater, family, rules)
+    if position:
+        return False, f"needs the {position} at Level {rules.spins['flying_level']} first"
+    if spins.mastery(skater, family) < spin_ceiling(skater, element, rules):
+        return True, ""
+    basic = spins.held_by(skater, family, rules)
+    if basic:
+        return False, f"can't pass her weakest basic spin: train the {basic} ({spins.mastery(skater, basic)}%)"
+    return False, f"at her natural limit ({spin_ceiling(skater, element, rules)}%)"
+
+
 def can_practise(skater: Skater, element: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> tuple[bool, str]:
     """Like can_train, but an element at her limit can still be practised while
     its attribute (say Jumping) has room to grow; the reason then says so."""
     ok, why = can_train(skater, element, catalog, rules)
     if ok or status(skater, element, catalog, rules) == LOCKED:
+        return ok, why
+    if element.is_leveled_spin and (not spins.mastery(skater, element.family) or spins.missing_position(skater, element.family, rules)):
         return ok, why
     if skater.stat(element.stat) < skater.potential_of(element.stat):
         return True, f"{why}, only builds {element.stat}"

@@ -28,7 +28,8 @@ from __future__ import annotations
 import json
 import random
 
-from .capability import (can_practise, can_train_combo, ceiling, combo_ceiling, combo_status, combo_training, ladder, skill, status,
+from . import spins
+from .capability import (can_practise, can_train_combo, ceiling, combo_ceiling, combo_status, combo_training, ladder, shown_training, spin_ceiling, status,
                          training)
 from .career import Career, new_career
 from . import choreography, scouting, season_programs
@@ -40,7 +41,7 @@ from .competition_categories import (
     category_view, get_segment_rules, program_problems, programs_for_category, recommended_category, season_id,
     segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
-from .condition import condition_modifier, roll_condition
+from .condition import condition_modifier, update_condition
 from .hosts import season_events
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
@@ -248,7 +249,8 @@ class WebGame:
         for segment in segments_for_category(c.category):
             v = self.program(segment)
             rows.append({**{k: v[k] for k in ("segment", "name", "base", "familiarity", "choreo", "problems")},
-                         "elements": self.skater.programs[segment].elements, "tier": self.preparation(segment)["tier"]})
+                         "elements": self.skater.programs[segment].elements, "tier": self.preparation(segment)["tier"],
+                         "repeated": self.skater.programs[segment].seasons})
         return {"season": c.season_label(), "funds": money(c.club.funds), "programs": rows, "message": message, "ok": ok}
 
     def draft_program(self, segment: str, layout: str = "current") -> dict:
@@ -279,15 +281,25 @@ class WebGame:
         rows = []
         if kind == "combo":  # jumps as the second or third of a combination
             return [self._combo_row(e) for e in self.catalog.values() if e.is_jump]
-        for e in self.catalog.values():
-            if e.type is not KINDS[kind]:
-                continue
+        found = [e for e in self.catalog.values() if e.type is KINDS[kind]]
+        for e in spins.one_per_spin(s, found, self.catalog) if kind == "spin" else found:
             ok, why = can_practise(s, e, self.catalog, self.rules)
+            if e.is_leveled_spin:
+                rows.append(self._spin_row(e, ok, why))
+                continue
             rows.append({"code": e.code, "name": e.name, "training": training(s, e), "base": e.base_value,
                          "status": status(s, e, self.catalog, self.rules), "limit": ceiling(s, e, self.rules),
                          "trainable": ok, "reason": why,
                          "hands": self.rules.jump_patterns.get(e.code, "")})
         return rows
+
+    def _spin_row(self, e, ok: bool, why: str) -> dict:
+        """A spin is one skill: its mastery, which gives the level."""
+        value = spins.mastery(self.skater, e.family)
+        return {"code": e.code, "label": e.family, "name": e.name.split(" Level")[0].replace(" (Base)", ""), "training": value, "base": e.base_value,
+                "status": status(self.skater, e, self.catalog, self.rules) if value else "new" if ok else "locked",
+                "status_text": spins.level_name(value) if value or ok else "Locked",
+                "limit": spin_ceiling(self.skater, e, self.rules, natural=True), "trainable": ok, "reason": why, "hands": ""}
 
     def _combo_row(self, e) -> dict:
         ok, why = can_train_combo(self.skater, e, self.rules)
@@ -302,7 +314,10 @@ class WebGame:
         for e in self.catalog.values():
             families.setdefault((e.type, e.family), e)
         jumps, others = [], []
+        spin_rows = [r for r in self.elements("spin") if "status_text" in r]
         for (kind, family), e in families.items():
+            if e.is_leveled_spin:
+                continue
             cells = {r.rank: {"code": r.code, "training": training(s, r), "status": status(s, r, self.catalog, self.rules),
                               "limit": ceiling(s, r, self.rules)} for r in ladder(e, self.catalog)}
             row = {"family": family, "name": e.name.split(" Level")[0].replace(" (Base)", "").replace("Single ", ""),
@@ -314,7 +329,7 @@ class WebGame:
                 cells = {r.rank: {"code": f"+{r.code}", "training": combo_training(s, r), "status": combo_status(s, r, self.rules),
                                   "limit": combo_ceiling(s, r, self.rules)} for r in ladder(e, self.catalog)}
                 combos.append({"family": f"+{family}", "cells": [cells.get(k) for k in (1, 2, 3, 4)]})
-        return {"jumps": jumps, "others": others, "combos": combos}
+        return {"jumps": jumps, "others": others, "spins": spin_rows, "combos": combos}
 
     def calendar_view(self) -> list[dict]:
         """Every event of the season in her category, with her entry and result."""
@@ -449,7 +464,7 @@ class WebGame:
                 continue
             i, code = next(skated), row.code
             parts = parse_element(code, self.catalog)
-            rows.append({**place, "code": code, "training": [skill(s, x, n > 0) for n, x in enumerate(parts)],
+            rows.append({**place, "code": code, "training": [shown_training(s, x, n > 0) for n, x in enumerate(parts)],
                          "status": [combo_status(s, x, self.rules) if n else status(s, x, self.catalog, self.rules)
                                     for n, x in enumerate(parts)],
                          "bonus": i in bonus, "notes": calls[i].notes if calls else [], "full": calls[i].full if calls else True})
@@ -473,7 +488,13 @@ class WebGame:
         spec = get_segment_rules(self.current_category, self.season, segment)
         rows = program_rows(self._program(segment), self.catalog, spec)
         place = rows[index].place
-        allowed = {e.code for e in choices(place, self.catalog, list(picked or []))}
+        options = choices(place, self.catalog, list(picked or []))
+        if place.kind is ElementType.SPIN:  # one row per spin, at the level she has (or the highest that counts here)
+            allowed = {e.family: e.code for e in spins.one_per_spin(self.skater, options, self.catalog)}
+            return {"place": place.label, "min_jumps": 1, "max_jumps": 1, "place_max": 1,
+                    "rows": [{**r, "code": allowed[f], "label": allowed[f]} for r in self.elements("spin")
+                             if (f := self.catalog[r["code"]].family) in allowed]}
+        allowed = {e.code for e in options}
         return {"place": place.label, "min_jumps": place.min_jumps, "max_jumps": most_jumps(rows, index, spec),
                 "place_max": place.max_jumps,
                 "rows": [{**self._combo_row(e), "code": e.code, "label": f"+{e.code}"} for e in self.catalog.values() if e.code in allowed]
@@ -521,12 +542,14 @@ class WebGame:
 
     def attributes(self) -> list[dict]:
         """The sessions aimed at an attribute, for the training screen."""
-        s, rows = self.skater, []
+        s, rows, repeats = self.skater, [], self.career.program_freshness() < 1
         for name, x in self.rules.training["attributes"].items():
             rows.append({"id": name, "label": x["label"], "about": x["about"], "attribute": name.replace("_", " "),
                          "also": [k.replace("_", " ") for k in x["also"]],
                          "current": s.stat(name), "potential": s.potential_of(name), "trainable": can_train_attribute(s, name, self.rules),
-                         "at_limit": s.stat(name) >= s.potential_of(name), "limit_left": int(limit_room(s, name, self.rules))})
+                         "at_limit": s.stat(name) >= s.potential_of(name), "rare_limit": "limit_chance" in x,
+                         "held_back": repeats and name in self.rules.training["program_attributes"],
+                         "limit_left": int(limit_room(s, name, self.rules))})
         return rows
 
     def train(self, code: str) -> dict:
@@ -542,12 +565,13 @@ class WebGame:
         if not ok:
             return {"error": f"She can't train {code} now: {why}."}
         return self._end_session(train_element(self.skater, element, self.catalog, self.rules, self.rng,
-                                               training_boost(self.career.club, element.stat)))
+                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()))
 
     def train_attribute(self, name: str) -> dict:
         if not can_train_attribute(self.skater, name, self.rules):
             return {"error": "She has gone as far as she can there."}
-        return self._end_session(train_attribute(self.skater, name, self.rules, self.rng, training_boost(self.career.club, name)))
+        return self._end_session(train_attribute(self.skater, name, self.rules, self.rng,
+                                                 training_boost(self.career.club, name), self.career.program_freshness()))
 
     def run_through(self, segment: str) -> dict:
         return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))
@@ -566,7 +590,7 @@ class WebGame:
             if not can_enter(self.career.club, event_id):
                 raise ValueError("The club can't pay the entry fee.")
         else:
-            roll_condition(self.quick, self.rules, self.rng)
+            update_condition(self.quick, self.rules)
         self.event_id = event_id
         event = self.events[event_id]
         self.comp = Competition(event, self.skater, self.catalog, self.rules, None, self.names, self.rng, self.current_category, self.season,

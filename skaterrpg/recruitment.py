@@ -26,9 +26,10 @@ from __future__ import annotations
 
 import random
 
-from .capability import can_train, can_train_combo, combo_training, ladder, training
+from . import spins
+from .capability import can_train, can_train_combo, combo_training, ladder, shown_training, training
 from .choreography import quality_limit
-from .condition import roll_condition
+from .condition import update_condition
 from .data_loader import load_calendar, load_catalog, load_club_rules, load_names, load_rules
 from .models import ATTRIBUTES, ElementDef, ElementType, Rules, Skater
 from .programs import build_programs
@@ -36,9 +37,10 @@ from .training import competition_energy, rest, train_attribute, train_combo, tr
 
 JUMP_FAMILIES = ["T", "S", "Lo", "F", "Lz", "A"]
 # The coach first builds what the standard programs need (D9): triples and
-# the 2A, the four standard spins (plus any spin she is strong at), steps and
+# the 2A, the three basic spins with the flying camel and the combination that
+# need them (plus any spin she is strong at), steps and
 # the choreo sequence. Everything else (3A, quads, other spins) comes after.
-CORE_SPINS = ["LSp", "FCSp", "CCoSp", "FCCoSp", "ChSp"]
+CORE_SPINS = ["CSp", "SSp", "LSp", "FCSp", "CCoSp", "ChSp"]
 CORE_TOP_RANK = {"A": 2}  # Axel ladder stops at 2A in the first phase; other jumps at triples
 CORE_JUMP_RANK = 3
 
@@ -97,12 +99,14 @@ def _ladder_targets(catalog: dict[str, ElementDef], skater: Skater, core: bool) 
 def _next_rung(skater: Skater, top: ElementDef, catalog: dict[str, ElementDef], rules: Rules) -> ElementDef | None:
     """The lowest rung of this ladder she should work on now, or None.
 
-    Jumps: each rung to 100% before the next (design decision D1). Spins and
-    steps: lower levels to 'learned' (they open the next level), the top level
+    Jumps: each rung to 100% before the next (design decision D1). A spin: the
+    level she is at, while its mastery can still grow. Steps: lower levels to 'learned' (they open the next level), the top level
     to 100%.
     """
     learned = rules.capability["learned"]
     rungs = ladder(top, catalog)
+    if top.is_leveled_spin:
+        return rungs[spins.level_of(spins.mastery(skater, top.family))] if can_train(skater, top, catalog, rules)[0] else None
     for rung in rungs:
         goal = 100 if (rung.is_jump or rung is rungs[-1]) else learned
         if training(skater, rung) < goal:
@@ -136,7 +140,8 @@ def _combo_pick(skater: Skater, catalog: dict[str, ElementDef], rules: Rules) ->
 
 def _attribute_pick(skater: Skater, rules: Rules) -> str | None:
     """The trainable attribute furthest behind its potential, or None."""
-    share = {a: skater.stat(a) / max(1, skater.potential_of(a)) for a in rules.training["attributes"]}
+    share = {a: skater.stat(a) / max(1, skater.potential_of(a)) for a, x in rules.training["attributes"].items()
+             if "limit_chance" not in x}  # jumping, spinning and footwork grow with their elements
     name = min(share, key=share.get)
     return name if share[name] < 1 else None
 
@@ -153,9 +158,11 @@ def _childhood_session(skater: Skater, catalog: dict[str, ElementDef], rules: Ru
     if combo is not None:
         train_combo(skater, combo, catalog, rules, rng, can_overcome=False)
     elif element is not None:
-        train_element(skater, element, catalog, rules, rng, can_overcome=False)
+        boost = rules.recruitment["childhood_spin_boost"] if element.is_leveled_spin else 1.0
+        train_element(skater, element, catalog, rules, rng, boost, can_overcome=False)
     elif attribute:
-        train_attribute(skater, attribute, rules, rng)
+        boost = rules.recruitment["childhood_program_boost"] if attribute in rules.training["program_attributes"] else 1.0
+        train_attribute(skater, attribute, rules, rng, boost)
     else:
         rest(skater, rules, rng)
 
@@ -164,10 +171,10 @@ def simulate_childhood(
     skater: Skater, seasons: int, catalog: dict[str, ElementDef], rules: Rules, calendar: dict, rng: random.Random
 ) -> None:
     """Play `seasons` years of weekly training on the real calendar."""
+    skater.condition = rules.recruitment["childhood_condition"]
     competition_weeks = set(calendar["childhood_competition_weeks"])
     for _ in range(seasons):
         for week in range(1, calendar["season_weeks"] + 1):
-            roll_condition(skater, rules, rng)
             if week in competition_weeks:
                 competition_energy(skater, rules)
             else:
@@ -186,7 +193,7 @@ def describe(skater: Skater, start_age: int, catalog: dict[str, ElementDef]) -> 
         if not trained:
             return "none yet"
         top = max(trained, key=lambda e: (training(skater, e) >= 50, e.base_value))
-        return f"{top.code} ({training(skater, top)}%)"
+        return f"{top.code} ({shown_training(skater, top)}%)"
 
     return f"Started skating at {start_age}. Best jump {best(ElementType.JUMP)}, best spin {best(ElementType.SPIN)}."
 
@@ -227,7 +234,7 @@ def generate_skater(
     start_age = min(age, roll_start_age(rng, rules))
     simulate_childhood(skater, age - start_age, catalog, rules, calendar, rng)
     skater.energy = 100
-    skater.condition = "Normal"
+    update_condition(skater, rules)
     skater.programs = build_programs(skater, catalog, rules)
     for program in skater.programs.values():
         program.choreo_quality = rng.randint(40, 60)

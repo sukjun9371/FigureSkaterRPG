@@ -1,10 +1,13 @@
-"""Tests for the skater's luck: condition of the week, strengths and
+"""Tests for the skater's luck: condition, strengths and
 weaknesses, the landing roll, and the surprise key."""
 
 import random
 
-from skaterrpg.condition import condition_modifier, roll_condition
-from skaterrpg.data_loader import load_catalog, load_rules
+import pytest
+
+from skaterrpg.career import Career
+from skaterrpg.condition import update_condition
+from skaterrpg.data_loader import load_calendar, load_catalog, load_rules
 from skater_fixtures import load_skater
 from skaterrpg.engine import effective_consistency
 from skaterrpg.minigame import (
@@ -38,23 +41,28 @@ def test_condition_changes_consistency():
     assert great > normal > bad
 
 
-def test_low_energy_skaters_have_worse_weeks():
+@pytest.mark.parametrize("energy, name", [(100, "Great"), (90, "Great"), (89, "Good"), (75, "Good"), (74, "Normal"), (50, "Normal"),
+                                          (49, "Off"), (30, "Off"), (29, "Bad"), (0, "Bad")])
+def test_condition_follows_energy_and_nothing_else(energy, name):
     rules = load_rules()
-
-    def average(energy):
+    for composure in (10, 90):
         skater = load_skater()
-        skater.energy = energy
-        rng = random.Random(1)
-        return sum(condition_modifier(roll_condition(skater, rules, rng), rules) for _ in range(500)) / 500
+        skater.energy, skater.composure = energy, composure
+        assert update_condition(skater, rules) == skater.condition == name
+    modifiers = [t["modifier"] for t in rules.conditions]
+    assert modifiers == sorted(modifiers, reverse=True)
 
-    assert average(100) > average(10)
 
-
-def test_roll_condition_stores_a_known_tier():
-    rules, skater = load_rules(), load_skater()
-    name = roll_condition(skater, rules, random.Random(3))
-    assert skater.condition == name
-    assert name in {t["name"] for t in rules.conditions}
+def test_condition_is_up_to_date_after_a_session_a_week_and_loading():
+    career, rules = Career(load_skater()), load_rules()
+    career.skater.energy = 95
+    career.finish_session("", rules)
+    assert career.skater.condition == "Great"
+    career.skater.energy = 20
+    assert Career.from_dict(career.to_dict()).skater.condition == "Bad"
+    career.skater.energy = 60
+    career.finish_week(load_calendar(), rules, random.Random(0))
+    assert career.skater.condition == next(t["name"] for t in rules.conditions if career.skater.energy >= t["min_energy"])
 
 
 # ---------------------------------------------------------------- strengths

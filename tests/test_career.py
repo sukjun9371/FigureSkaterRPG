@@ -20,7 +20,7 @@ RULES = load_rules()
 
 def blank_skater(**changes):
     skater = load_skater()
-    skater.consistency = {}
+    skater.consistency, skater.spins = {}, {}
     skater.strengths, skater.weaknesses = [], []
     skater.energy, skater.condition = 100, "Normal"
     for name, value in changes.items():
@@ -40,7 +40,7 @@ def test_every_starting_skater_has_legal_programs():
 def test_lower_rungs_are_filled_in():
     mira = load_skater()
     assert mira.consistency["2Lz"] >= mira.consistency["3Lz"]
-    assert mira.consistency["FCSp3"] == mira.consistency["FCSp4"]
+    assert mira.consistency["StSq2"] >= mira.consistency["StSq3"]
 
 
 def test_ladders_and_prerequisites():
@@ -195,11 +195,10 @@ def test_more_rotations_learn_slower():
     assert gain("3Lo") > gain("3A") > gain("4T")
 
 
-def test_higher_spin_and_step_levels_learn_slower():
+def test_higher_step_levels_learn_slower():
     def gain(code):
         return element_gain(blank_skater(consistency={code: 20}), CATALOG[code], RULES, random.Random(5))
 
-    assert gain("LSpB") > gain("LSp2") > gain("LSp4")
     assert gain("StSq1") > gain("StSq4")
 
 
@@ -416,6 +415,25 @@ def test_attribute_sessions_grow_their_attribute_and_little_else():
         grown = {k: v - 40 for k, v in skater.stats.items() if v != 40} | ({"composure": skater.composure - 50} if skater.composure != 50 else {})
         assert set(grown) <= {name, *session["also"]}
         assert grown[name] >= 15 and all(v < grown[name] for k, v in grown.items() if k != name)
+
+
+@pytest.mark.parametrize("name", ["jumping", "spinning", "footwork"])
+def test_overall_sessions_rarely_raise_the_limit(name):
+    rng, most = random.Random(3), RULES.training["attributes"][name]["limit_most"]
+    raised = 0
+    for _ in range(100):
+        skater = blank_skater(consistency={"1T": 50}, potential={k: 70 for k in ATTRIBUTES})
+        skater.stats = {k: 70 for k in ATTRIBUTES}
+        for _ in range(20):
+            line = train_attribute(skater, name, RULES, rng)
+            assert skater.stats[name] < skater.potential[name] or "her limit is now" in line or "only rarely" in line
+        raised += skater.potential[name] - 70
+        assert 70 <= skater.stats[name] <= skater.potential[name] <= 70 + most
+        assert skater.consistency == {"1T": 50}
+    assert 30 < raised < 95  # about 3 in 100 sessions
+    skater.limit_raised[name] = most
+    skater.stats[name] = skater.potential[name]
+    assert not can_train_attribute(skater, name, RULES)
 
 
 def test_an_element_at_her_limit_can_be_practised_while_its_attribute_grows():
