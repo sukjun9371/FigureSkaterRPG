@@ -593,7 +593,7 @@ function recordBody(r) {
     ${r.competitions ? `
     <div class="card">
       <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
-      <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation} of 100</p>
+      <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation}${r.reputation_limit && r.reputation_limit < 100 ? ` (${esc(r.level)}s can reach ${r.reputation_limit})` : " of 100"}</p>
       ${r.best.map(b => `<p class="small">Personal best, ${esc(b.category)}: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
       <p class="small muted">Only international events count for personal and season bests.</p>
     </div>

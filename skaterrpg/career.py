@@ -44,7 +44,7 @@ from .hosts import season_events
 from .injuries import REST, ends_career, heal, maybe_injure
 from .models import Event, Rules, Skater
 from .records import career_record, season_label
-from .reputation import fade, from_history, reputation_gain
+from .reputation import from_history, reputation_gain, season_end
 from .rivals import Rival, new_season, rival_to_dict
 from .schedule import season_calendar, standard_calendar
 from .training import weekly_recovery
@@ -215,7 +215,10 @@ class Career:
         condition. Starts a new season after the last week. Returns news lines."""
         weekly_recovery(self.skater, rules)
         new_season_starts = self.week >= calendar["season_weeks"]
+        known = self.skater.reputation
         news = [] if new_season_starts else week_event(self.skater, rng) + windfall(self.club, self.skater.reputation, self.season, self.week, rng)
+        if self.skater.reputation > known:  # a surprise can't take her past what her level allows either
+            self.skater.reputation = max(known, min(self.skater.reputation, rules.reputation["category_limit"][self.category]))
         news += heal(self.skater, self.skater.injury.get("weeks", 0) if new_season_starts else 1)  # the break heals everything
         self.sessions = []
         self.week += 1
@@ -229,7 +232,9 @@ class Career:
             self.season += 1
             self.week = 1
             self.skater.age += 1
-            self.skater.reputation = fade(self.skater.reputation, rules)
+            finished = [h for h in self.history if h["season"] == self.season - 1]
+            self.skater.reputation, note = season_end(self.skater.reputation, finished, self.events(), rules)
+            news += [note] if note else []
             self.season_start_year += 1
             self.plan, self.earned, self.plan_ready, self.programs_ready = {}, {}, False, False
             self.rivals, retired = new_season(self.rivals, {e.id: e for e in load_events()}, self.season - 1, rng)

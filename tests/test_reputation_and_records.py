@@ -7,10 +7,10 @@ import pytest
 
 from skater_fixtures import load_skater
 from skaterrpg.career import SAVE_VERSION, Career, migrate_save
-from skaterrpg.data_loader import load_events, load_rules, load_week_events
+from skaterrpg.data_loader import load_calendar, load_events, load_rules, load_week_events
 from skaterrpg.models import ATTRIBUTES
 from skaterrpg.records import career_record, season_label
-from skaterrpg.reputation import fade, reputation_gain
+from skaterrpg.reputation import fade, reputation_gain, season_end
 from skaterrpg.training import rest, roll_session, run_through, train_attribute
 from skaterrpg.webapi import WebGame
 from skaterrpg.week_events import apply_effect, week_event
@@ -165,3 +165,41 @@ def test_older_results_load_without_tes_and_pcs():
     data["history"][0]["total"] = 90.0
     loaded = migrate_save(data)
     assert loaded["version"] == SAVE_VERSION and loaded["history"][0]["marks"] == {}
+
+
+# ---------------------------------------------------------------- bad seasons (D54)
+
+
+def test_only_a_bad_season_costs_reputation():
+    def after(*places, event="grand_prix"):
+        return season_end(60, [result(1, event, p, 150) for p in places], EVENTS, RULES)
+
+    usual = fade(60, RULES)
+    assert after(1, 12) == (usual, "")  # one bad day
+    assert after(12) == (usual, "") and after() == (usual, "")  # too few events to judge
+    assert after(12, 12, event="club_cup") == after(12, 12, event="gp_final") == (usual, "")
+    bad, worst = after(8, 9), after(12, 11)
+    assert worst[0] < bad[0] < usual and bad[1] and str(worst[0]) in worst[1]
+
+
+def test_a_bad_season_shows_when_the_next_one_starts():
+    career, calendar, rng = Career(load_skater()), load_calendar(), random.Random(1)
+    career.skater.reputation, career.week = 40, calendar["season_weeks"]
+    career.history = [result(career.season, e, 12, 90, career.category) for e in ("regional", "nationals")]
+    news = career.finish_week(calendar, RULES, rng)
+    assert career.skater.reputation < fade(40, RULES) and any("Reputation 40 to" in line for line in news)
+
+
+def test_surprises_do_not_pass_the_limit_of_her_level(monkeypatch):
+    career, calendar = Career(load_skater()), load_calendar()
+    career.category = "novice"
+
+    def famous(skater, rng):
+        skater.reputation += 2
+        return []
+
+    monkeypatch.setattr("skaterrpg.career.week_event", famous)
+    for before, now in ((19, 20), (20, 20), (30, 30)):  # 30: from a higher level, kept
+        career.skater.reputation, career.week = before, 5
+        career.finish_week(calendar, RULES, random.Random(1))
+        assert career.skater.reputation == now

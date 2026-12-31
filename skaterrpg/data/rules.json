@@ -146,7 +146,7 @@
   "_components_comment": "What makes up the Composition and Presentation marks (Skating Skills is that attribute alone). PROVISIONAL.",
   "composition": {"choreography": 0.6, "musicality": 0.4},
   "presentation": {"artistry": 0.4, "musicality": 0.35, "familiarity": 0.15, "composure": 0.1},
-  "_reputation_comment": "Reputation 0-100 (reputation.py): at 100 it adds component_bonus to each of the three component marks. A placing earns level_points (Local, Regional, National, International) x the prestige of the event (events.json) x its share (podium places, top_half, others) x how far she still is from the limit, which is the lower one of level_limit and category_limit. She keeps season_keep of it into a new season. PROVISIONAL.",
+  "_reputation_comment": "Reputation 0-100 (reputation.py): at 100 it adds component_bonus to each of the three component marks. A placing earns level_points (Local, Regional, National, International) x the prestige of the event (events.json) x its share (podium places, top_half, others) x how far she still is from the limit, which is the lower one of level_limit and category_limit. She keeps season_keep of it into a new season. bad_season: with at least that many events (Local events and Grand Prix Finals left out), an average finish that far down the field (0 = always won, 1 = always last) costs the share lose on top; worst first. PROVISIONAL.",
   "reputation": {
     "component_bonus": 1.0,
     "level_points": [4, 7, 12, 18],
@@ -155,7 +155,11 @@
     "others": 0.1,
     "level_limit": [20, 40, 65, 100],
     "category_limit": {"novice": 20, "junior": 50, "senior": 100},
-    "season_keep": 0.92
+    "season_keep": 0.92,
+    "bad_season": {"events": 2, "tiers": [
+      {"from": 0.8, "lose": 0.3, "text": "A very bad season: the judges think less of her."},
+      {"from": 0.6, "lose": 0.15, "text": "A bad season cost her some of her name."}
+    ]}
   },
   "_plan_b_comment": "Plan B: after a shaky or under-rotated jump in a combination, choose to go for the next jump, double it (one rotation less) or skip it; a combination that ends short (skip or fall) can be made up by tagging the missing jump onto a later solo jump that lands clean, if the program stays legal. decide_seconds = time to choose (the timer keeps running); no answer = go for it / no tag-on. PROVISIONAL.",
   "plan_b": {"decide_seconds": 3.0},

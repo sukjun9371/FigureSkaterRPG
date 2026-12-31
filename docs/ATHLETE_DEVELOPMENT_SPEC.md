@@ -688,3 +688,11 @@ Owner's request: larger competitions should require higher mentality. The number
 3. **Shown** in the season plan and before each program. Mental training raises mentality.
 4. **Rivals** feel it too. In a small simulation the winning total at Worlds fell by about 2 points.
 5. **Measured at the Olympics** (12 simulated fields, 276 rivals): 23% have the 80 it asks for, about 5 of 23 a field, and 1 or 2 of the top 3. Another 42% are at most 10 short and lose about 2 points; 27% are 11 to 20 short (about 5 points); 8% more than that (about 7 points).
+
+### D54. A bad season costs reputation (2027-01-01)
+
+Owner's request: reputation should be limited in Novice and Junior, and may decrease after a really bad season. The numbers are Claude's proposals, PROVISIONAL (`reputation` in `rules.json`).
+
+1. **Limits** were there since D21 (Novice 20, Junior 50), but a surprise between weeks could push her past them. Now it can't. The career record shows the limit. A Senior who goes back to Junior keeps what she has.
+2. **Bad season:** at the end of a season with at least two events above Local (Grand Prix Finals left out), her average finish counts, from 0 (always won) to 1 (always last). From 0.6 she loses 15% of her reputation, from 0.8 30%, on top of the usual 8%. In a field of 12, 0.6 is an average of about 8th place, 0.8 about 10th.
+3. **One bad result** still costs nothing by itself.

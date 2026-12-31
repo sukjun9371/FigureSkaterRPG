@@ -37,7 +37,7 @@ from .choreography import carry_over
 from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition import Competition
 from .competition_categories import (
-    DEFAULT_SEASON_START_YEAR,
+    CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR,
     category_view, get_segment_rules, program_problems, programs_for_category, recommended_category, season_id,
     segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
@@ -459,7 +459,8 @@ class WebGame:
     def record(self) -> dict:
         """Medals, best scores, achievements and results of every season."""
         c = self.career
-        return {**career_record(c.history, c.season_label, self.events), "reputation": self.skater.reputation}
+        return {**career_record(c.history, c.season_label, self.events), "reputation": self.skater.reputation,
+                "reputation_limit": self.rules.reputation["category_limit"][c.category], "level": CATEGORY_LABELS[c.category]}
 
     # ------------------------------------------------------------ programs
 
