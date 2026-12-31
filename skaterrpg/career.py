@@ -20,6 +20,7 @@ lowering anything the skater already has.
     version 9  the club: money, upgrades, reputation; choreography limits and costumes
     version 10 jumps in combination as a skill of their own, jump quality, programs chosen at the start of a season
     version 11 the Junior short program keeps rotating after 2029-30; one mastery per spin
+    version 12 injuries
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON
                                      get_segment_rules, programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
 from .hosts import season_events
+from .injuries import REST, heal, maybe_injure
 from .models import Event, Rules, Skater
 from .records import career_record, season_label
 from .reputation import fade, from_history, reputation_gain
@@ -48,7 +50,7 @@ from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 11
+SAVE_VERSION = 12
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -169,7 +171,8 @@ class Career:
     def _club_season(self) -> list[str]:
         """The club's reputation after the season that ends now. Returns news lines."""
         before = self.club.reputation
-        self.club.reputation = club_reputation(before, self.history, self.season)
+        others = [a["history"] for a in self.club.alumni if a["season"] == self.season]  # retired during this season
+        self.club.reputation = club_reputation(before, self.history, self.season, others)
         return [f"{self.club.name}: club reputation {before} -> {self.club.reputation}."]
 
     def season_results(self, season: int | None = None) -> list[dict]:
@@ -187,9 +190,11 @@ class Career:
             top = (get_segment_rules(self.category, season, segment) or {}).get("max_element_level") or spins.TOP_LEVEL
             spins.update_program(self.skater, self.skater.programs[segment], catalog, top)
 
-    def finish_session(self, report: str, rules: Rules) -> bool:
-        """Note a training session; True when the week's sessions are used up."""
-        self.sessions.append(report)
+    def finish_session(self, report: str, rules: Rules, kind: str = REST, rng: random.Random | None = None) -> bool:
+        """Note a training session, after which she may be injured (`kind`: see
+        injuries.session_chance). True when the week's sessions are used up."""
+        hurt = maybe_injure(self.skater, kind, load_catalog(), rng or random.Random())
+        self.sessions.append(f"{report}  {hurt}" if hurt else report)
         self.match_spin_levels()
         update_condition(self.skater, rules)
         return len(self.sessions) >= rules.training["sessions_per_week"]
@@ -200,6 +205,7 @@ class Career:
         weekly_recovery(self.skater, rules)
         new_season_starts = self.week >= calendar["season_weeks"]
         news = [] if new_season_starts else week_event(self.skater, rng)
+        news += heal(self.skater, self.skater.injury.get("weeks", 0) if new_season_starts else 1)  # the break heals everything
         self.sessions = []
         self.week += 1
         if new_season_starts:
@@ -266,16 +272,24 @@ class Career:
         return career
 
 
-def club_reputation(reputation: int, history: list[dict], season: int) -> int:
-    """The club's reputation after `season` of this career."""
+def club_reputation(reputation: int, history: list[dict], season: int, others: list[list[dict]] | None = None) -> int:
+    """The club's reputation after `season` of this career. others: the
+    histories of skaters who retired during it; their results count as well."""
     events = {e.id: e for e in load_events()}
+    parts = [_season_parts(h, season, events) for h in [history, *(others or [])]]
+    return season_reputation(reputation, [r for results, _, _ in parts for r in results], sum(m for _, m, _ in parts),
+                             any(up for _, _, up in parts), events)
+
+
+def _season_parts(history: list[dict], season: int, events: dict[str, Event]) -> tuple[list[dict], int, bool]:
+    """What one skater's season adds: (results, new achievements, moved up a category)."""
     done = [h for h in history if h["season"] <= season]
     results = [h for h in done if h["season"] == season]
     rank = lambda n: max((CATEGORIES.index(h.get("category", "senior")) for h in done if h["season"] == n), default=None)  # noqa: E731
     now, last = rank(season), rank(season - 1)
     achieved = career_record(done, str, events)["achievements"]
     milestones = sum(a["season_number"] == season for a in achieved)
-    return season_reputation(reputation, results, milestones, now is not None and last is not None and now > last, events)
+    return results, milestones, now is not None and last is not None and now > last
 
 
 # ---------------------------------------------------------------- save upgrades
@@ -325,6 +339,9 @@ def migrate_save(data: dict) -> dict:
         version = 10
     if version < 11:
         _v10_to_v11(data)
+        version = 11
+    if version < 12:
+        data["skater"].setdefault("injury", {})
     data["version"] = SAVE_VERSION
     return data
 

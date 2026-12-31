@@ -1,10 +1,10 @@
 # Club Management — Design Specification
 
-*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D34. Amounts and formulas are provisional. Where D27 to D34 differ from older text, they take precedence.*
-*Last updated: 2026-12-30.*
+*Status: Built: money, training upgrades, programs and costumes, club reputation and recruiting (steps 1 to 4 of section 8), see D28 to D42. Amounts and formulas are provisional. Where D27 to D42 differ from older text, they take precedence.*
+*Last updated: 2026-12-31.*
 *Scope: One player-controlled skater. Multiple-skater roster support is a future TODO.*
 
-This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D34) says what is.
+This specification consolidates the club-management design discussion. It separates agreed direction from provisional values and unresolved details. It is a planning document, not a claim that these systems are already implemented; section 10 (D28 to D42) says what is.
 
 ## 1. Goals and principles
 
@@ -61,12 +61,12 @@ The existing recruitment configuration already includes a potential bonus: mean 
 
 ## 3. Recruitment
 
-As built: D32.
+As built: D32, D41 and D42.
 
 ### 3.1 Candidate window
 - Provide **three candidates** in a recruitment window.
 - Provide **one free recruitment window per season**.
-- Additional paid searches may be considered later; they are not part of the initial scope.
+- Additional paid searches: only after the skater has retired (D42).
 - The player chooses whether to sign a candidate. Signing incurs a one-time recruitment fee.
 - No recurring maintenance or retention fee is charged.
 
@@ -306,7 +306,7 @@ These have a provisional answer in the code (D28 to D34) and need the owner's co
 
 Still open, nothing built:
 - How program preparation should influence Musicality and the broader artistry model; intentionally deferred.
-- Music selection, paid extra searches and several skaters at once.
+- Music selection and several skaters at once.
 
 Do not treat an open question as a finalized rule.
 
@@ -463,3 +463,20 @@ Owner's request: with a repeated program, artistry and the other pieces should g
 3. **Attributes behind the components** (Artistry, Musicality, Skating Skills; `program_attributes` in `rules.json`): sessions, side gains and raising the limit give the average of her programs: 100% with both new, about 58% with one repeated, 15% with both.
 4. **Unchanged:** nothing she has is lost, familiarity still grows (her advantage with an old program), and reputation still counts.
 5. Programs in older saves count as new in the season under way.
+
+### D41. Retiring at any time (2026-12-31)
+
+Owner's request, replaces D33 point 1. The player can retire her skater in any week, also during the season, before a competition, or when the skater has only just signed.
+
+1. **The next skater** joins in the same week and has what is left of the season: she chooses her category, programs and competitions as usual.
+2. **Club reputation** at the end of the season counts the results of everyone who skated for the club in it.
+3. **Looking for a new skater without retiring** the current one still works only in the off-season, once a season (D32).
+
+### D42. Younger candidates, and paying to see three others (2026-12-31)
+
+Owner's request. Numbers PROVISIONAL, in `data/club.json` ("scouting").
+
+1. **Ages:** about nine in ten candidates are 8 to 12 (`age_weights`), no two of the three the same age. Now and then one is older, up to the limits by reputation in D32. The three skaters of a new career keep their own ages (D38).
+2. **Three others** cost $200 each time, as often as the club can pay, but only after the current skater has retired. Just looking around never offers it.
+3. Retiring alone does not bring new candidates: whoever was already looked at this season is still there. After a signing there are three new ones.
+4. The cheapest candidate still never costs more than the club has, so a search can't leave it stuck.

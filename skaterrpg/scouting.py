@@ -1,8 +1,12 @@
-"""Finding the club's next skater: three candidates, once a season.
+"""Finding the club's next skater: three candidates.
+
+A skater can retire at any time; the club then has to sign its next one, and
+can pay to see three others (refresh). Looking around while she still skates is
+free, but only possible in the off-season and once a season.
 
 The candidates come from the same model as every recruit (recruitment.py): age,
 talent and childhood. The club's reputation raises their talent and brings
-older, further developed skaters. The club has one skater at a time, so signing
+now and then an older one. The club has one skater at a time, so signing
 one ends the current career; the club keeps its money, upgrades and reputation.
 """
 
@@ -28,6 +32,8 @@ def window_open(career: Career, calendar: dict) -> bool:
 
 def search_state(career: Career, calendar: dict) -> str:
     """Why the club can't look for a skater now, or "" when it can."""
+    if career.retired:
+        return ""
     if not window_open(career, calendar):
         return "Open in the off-season"
     if career.club.scouted == career.season and not career.club.candidates:
@@ -36,14 +42,14 @@ def search_state(career: Career, calendar: dict) -> str:
 
 
 def _ages(reputation: int, count: int, rng: random.Random) -> list[int]:
-    """Different ages, older ones only for a club with a name."""
+    """Different ages, nearly always 8 to 12 (age_weights); older ones only for a club with a name."""
     r = load_club_rules()["scouting"]
     oldest = max(age for needed, age in r["oldest_by_reputation"] if reputation >= needed)
+    weights = {int(a): w for a, w in r["age_weights"].items() if int(a) <= oldest}
     ages: list[int] = []
-    pool = list(range(r["youngest"], oldest + 1))
     while len(ages) < count:
-        free = [a for a in pool if all(abs(a - b) >= r["age_gap"] for b in ages)] or [a for a in pool if a not in ages]
-        ages.append(rng.choice(free))
+        ages.append(rng.choices(list(weights), list(weights.values()))[0])
+        del weights[ages[-1]]
     return sorted(ages)
 
 
@@ -51,7 +57,7 @@ def signing_fee(skater: Skater) -> int:
     """More for talent, and for what she can already do."""
     r = load_club_rules()["scouting"]
     talent = sum(skater.potential.values()) / len(skater.potential)
-    fee = r["base_fee"] + r["fee_per_talent"] * max(0, talent - r["talent_from"]) + r["fee_per_year"] * max(0, skater.age - r["youngest"])
+    fee = r["base_fee"] + r["fee_per_talent"] * max(0, talent - r["talent_from"]) + r["fee_per_year"] * max(0, skater.age - r["fee_from_age"])
     return int(round(fee / 50) * 50)
 
 
@@ -61,7 +67,7 @@ def candidates(career: Career, catalog: dict[str, ElementDef], rules: Rules, cal
     closed = search_state(career, calendar)
     if closed:
         raise ValueError(f"Looking for a new skater: {closed.lower()}.")
-    if club.scouted != career.season:
+    if club.scouted != career.season or not club.candidates:
         club.candidates = []
         for age in _ages(club.reputation, r["candidates"], rng):
             shift = -r["talent_per_year"] * max(0, age - r["talent_age"])  # late developers have less room left
@@ -72,6 +78,22 @@ def candidates(career: Career, catalog: dict[str, ElementDef], rules: Rules, cal
     return _offers(club)
 
 
+def refresh_cost() -> int:
+    return load_club_rules()["scouting"]["refresh_cost"]
+
+
+def refresh(career: Career, catalog: dict[str, ElementDef], rules: Rules, calendar: dict, names: dict, rng: random.Random) -> str:
+    """Pay to see three others. Only once her predecessor has retired."""
+    if not career.retired:
+        raise ValueError("The club can only look for others after its skater has retired.")
+    if not can_pay(career.club, refresh_cost()):
+        raise ValueError(f"The club can't pay {money(refresh_cost())} for another search.")
+    career.club.book(career.season, career.week, "Search for other skaters", -refresh_cost())
+    career.club.candidates = []
+    candidates(career, catalog, rules, calendar, names, rng)
+    return "Three other skaters came to try out."
+
+
 def _offers(club: Club) -> list[dict]:
     """The candidates at what they cost now: the cheapest one never asks for
     more than the club has, so a poor club can always go on."""
@@ -79,11 +101,8 @@ def _offers(club: Club) -> list[dict]:
     return [{**x, "fee": max(0, min(x["fee"], club.funds)) if x is cheapest else x["fee"]} for x in club.candidates]
 
 
-def retire(career: Career, calendar: dict) -> str:
-    """She stops for good. The club then has to sign its next skater."""
-    closed = search_state(career, calendar)
-    if closed:
-        raise ValueError(f"She can't retire now: {closed.lower()}.")
+def retire(career: Career) -> str:
+    """She stops for good, whenever the player decides. The club then has to sign its next skater."""
     career.retired = True
     return f"{career.skater.name} has retired."
 
@@ -96,10 +115,11 @@ def alumna(career: Career) -> dict:
 
 
 def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.Random, name: str = "") -> list[str]:
-    """Sign a candidate: the current skater retires and the new career starts now.
+    """Sign a candidate: the current skater retires and the new career starts now,
+    also in the middle of a season: what is left of it is hers.
     name: what the player calls her; empty keeps her own."""
     club = career.club
-    if search_state(career, calendar) or club.scouted != career.season:
+    if search_state(career, calendar) or club.scouted != career.season or not club.candidates:
         raise ValueError("There is nobody to sign now.")
     pick = _offers(club)[index]
     new, old = skater_from_dict(pick["skater"]), career.skater

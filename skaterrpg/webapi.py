@@ -43,6 +43,7 @@ from .competition_categories import (
 )
 from .condition import condition_modifier, update_condition
 from .hosts import season_events
+from .injuries import REST, attribute_kind, blocked, injury_view, risk_warning
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
 from .layout import choices, most_jumps, move_row, program_rows, set_row
@@ -226,6 +227,7 @@ class WebGame:
             "can_enter": not event_id or can_enter(c.club, event_id),
             "next": {"name": self.events[nxt[1]].name, "week": nxt[0], "in": nxt[0] - c.week} if nxt else None,
             "low_energy": c.skater.energy <= 30,
+            "injury": injury_view(c.skater), "injury_risk": risk_warning(c.skater, self.rules),
             "rule_problems": self._rule_problems() if c.category_locked else [],
             "rest_gain": t["energy"]["rest"], "run_through_gain": t["run_through_familiarity"],
             "sessions": {"done": len(c.sessions), "total": t["sessions_per_week"], "reports": c.sessions},
@@ -406,8 +408,17 @@ class WebGame:
 
     def retire(self) -> dict:
         """Ends her career; the week screen then only leads to her farewell and the candidates."""
-        scouting.retire(self.career, self.calendar)
+        scouting.retire(self.career)
         return self.farewell()
+
+    def candidate_search(self) -> dict | None:
+        """What three others would cost, once her predecessor has retired; None before that."""
+        c, cost = self.career, scouting.refresh_cost()
+        return {"cost": money(cost), "affordable": c.club.funds >= cost, "funds": money(c.club.funds)} if c.retired else None
+
+    def refresh_candidates(self) -> dict:
+        c = self.career
+        return self._attempt(lambda: scouting.refresh(c, self.catalog, self.rules, self.calendar, self.names, self.rng), dict)
 
     def farewell(self) -> dict:
         """Her whole career in one view, also shown before she decides."""
@@ -532,11 +543,15 @@ class WebGame:
         news += season_plan.advance(self.career, self.calendar, self.events, self.rng)
         return self.week(news, reports)
 
-    def _end_session(self, report: str) -> dict:
+    def _check_healthy(self, attribute: str = "") -> None:
+        if why := blocked(self.skater, attribute):
+            raise ValueError(f"{why}.")
+
+    def _end_session(self, report: str, kind: str) -> dict:
         """A training session is over; after the last one the week is too."""
         if not self.career.can_train(self.calendar):
             raise ValueError("No training in a competition week.")
-        if not self.career.finish_session(report, self.rules):
+        if not self.career.finish_session(report, self.rules, kind, self.rng):
             return self.week()
         return self._end_week(self.career.sessions)
 
@@ -546,7 +561,7 @@ class WebGame:
         for name, x in self.rules.training["attributes"].items():
             rows.append({"id": name, "label": x["label"], "about": x["about"], "attribute": name.replace("_", " "),
                          "also": [k.replace("_", " ") for k in x["also"]],
-                         "current": s.stat(name), "potential": s.potential_of(name), "trainable": can_train_attribute(s, name, self.rules),
+                         "current": s.stat(name), "potential": s.potential_of(name), "trainable": can_train_attribute(s, name, self.rules) and not blocked(s, name), "injured": bool(blocked(s, name)),
                          "at_limit": s.stat(name) >= s.potential_of(name), "rare_limit": "limit_chance" in x,
                          "held_back": repeats and name in self.rules.training["program_attributes"],
                          "limit_left": int(limit_room(s, name, self.rules))})
@@ -554,30 +569,35 @@ class WebGame:
 
     def train(self, code: str) -> dict:
         """`code`: an element, or "+2T" for that jump in combination."""
+        self._check_healthy()
         element = self.catalog[code.lstrip("+")]
         if code.startswith("+"):
             ok, why = can_train_combo(self.skater, element, self.rules)
             if not ok:
                 return {"error": f"She can't train {code} now: {why}."}
             return self._end_session(train_combo(self.skater, element, self.catalog, self.rules, self.rng,
-                                                 training_boost(self.career.club, element.stat)))
+                                                 training_boost(self.career.club, element.stat)), "jump")
         ok, why = can_practise(self.skater, element, self.catalog, self.rules)
         if not ok:
             return {"error": f"She can't train {code} now: {why}."}
         return self._end_session(train_element(self.skater, element, self.catalog, self.rules, self.rng,
-                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()))
+                                               training_boost(self.career.club, element.stat), fresh=self.career.program_freshness()),
+                                 "jump" if element.is_jump else "element")
 
     def train_attribute(self, name: str) -> dict:
+        self._check_healthy(name)
         if not can_train_attribute(self.skater, name, self.rules):
             return {"error": "She has gone as far as she can there."}
         return self._end_session(train_attribute(self.skater, name, self.rules, self.rng,
-                                                 training_boost(self.career.club, name), self.career.program_freshness()))
+                                                 training_boost(self.career.club, name), self.career.program_freshness()),
+                                 attribute_kind(name, self.rules))
 
     def run_through(self, segment: str) -> dict:
-        return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng))
+        self._check_healthy()
+        return self._end_session(run_through(self.skater, self.skater.programs[segment], self.rules, self.rng), "run_through")
 
     def rest(self) -> dict:
-        return self._end_session(rest(self.skater, self.rules, self.rng))
+        return self._end_session(rest(self.skater, self.rules, self.rng), REST)
 
     def withdraw(self) -> dict:
         return self._end_week(["Withdrawn. " + rest(self.skater, self.rules, self.rng, self.rules.training["sessions_per_week"])])
@@ -586,6 +606,7 @@ class WebGame:
 
     def start_competition(self, event_id: str | None = None) -> dict:
         if self.quick is None:
+            self._check_healthy()
             event_id = self.career.competition_this_week(self.calendar)
             if not can_enter(self.career.club, event_id):
                 raise ValueError("The club can't pay the entry fee.")

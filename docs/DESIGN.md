@@ -1,6 +1,6 @@
 # Figure Skater RPG: Design and History
 
-*A living design document. Last updated 2026-12-30 (club management).*
+*A living design document. Last updated 2026-12-31 (injuries, retiring, recruiting).*
 *Repo: github.com/sukjun9371/FigureSkaterRPG*
 
 This document collects the vision, every system built so far (with its numbers), the
@@ -58,7 +58,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #20 | 2026-12-30 | The three skaters of a new career come at once, with random ages; naming the skater and the club (club D36, D37) | Merged |
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
 | PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
-| PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47); repeated programs hardly raise the components (club D40); one mastery per spin, with flying and combination spins depending on the basic ones, and full energy at the start of a season (athlete D48); slower PCS growth (athlete D49) (competition spec 5.2; save format 11) | In review |
+| PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47); repeated programs hardly raise the components (club D40); one mastery per spin, with flying and combination spins depending on the basic ones, and full energy at the start of a season (athlete D48); slower PCS growth (athlete D49) (competition spec 5.2; save format 11) | Merged |
+| PR #24 | 2026-12-31 | Injuries from training a tired skater (athlete D50); retiring at any time (club D41); candidates mostly 8 to 12, and paying to see three others after retiring (club D42); save format 12 | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -219,6 +220,8 @@ A fall is always -5.
 
 - Energy costs are the same for every skater; stamina only matters inside programs.
 - Every week 6 energy comes back on its own. A new season starts at 100.
+- **Injuries (athlete D50):** a session that leaves her under 50 energy can injure her, for 1 to 6 weeks
+  of rest without competitions. A severe injury also costs training on jumps and spins.
 - **How a session goes** varies, rest included: from a breakthrough (double) to nothing worked (x0.1).
   About one week in five also has a small surprise (`week_events.json`).
 - **Gain per session** = base x potential/70 x (room left under her limit, never below 25%) x
@@ -350,7 +353,7 @@ Open, as of PR #9:
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Club management** is built for one skater at a time (club D28 to D34), with provisional amounts. Not built: music, paid extra searches, several skaters. A strong player still earns more than there is to buy.
+- [ ] **Club management** is built for one skater at a time (club D28 to D42), with provisional amounts. Not built: music, several skaters. A strong player still earns more than there is to buy.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome; the competition screen blocks pinch and double-tap zoom); the career is saved only in that one browser; first load
@@ -367,7 +370,6 @@ Open, as of PR #9:
 - Should natural talent (stats) grow slowly, for example artistry from choreography
   work, or with age?
 - Skill fading when an element isn't practised?
-- Injuries from overtraining (very high fatigue)?
 
 **Coaching layer (the "RPG" part)**
 - The club: several skaters at once? Then one training choice per skater per week?
@@ -416,6 +418,7 @@ The code is organised so most balance changes are data edits:
 | `calendar.json` | season length, off-season, competition weeks (fixed or drawn), Olympic years, qualification |
 | `events.json` | competitions: name, categories, entry, field size, level and strength |
 | `club.json` | the club: fees, prizes, training upgrades, choreography, costumes, reputation, candidates |
+| `injuries.json` | injuries: risk by energy and session, how long, what a severe one costs |
 | `rivals.json` | rivals: talent, returning, development, retirement |
 | `names.json` | made-up opponent names and clubs |
 

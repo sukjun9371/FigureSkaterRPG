@@ -94,7 +94,7 @@ def test_older_saves_keep_the_level_she_had(row, low, high):
     for level, value in zip("B1234", row):
         data["skater"]["consistency"]["LSp" + level] = value
     career = Career.from_dict(data)
-    assert SAVE_VERSION == 11 and low <= spins.mastery(career.skater, "LSp") <= high
+    assert SAVE_VERSION >= 11 and low <= spins.mastery(career.skater, "LSp") <= high
 
 
 def test_recruits_follow_the_rules_for_spins():

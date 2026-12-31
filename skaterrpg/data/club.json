@@ -85,11 +85,12 @@
     "steady_results": 4, "steady_share": 0.75, "steady_bonus": 2,
     "milestone_bonus": 0.5, "milestone_most": 2, "category_bonus": 1
   },
-  "_scouting_comment": "Recruits (scouting.py). oldest_by_reputation: [club reputation needed, oldest age on offer]. talent_per_year: average potential lost per year over talent_age, since late starters have less room left. The club's reputation also raises talent (rules.json, reputation_bonus).",
+  "_scouting_comment": "Recruits (scouting.py). age_weights: how likely each age is; about nine in ten are 8 to 12, and no two of the three are the same age (D42). refresh_cost: three others, only after the skater has retired. oldest_by_reputation: [club reputation needed, oldest age on offer]. talent_per_year: average potential lost per year over talent_age, since late starters have less room left. The club's reputation also raises talent (rules.json, reputation_bonus).",
   "scouting": {
-    "candidates": 3, "youngest": 8, "age_gap": 2,
+    "candidates": 3, "refresh_cost": 200,
+    "age_weights": {"8": 20, "9": 20, "10": 20, "11": 20, "12": 20, "13": 3, "14": 2, "15": 1, "16": 1, "17": 0.5, "18": 0.5, "19": 0.5},
     "oldest_by_reputation": [[0, 13], [20, 15], [40, 17], [60, 19]],
     "talent_age": 12, "talent_per_year": 0.7,
-    "base_fee": 200, "fee_per_talent": 60, "talent_from": 64, "fee_per_year": 60
+    "base_fee": 200, "fee_per_talent": 60, "talent_from": 64, "fee_per_year": 60, "fee_from_age": 8
   }
 }

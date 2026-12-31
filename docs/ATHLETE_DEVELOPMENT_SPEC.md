@@ -364,6 +364,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Two sessions a week, attribute training (steps 3 and 6, D18) | Done 2026-12-30, see D20 |
 | Harder game: jump patterns, nerves, combination training, jump quality, overcoming weaknesses (D40-D45) | Done 2026-12-31 |
 | 4. Spins | Partly done 2026-12-31: one mastery per spin, flying and combination rules (D48) |
+| Injuries from training a tired skater (D50) | Done 2026-12-31 |
 | 5, 7-9 | Not started |
 
 ## 16. Decisions log
@@ -646,3 +647,15 @@ Owner's request. Replaces the spin parts of D3, D8, D9 and D20. Numbers are in `
 ### D49. Slower component growth (2026-12-31)
 
 Owner's feedback on a simulation: PCS grew a little too fast. A session on Performance, Musicality or Skating skills now gives 2 points instead of 3 (PROVISIONAL). Recruits start as before (`childhood_program_boost`). With new choreography every season and 10 such sessions a season, an average 12-year-old goes from about 57 PCS (short and free together, without reputation) to 64 after one season and 79 after five (was 67 and 83).
+
+### D50. Injuries from overtraining (2026-12-31)
+
+Owner's request: too much training, with some randomness, can injure a skater; a severe injury can last a few weeks and cost her mastery of jumps and spins. The numbers are Claude's proposals, PROVISIONAL, in `data/injuries.json`; rules in `skaterrpg/injuries.py`.
+
+1. **When:** only from a training session that leaves her Energy under 50. The chance is 0.2% per point under 50, times 1.5 for jump sessions and 0.5 for attribute sessions: 3% for a jump session that ends at 40, 9% at 20. Rest, mental training and musicality are safe, and so is a skater with Energy 50 or more. The week screen warns and shows the chance.
+2. **How bad:** minor (55%) out for the rest of the week and 1 more, moderate (30%) 2 to 3 more, severe (15%) 3 to 6 more.
+3. **While injured** she can only rest or do mental training and musicality, and she can't compete, so she withdraws from events in that time.
+4. **A severe injury** also costs, for every week out, 1 point on double jumps, 2 on triples, 2.5 on quads (alone and in combination) and 1 on every spin's mastery. Single jumps stay, and nothing is forgotten altogether.
+5. **The break between seasons** heals everything.
+6. **Measured** over 1,500 simulated seasons each: about 0.1 injuries a season for a coach who rests her as soon as Energy is under 50, 0.6 when resting under 40, 1.0 under 30, 1.4 under 20 and 1.8 without resting by choice.
+7. **Not affected:** recruits' childhoods and rivals have no injuries. Save format 12.
