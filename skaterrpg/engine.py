@@ -220,7 +220,6 @@ class ComboPlan:
             code=part.code,
             hands=self.rules.jump_patterns.get(part.code, ""),
             nerves=nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.pressure, self.rules),
-            pressure=self.pressure,
         )
 
     def flow_after(self, previous: Outcome | None) -> float:

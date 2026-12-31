@@ -13,7 +13,7 @@ hand, so the jump's pattern holds). A nervous skater has more of them.
 
 Hidden buttons: now and then a run of buttons is marked and goes dark after the
 first press (memorize), or one button never shows at all, only its thumb (guess).
-A guess only comes when her mentality is too low for the event.
+A guess only comes when her mentality is far too low for the event (pressure.overwhelmed).
 """
 
 from __future__ import annotations
@@ -69,14 +69,14 @@ def surprises(steps: list[list[str]], task: ElementTask, rules: Rules, rng: rand
     return found
 
 
-def hide(steps: list[list[str]], task: ElementTask, rules: Rules, rng: random.Random) -> dict | None:
+def hide(steps: list[list[str]], task: ElementTask, rules: Rules, rng: random.Random, guess: bool = False) -> dict | None:
     """Buttons she has to remember or guess: {"kind": "memorize" or "guess", "steps":
-    their positions}, or None. Never the first one, so there is time to look."""
+    their positions}, or None. `guess`: whether guesses may come. Never the first one, so there is time to look."""
     h, n = rules.hidden, len(steps)
     if n < h["min_steps"] or rng.random() >= surprise_probability(task, h["chance"]):
         return None
     single = [i for i in range(1, n) if len(steps[i]) == 1]
-    if task.pressure > 0 and single and rng.random() < h["guess_share"]:
+    if guess and single and rng.random() < h["guess_share"]:
         return {"kind": "guess", "steps": [rng.choice(single)]}
     count = min(rng.choice(h["lengths"]), n - 1)
     start = rng.randint(1, n - count)

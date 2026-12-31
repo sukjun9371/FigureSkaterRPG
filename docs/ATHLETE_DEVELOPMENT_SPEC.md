@@ -675,8 +675,8 @@ Owner's request: a little more challenge, above all in key changes, with some dr
 
 1. **Changes** come about a third more often (jumps 20% to 50%, was 15% to 38%).
 2. **Memorize:** 2 to 5 buttons in a row are marked from the start and go dark after the first press. Looking longer costs time, and with it GOE.
-3. **Guess**, only when her mentality is too low for the event (owner, 2027-01-01): one button never shows; its color says which thumb, so it is one in three. A wrong guess is one mistake.
-4. **How often:** 6% to 20% of elements by difficulty, times her nerves like the changes; 3 in 10 of them are a guess when she is short of mentality, none otherwise. A free skate has about 1.5 elements with hidden buttons and 4 with changes. Never both in one element or jump, never the first button, and nothing hidden in elements shorter than 4.
+3. **Guess**, only when her mentality is more than 10% below what the event asks for (owner, 2027-01-01; below 72 at the Olympics, `guess_from`): one button never shows; its color says which thumb, so it is one in three. A wrong guess is one mistake.
+4. **How often:** 6% to 20% of elements by difficulty, times her nerves like the changes; 3 in 10 of them are a guess when she is that short of mentality, none otherwise. A free skate has about 1.5 elements with hidden buttons and 4 with changes. Never both in one element or jump, never the first button, and nothing hidden in elements shorter than 4.
 5. **Web version only.** The terminal only gets the more frequent changes. Rivals are not affected, as they don't press buttons.
 
 ### D53. Bigger events ask for more mentality (2027-01-01)

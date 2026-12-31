@@ -53,7 +53,7 @@ from .minigame import (
 )
 from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Program, Skater
 from .pad import hide, make_steps, surprises
-from .pressure import mentality_needed, nerves_boost
+from .pressure import mentality_needed, nerves_boost, overwhelmed
 from .programs import program_warnings
 from .recruitment import first_candidates, generate_skater
 from .records import career_record
@@ -702,7 +702,7 @@ class WebGame:
     def _to_play(self, t: ElementTask) -> dict:
         """A task with its buttons: "steps" to press, "changes" on the way and "hidden" ones (pad.py)."""
         steps = make_steps(t, self.rules, self.pad_rng)
-        hidden = hide(steps, t, self.rules, self.pad_rng)  # never both: a change in the dark could not be seen
+        hidden = hide(steps, t, self.rules, self.pad_rng, overwhelmed(self.skater, self.comp.event, self.current_category, self.rules))  # never both: a change in the dark could not be seen
         return {**self._task(t), "steps": steps, "hidden": hidden,
                 "changes": [] if hidden else surprises(steps, t, self.rules, self.pad_rng)}
 
