@@ -442,7 +442,8 @@ class CareerScreens:
     def retire_menu(self) -> bool:
         """True when she has retired."""
         c = self.career
-        if choose(f"{self.skater.name}'s career will end for good, and the club signs its next skater. Sure?", ["Yes, retire her", "No"]) == 1:
+        if choose(f"{self.skater.name}'s career will end for good, and the club signs its next skater"
+                  f"{'' if c.is_off_season(self.calendar) else ', who starts next season'}. Sure?", ["Yes, retire her", "No"]) == 1:
             return False
         print(f"\n*** {scouting.retire(c)} Thank you for everything! ***")
         save_career(c)

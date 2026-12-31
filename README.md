@@ -98,7 +98,8 @@ musicality, no competitions. A severe injury also costs her some of her jumps an
 day when nothing works, and about one week in five brings a small surprise.
 
 **Club money** pays the entry fees, and the top six of each competition win prize money. The
-Club Cup, Regionals and Nationals are free to enter, so she can always compete. Spend the rest on:
+Club Cup, Regionals and Nationals are free to enter, so she can always compete. Now and then a donation
+comes in, and a well-known skater is asked for advertisements. Spend the rest on:
 
 - **Training upgrades** (Club): six areas, five levels, up to 20% more from each session. Permanent.
 - **Choreography** (Programs): new choreography per program, or a yearly refresh of the one she has.
@@ -106,7 +107,7 @@ Club Cup, Regionals and Nationals are free to enter, so she can always compete. 
   grow less (hardly at all if every program is repeated), so new programs are the way to a higher PCS.
 - **Costumes** (Programs): mostly for the look.
 - **The next skater** (Club): you can retire your skater at any time and then choose from three
-  candidates, mostly 8 to 12 years old, or pay $200 to see three others. In the off-season you can also look
+  candidates, mostly 8 to 12 years old, or pay $200 to see three others. After the off-season, the new one starts with the next season. In the off-season you can also look
   at three candidates first; signing one of them ends your skater's career. The
   club keeps its money, upgrades, reputation and her record.
 

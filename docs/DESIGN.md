@@ -59,7 +59,7 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
 | PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
 | PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47); repeated programs hardly raise the components (club D40); one mastery per spin, with flying and combination spins depending on the basic ones, and full energy at the start of a season (athlete D48); slower PCS growth (athlete D49) (competition spec 5.2; save format 11) | Merged |
-| PR #24 | 2026-12-31 | Injuries from training a tired skater (athlete D50); retiring at any time (club D41); candidates mostly 8 to 12, and paying to see three others after retiring (club D42); save format 12 | In review |
+| PR #24 | 2026-12-31 | Injuries from training a tired skater (athlete D50); retiring at any time (club D41); candidates mostly 8 to 12, and paying to see three others after retiring (club D42); advertisements and donations by luck (club D43); save format 12 | In review |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -353,7 +353,7 @@ Open, as of PR #9:
       (step 6), experience and pressure (step 7).
 - [ ] **Generated skaters are about one season behind D9**: the full program at 14-15,
       not 13 (D10 point 6).
-- [ ] **Club management** is built for one skater at a time (club D28 to D42), with provisional amounts. Not built: music, several skaters. A strong player still earns more than there is to buy.
+- [ ] **Club management** is built for one skater at a time (club D28 to D43), with provisional amounts. Not built: music, several skaters. A strong player still earns more than there is to buy.
 - [ ] **Tag-on** owes only the first missed jump of a combination (kept on purpose for now).
 - [ ] **Web version:** not yet checked on a real phone by the developer side (tested in
       desktop Chrome; the competition screen blocks pinch and double-tap zoom); the career is saved only in that one browser; first load

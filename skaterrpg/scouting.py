@@ -115,8 +115,8 @@ def alumna(career: Career) -> dict:
 
 
 def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.Random, name: str = "") -> list[str]:
-    """Sign a candidate: the current skater retires and the new career starts now,
-    also in the middle of a season: what is left of it is hers.
+    """Sign a candidate: the current skater retires and the new career starts:
+    in the off-season right away, later with the next season (the rest of this one passes).
     name: what the player calls her; empty keeps her own."""
     club = career.club
     if search_state(career, calendar) or club.scouted != career.season or not club.candidates:
@@ -128,6 +128,7 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
         raise ValueError(f"The club can't pay the signing fee of {money(pick['fee'])}.")
     club.book(career.season, career.week, f"Signing fee: {new.name}", -pick["fee"])
     club.alumni.append(alumna(career))
+    news = [] if window_open(career, calendar) else career.skip_to_next_season()  # her results still count for the club
     club.candidates = []
     career.skater, career.history, career.levels = new, [], {}
     already, career.retired = career.retired, False
@@ -136,7 +137,7 @@ def sign(career: Career, index: int, calendar: dict, rules: Rules, rng: random.R
     career.rivals, career.retired_rivals = [], []  # they were hers
     career.category, career.category_locked = recommended_category(new.age), False
     update_condition(new, rules)
-    return [("" if already else f"{old.name} has retired. ") + f"{new.name} joins {club.name}."]
+    return [("" if already else f"{old.name} has retired. ") + f"{new.name} joins {club.name}."] + news
 
 
 def alumni_view(career: Career) -> list[dict]:

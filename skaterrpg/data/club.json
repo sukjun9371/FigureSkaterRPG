@@ -40,6 +40,18 @@
     "junior_open_2": {"fee": 450, "prize": "junior_open"},
     "junior_open_3": {"fee": 450, "prize": "junior_open"}
   },
+  "_windfalls_comment": "Money that comes in by luck (D43). chance: per week. weight: how likely each is among those open to her. skater_reputation / club_reputation: needed for it. amount: from, to, in steps of 50. PROVISIONAL.",
+  "windfalls": {
+    "chance": 0.05,
+    "events": [
+      {"label": "Donation", "text": "A local family donated to the club.", "weight": 4, "amount": [100, 300]},
+      {"label": "Fundraiser", "text": "The skating parents held a fundraiser for the club.", "weight": 3, "amount": [150, 400]},
+      {"label": "City sports grant", "text": "The city gave the club a sports grant.", "weight": 2, "amount": [300, 700], "club_reputation": 25},
+      {"label": "Advertisement: local shop", "text": "A local shop put her in its advertisement.", "weight": 3, "amount": [300, 600], "skater_reputation": 15},
+      {"label": "Advertisement: skating brand", "text": "A skating brand made an advertisement with her.", "weight": 3, "amount": [600, 1200], "skater_reputation": 40},
+      {"label": "Advertisement: TV", "text": "She starred in a TV commercial.", "weight": 2, "amount": [1200, 2500], "skater_reputation": 65}
+    ]
+  },
   "_upgrades_comment": "Training areas (D24). A session belongs to the area of the attribute it works on; its multiplier scales everything the session gives, but not how far training can raise a limit, run-throughs or rest. costs: level 2 to 5, times the area's price.",
   "upgrades": {
     "levels": ["Basic", "Developing", "Established", "Advanced", "Elite"],

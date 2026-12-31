@@ -8,7 +8,7 @@ import pytest
 from skater_fixtures import load_skater
 from skaterrpg import choreography, scouting
 from skaterrpg.career import Career, club_reputation, load_career, save_career
-from skaterrpg.club import Club, area_of, buy_upgrade, season_reputation, training_boost, upgrade_cost
+from skaterrpg.club import Club, area_of, buy_upgrade, season_reputation, training_boost, upgrade_cost, windfall
 from skaterrpg.data_loader import load_calendar, load_catalog, load_club_rules, load_events, load_names, load_rules
 from skaterrpg.models import ATTRIBUTES, Program
 from skaterrpg.scoring import program_components
@@ -314,7 +314,7 @@ def test_retiring_waits_for_the_next_skater_and_survives_a_save(tmp_path):
     assert career.retired and len(look(career)) == 3
 
 
-def test_she_can_retire_during_the_season_and_the_next_one_takes_over():
+def test_she_can_retire_during_the_season_and_the_next_one_starts_the_next_season():
     game = WebGame(3)
     game.roll_recruit(16)
     game.take_recruit("career", "junior")
@@ -324,18 +324,59 @@ def test_she_can_retire_during_the_season_and_the_next_one_takes_over():
     game.retire()
     assert game.week()["retired"]
     game.candidates()
+    age, year = career.club.candidates[0]["skater"]["age"], career.season_start_year
     game.sign(0)
-    assert (career.season, career.week) == (1, 15) and not career.history and not career.plan
+    assert (career.season, career.week, career.season_start_year) == (2, 1, year + 1) and not career.history and not career.plan
+    assert career.skater.age == age and career.skater.energy == 100
+    assert career.club.reputation > 0  # the results of the one who retired still count for the club
+    assert "season 1" in career.season_label() and career.club.alumni[0]["name"] in career.season_label(1)
     game.set_category(career.category if career.category in [c["id"] for c in game.week()["category_options"]] else "novice")
     game.confirm_programs()
     game.plan_view()
     game.plan_confirm()
-    for _ in range(60):  # to the end of the season
-        if career.season == 2:
-            break
-        game.withdraw() if game.week()["competition"] else game.rest()
-    assert career.season == 2 and career.club.reputation > 0  # the results of the one who retired still count for the club
+    assert game.week()["week"] == 1
     json.dumps([game.week(), game.club()])
+
+
+def test_retiring_in_the_off_season_loses_no_season():
+    career = signed_club()
+    career.week = CALENDAR["off_season_until"]
+    scouting.retire(career)
+    look(career)
+    scouting.sign(career, 0, CALENDAR, RULES, random.Random(0))
+    assert (career.season, career.week) == (1, CALENDAR["off_season_until"])
+
+
+# ---------------------------------------------------------------- money that comes in by luck
+
+
+def luck(fame, reputation, weeks=4000):
+    club, news = Club("Test", 0, reputation=reputation), []
+    rng = random.Random(1)
+    for _ in range(weeks):
+        news += windfall(club, fame, 1, 1, rng)
+    assert club.funds == sum(r["amount"] for r in club.ledger) and len(news) == len(club.ledger)
+    return club
+
+
+def test_money_comes_in_now_and_then_and_more_for_a_known_skater():
+    rules = load_club_rules()["windfalls"]
+    unknown, famous = luck(0, 0), luck(90, 90)
+    assert len(unknown.ledger) / 4000 == pytest.approx(rules["chance"], abs=0.015)
+    assert not any("Advertisement" in r["text"] or "grant" in r["text"] for r in unknown.ledger)
+    assert {r["text"] for r in famous.ledger} == {e["label"] for e in rules["events"]}
+    assert famous.funds > 2 * unknown.funds
+    assert all(r["amount"] > 0 for r in famous.ledger)
+
+
+def test_a_week_can_bring_money():
+    career = signed_club(funds=0)
+    for n in range(200):
+        career.week = 1
+        news = career.finish_week(CALENDAR, RULES, random.Random(n))
+        if career.club.funds:
+            break
+    assert career.club.ledger[-1]["amount"] == career.club.funds and any("+$" in line for line in news)
 
 
 @pytest.mark.parametrize("funds", [0, 100, 10_000])

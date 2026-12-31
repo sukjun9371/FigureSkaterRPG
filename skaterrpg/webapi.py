@@ -424,7 +424,7 @@ class WebGame:
         """Her whole career in one view, also shown before she decides."""
         c, r = self.career, self.record()
         return {**r, "name": self.skater.name, "age": self.skater.age, "club": c.club.name, "retired": c.retired,
-                "years": len(r["seasons"])}
+                "years": len(r["seasons"]), "off_season": c.is_off_season(self.calendar)}
 
     def sign(self, index: int, name: str = "") -> dict:
         """She joins, and the current skater retires."""

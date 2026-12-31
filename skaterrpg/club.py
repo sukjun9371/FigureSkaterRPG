@@ -11,6 +11,7 @@ better recruits, see scouting.py.
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, field
 
 from .data_loader import load_club_rules
@@ -52,6 +53,20 @@ def prizes(event_id: str) -> list[int]:
     """Prize money by place, best first; places beyond the list get nothing."""
     rules = load_club_rules()
     return rules["prizes"].get(rules["events"].get(event_id, {}).get("prize"), [])
+
+
+def windfall(club: Club, fame: int, season: int, week: int, rng: random.Random) -> list[str]:
+    """Now and then money comes in on its own: a donation, or for a known
+    skater (fame: her reputation) an advertisement. Returns news lines."""
+    rules = load_club_rules()["windfalls"]
+    if rng.random() >= rules["chance"]:
+        return []
+    open_now = [e for e in rules["events"] if fame >= e.get("skater_reputation", 0) and club.reputation >= e.get("club_reputation", 0)]
+    event = rng.choices(open_now, [e["weight"] for e in open_now])[0]
+    low, high = event["amount"]
+    amount = rng.randrange(low, high + 1, 50)
+    club.book(season, week, event["label"], amount)
+    return [f"{event['text']} (+{money(amount)})"]
 
 
 def can_pay(club: Club, amount: int) -> bool:

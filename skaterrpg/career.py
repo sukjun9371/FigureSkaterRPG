@@ -34,7 +34,7 @@ from pathlib import Path
 from . import spins
 from .capability import known_combos
 from .choreography import after_competition, carry_over, freshness, quality_limit
-from .club import Club, new_club, season_reputation, settle
+from .club import Club, new_club, season_reputation, settle, windfall
 from .condition import update_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
                                      get_segment_rules, programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
@@ -168,11 +168,18 @@ class Career:
         gains = [(s, after_competition(self.skater.programs[s], place <= 3, rules, rng)) for s in segments_for_category(self.category)]
         return ["Familiarity from competing: " + ", ".join(f"{s} +{g}" for s, g in gains) + "."] if any(g for _, g in gains) else []
 
+    def skip_to_next_season(self) -> list[str]:
+        """The rest of the season passes without a skater. Returns news lines."""
+        news = self._club_season()
+        self.season += 1
+        self.week = 1
+        self.season_start_year += 1
+        return news
+
     def _club_season(self) -> list[str]:
         """The club's reputation after the season that ends now. Returns news lines."""
         before = self.club.reputation
-        others = [a["history"] for a in self.club.alumni if a["season"] == self.season]  # retired during this season
-        self.club.reputation = club_reputation(before, self.history, self.season, others)
+        self.club.reputation = club_reputation(before, self.history, self.season)
         return [f"{self.club.name}: club reputation {before} -> {self.club.reputation}."]
 
     def season_results(self, season: int | None = None) -> list[dict]:
@@ -204,7 +211,7 @@ class Career:
         condition. Starts a new season after the last week. Returns news lines."""
         weekly_recovery(self.skater, rules)
         new_season_starts = self.week >= calendar["season_weeks"]
-        news = [] if new_season_starts else week_event(self.skater, rng)
+        news = [] if new_season_starts else week_event(self.skater, rng) + windfall(self.club, self.skater.reputation, self.season, self.week, rng)
         news += heal(self.skater, self.skater.injury.get("weeks", 0) if new_season_starts else 1)  # the break heals everything
         self.sessions = []
         self.week += 1
@@ -272,24 +279,16 @@ class Career:
         return career
 
 
-def club_reputation(reputation: int, history: list[dict], season: int, others: list[list[dict]] | None = None) -> int:
-    """The club's reputation after `season` of this career. others: the
-    histories of skaters who retired during it; their results count as well."""
+def club_reputation(reputation: int, history: list[dict], season: int) -> int:
+    """The club's reputation after `season` of this career."""
     events = {e.id: e for e in load_events()}
-    parts = [_season_parts(h, season, events) for h in [history, *(others or [])]]
-    return season_reputation(reputation, [r for results, _, _ in parts for r in results], sum(m for _, m, _ in parts),
-                             any(up for _, _, up in parts), events)
-
-
-def _season_parts(history: list[dict], season: int, events: dict[str, Event]) -> tuple[list[dict], int, bool]:
-    """What one skater's season adds: (results, new achievements, moved up a category)."""
     done = [h for h in history if h["season"] <= season]
     results = [h for h in done if h["season"] == season]
     rank = lambda n: max((CATEGORIES.index(h.get("category", "senior")) for h in done if h["season"] == n), default=None)  # noqa: E731
     now, last = rank(season), rank(season - 1)
     achieved = career_record(done, str, events)["achievements"]
     milestones = sum(a["season_number"] == season for a in achieved)
-    return results, milestones, now is not None and last is not None and now > last
+    return season_reputation(reputation, results, milestones, now is not None and last is not None and now > last, events)
 
 
 # ---------------------------------------------------------------- save upgrades
