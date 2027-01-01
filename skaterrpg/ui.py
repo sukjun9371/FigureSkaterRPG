@@ -17,6 +17,8 @@ from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
 from .models import clean_name, ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
 from .rivals import record_event
+from .day import feeling
+from .pressure import mentality_needed
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
 
@@ -226,18 +228,24 @@ def run_competition(
     week: int = 14,
     season_number: int = 1,
     before_free=None,  # called with the competition between the short and the free
-) -> tuple[int, int, float]:
-    """Skate the category's programs. Returns (place, field size, total)."""
+) -> tuple[int, int, float, dict]:
+    """Skate the category's programs. Returns (place, field size, total, TES and PCS by segment)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
+    print(f"Mentality: {skater.stat('mentality')}, this event asks for {mentality_needed(event, category, rules)}"
+          + (" (less consistent, more nerves)" if competition.pressure else ""))
     for segment in competition.segments:
         if before_free and segment == "free" and "short" in competition.results:
             before_free(competition)
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
+        if mood := feeling(competition.days[segment], rules):
+            print(f"She feels {'sharp' if mood == 'sharp' else 'a little off'} today.")
+        if competition.carried(segment):
+            print(f"{'Better' if competition.carried(segment) > 0 else 'Worse'} than expected in the short program: {competition.carried(segment):+.2f} on each component.")
         result = competition.skate(segment)
         print("\n" + format_segment(result, event.name))
-        print("\n" + format_standings(competition.standings(segment), segment))
+        print("\n" + format_standings(competition.standings(segment), segment, competition.segment_place))
     if competition.restore_programs():
         print("\nHer free skate is back to the program she came with.")
     final = competition.standings("free")
@@ -245,4 +253,4 @@ def run_competition(
     if pool is not None:
         record_event(pool, [e.rival for e in final], event, season_number)
     print(f"\n{skater.name} finishes {place} of {len(final)} at the {event.name}.")
-    return place, len(final), competition.player.total
+    return place, len(final), competition.player.total, competition.marks()

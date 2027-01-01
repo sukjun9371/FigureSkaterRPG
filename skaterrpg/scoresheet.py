@@ -48,15 +48,20 @@ def format_segment(result: SegmentResult, event_name: str) -> str:
     return "\n".join(lines)
 
 
-def format_standings(entries: list[Entry], after: str) -> str:
+def format_standings(entries: list[Entry], after: str, place=None) -> str:
+    """`place(entry, segment)` (Competition.segment_place) adds the place in each segment to the final results."""
+    def ranked(e: Entry, segment: str) -> str:
+        at = place(e, segment) if place else None
+        return f"{getattr(e, segment) or 0:.2f}" + (f" ({at})" if at else "")
+
     if after == "short":
         header = f"{'Pl':>3}  {'Name':<22}{'Club':<20}{'SP':>8}"
         rows = [f"{i:>3}  {e.name:<22}{e.club:<20}{e.short or 0:>8.2f}" for i, e in enumerate(entries, 1)]
         title = "STANDINGS AFTER SHORT PROGRAM"
     else:
-        header = f"{'Pl':>3}  {'Name':<22}{'Club':<20}{'SP':>8}{'FS':>9}{'Total':>9}"
+        header = f"{'Pl':>3}  {'Name':<22}{'Club':<20}{'SP':>12}{'FS':>13}{'Total':>9}"
         rows = [
-            f"{i:>3}  {e.name:<22}{e.club:<20}{e.short or 0:>8.2f}{e.free or 0:>9.2f}{e.total:>9.2f}"
+            f"{i:>3}  {e.name:<22}{e.club:<20}{ranked(e, 'short'):>12}{ranked(e, 'free'):>13}{e.total:>9.2f}"
             for i, e in enumerate(entries, 1)
         ]
         title = "FINAL RESULTS"

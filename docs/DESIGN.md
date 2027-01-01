@@ -59,7 +59,8 @@ scores. The score sheet follows the real ISU system, simplified.
 | PR #21 | 2026-12-30 | Starting ages mostly 10 to 14 (club D38); the 3A and quads only for rare talents (athlete D39) | Merged |
 | PR #22 | 2026-12-31 | A harder game (athlete D40 to D45, club D39): a fixed button pattern per jump, more surprises for nervous skaters, jumps in combination as their own training, slower triples after 80%, jump quality, overcoming weaknesses, easier domestic events, keeping or replacing programs at the start of a season; the Olympics every four seasons, Challenger events, international opens and a calendar that changes each season (competition spec 4.10) | Merged |
 | PR #23 | 2026-12-31 | Personal and season bests, and the 180 points for a Grand Prix invitation, count international events only; the Junior short program's prescribed jump and spins rotate for a whole career instead of stopping at 2029-30; a podium at last season's Nationals is a place at this season's; overall jumping, spinning and footwork sessions (athlete D46); condition follows energy instead of chance (athlete D47); repeated programs hardly raise the components (club D40); one mastery per spin, with flying and combination spins depending on the basic ones, and full energy at the start of a season (athlete D48); slower PCS growth (athlete D49) (competition spec 5.2; save format 11) | Merged |
-| PR #24 | 2026-12-31 | Injuries from training a tired skater (athlete D50); retiring at any time (club D41); candidates mostly 8 to 12, and paying to see three others after retiring (club D42); advertisements and donations by luck (club D43); save format 12 | In review |
+| PR #24 | 2026-12-31 | Injuries from training a tired skater (athlete D50); retiring at any time (club D41); candidates mostly 8 to 12, and paying to see three others after retiring (club D42); advertisements and donations by luck (club D43); save format 12 | Merged |
+| PR #25 | 2027-01-01 | Playtest feedback, collected while playing the live game: stricter GOE (athlete D51); places in the short program and free skate in the final results; a lighter score sheet without explanations of rotation calls; more changing buttons, and hidden ones to memorize or guess (athlete D52); bigger events ask for more mentality (athlete D53); career record with seasons that open and close, TES and PCS of every result and their average per season (save format 13), and a summary of the major competitions; a bad season costs reputation (athlete D54); a short program better or worse than expected moves the free skate's components (athlete D55); small swings per competition (athlete D56); the buttons of a program stay the same (athlete D57, save format 14) | Merged |
 
 **Play on a phone or computer:** https://sukjun9371.github.io/FigureSkaterRPG/ (every merge
 into `main` updates it within a minute or two).
@@ -90,7 +91,7 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 - **Under-rotated** (`<`) jumps keep 80% of base value; a repeated solo triple (`+REP`) 80%;
   an element beyond the limits (`*`) nothing.
 - **Spins/steps** that go wrong lose a level (CCoSp4 becomes CCoSp3).
-- **Components (PCS):** all rise with reputation (up to +1.0 each). Composition (choreography quality, musicality), Presentation
+- **Components (PCS):** all rise with reputation (up to +1.0 each; Novice reaches 20 of 100, Junior 50). Composition (choreography quality, musicality), Presentation
   (artistry, musicality, familiarity, composure and a very little costume, minus per fall), Skating Skills. Marks 0.25-10 in
   quarter steps. Factor x1.33 short, x2.67 free, x1.7 Novice.
 - **Fall deductions:** Senior -1, -1, -2, -2, then -3 each; Junior -1 each; Novice none.
@@ -103,8 +104,8 @@ Flags: `--auto` (dice instead of typing), `--no-live` (type then Enter), `--even
 
 *Two versions of the same rules:* the **terminal** (keys below) and the **web version**
 (phone first): six big buttons, three per thumb (left blue, right red). Every jump has its own
-fixed hand pattern with two-thumb presses (`jump_patterns`, athlete D40), spins stay on one thumb, step sequences zigzag. The sequence is
-hidden until the player taps Ready. On a computer the six buttons are W S X / O L .
+fixed hand pattern with two-thumb presses (`jump_patterns`, athlete D40), spins stay on one thumb, step sequences zigzag. The buttons belong to
+her program and stay the same until it changes (athlete D57). The sequence is hidden until the player taps Ready. On a computer the six buttons are W S X / O L .
 
 For each element a key sequence appears, with a **live timer bar** that shrinks
 (green, yellow, red). Press Space when ready, then type the keys. No Enter. Typed keys
@@ -153,6 +154,8 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 | Condition | Great +5, Good +2, Normal 0, Off -5, Bad -10 |
 | Program familiarity | low familiarity lowers it |
 | Energy, composure | low energy or nerves lower it |
+| The day | usually up to 7 either way, drawn for each program (athlete D56) |
+| Mentality | at an event that asks for more than she has, 0.25 lower per point short (athlete D53) |
 | Stamina | low stamina hurts the second half of the free skate |
 | Combination | the 2nd and later jumps count her training in combination and are harder (x0.85), athlete D42 |
 
@@ -169,9 +172,10 @@ Updated after every session and week.
 Clean GOE = effective consistency (50% gives 0, 80% gives +2, 95% gives +3)
 + typing speed (fast up to about +2, slow down to about -2)
 + stats (element stat and artistry, small)
-+ judge variation (mostly 0, sometimes +-1)
++ judge variation (up to one step either way)
 + jump quality (jumps only, a chance of +1 or +2, athlete D44)
-+ Perfectionist trait (+1). A clean element never goes below 0.
++ Perfectionist trait (+1), then the judges' strictness (athlete D51): 0.75 off, and only half of
+what is over +2 counts, so +5 stays rare. A clean element never goes below 0.
 
 Shaky starts at -2 and under-rotated at -3; typing speed moves each one step either way.
 A fall is always -5.

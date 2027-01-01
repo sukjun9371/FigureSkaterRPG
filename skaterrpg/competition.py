@@ -9,10 +9,13 @@ import random
 from dataclasses import dataclass
 
 from .competition_categories import get_segment_rules, segments_for_category
+from .day import Day, roll_day, roll_panel
 from .engine import Executor, drive, perform_program, skate_program
 from .minigame import AutoExecutor
 from .models import ElementDef, Event, Rules, SegmentResult, Skater
+from .pressure import shortfall
 from .rivals import Rival, build_field, to_skater
+from .scoring import short_to_free
 
 
 @dataclass
@@ -23,24 +26,44 @@ class Entry:
     free: float | None = None
     is_player: bool = False
     rival: Rival | None = None  # None for the player
+    skater: Skater | None = None  # the rival as the engine sees her at this event
+    short_pcs: float | None = None
 
     @property
     def total(self) -> float:
         return round((self.short or 0) + (self.free or 0), 2)
 
 
-def skate_field(field: list[Rival], event_week: int, catalog: dict[str, ElementDef], rules: Rules, category: str,
-                season: str, rng: random.Random) -> list[Entry]:
-    """Every opponent skates her programs through the performance engine."""
-    entries = []
+def skate_rivals(entries: list[Entry], segment: str, event: Event, catalog: dict[str, ElementDef], rules: Rules, category: str,
+                 season: str, rng: random.Random, panel: float = 0) -> None:
+    """Every opponent skates one segment through the performance engine."""
     executor = AutoExecutor(rng)
-    for rival in field:
-        skater = to_skater(rival, catalog, rules, category, season, event_week, rng)
-        scores = {segment: perform_program(skater, skater.programs[segment], catalog, rules, executor, rng,
-                                           segment_rules=get_segment_rules(category, season, segment)).total
-                  for segment in segments_for_category(category)}
-        entries.append(Entry(rival.name, rival.club, scores.get("short"), scores["free"], rival=rival))
-    return entries
+    carried = {id(e): short_shift(e, entries, rules) if segment == "free" else 0 for e in entries}
+    for e in entries:
+        if e.is_player:
+            continue
+        result = perform_program(e.skater, e.skater.programs[segment], catalog, rules, executor, rng,
+                                 segment_rules=get_segment_rules(category, season, segment),
+                                 pressure=shortfall(e.skater, event, category, rules), carried=carried[id(e)],
+                                 day=roll_day(panel, rules, rng))
+        setattr(e, segment, result.total)
+        if segment == "short":
+            e.short_pcs = result.pcs
+
+
+def _place(entry: Entry, entries: list[Entry], score: str) -> int | None:
+    """Her place by one of the scores of an entry; equal scores share it. None if she has none."""
+    hers = getattr(entry, score)
+    return None if hers is None else 1 + sum((getattr(e, score) or 0) > hers for e in entries)
+
+
+def short_shift(entry: Entry, entries: list[Entry], rules: Rules) -> float:
+    """How her short program moves her components in the free: the judges expect
+    the place of her components in the short, and mark up or down if she did
+    better or worse than that. 0 without a short program (Novice)."""
+    if entry.short is None or entry.short_pcs is None:
+        return 0
+    return short_to_free(_place(entry, entries, "short_pcs"), _place(entry, entries, "short"), len(entries), rules)
 
 
 class Competition:
@@ -68,7 +91,13 @@ class Competition:
         self.rng = rng
         self.player = Entry(skater.name, skater.club, is_player=True)
         field = build_field(pool or [], event, category, skater.name, names, catalog, rules, rng)
-        self.entries = skate_field(field, week, catalog, rules, category, season, rng) + [self.player]
+        self.entries = [Entry(r.name, r.club, rival=r, skater=to_skater(r, catalog, rules, category, season, week, rng))
+                        for r in field] + [self.player]
+        self.panel = roll_panel(rules, rng)  # the same judges for everyone
+        self.days: dict[str, Day] = {s: roll_day(self.panel, rules, rng) for s in self.segments}  # hers
+        if "short" in self.segments:  # the free waits for everyone's short, see skate_steps
+            self._skate_rivals("short")
+        self.pressure = shortfall(skater, event, category, rules)  # mentality she is short of here
         self.results: dict[str, SegmentResult] = {}
         # What she came with. Changes between the segments count here only.
         self._entered = {s: (list(p.elements), list(p.gaps), p.familiarity) for s, p in skater.programs.items()}
@@ -77,14 +106,29 @@ class Competition:
         """Skate a segment with the competition's executor (terminal, auto)."""
         return drive(self.skate_steps(segment), self.executor)
 
+    def carried(self, segment: str) -> float:
+        """What her short program adds to each component of this segment."""
+        return short_shift(self.player, self.entries, self.rules) if segment == "free" else 0
+
+    def _skate_rivals(self, segment: str) -> None:
+        skate_rivals(self.entries, segment, self.event, self.catalog, self.rules, self.category, self.season, self.rng, self.panel)
+
     def skate_steps(self, segment: str):
         """Skate a segment step by step (a generator, see engine.skate_program),
         for front ends that answer the engine's requests themselves."""
+        if segment == "free":
+            self._skate_rivals("free")
         result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng,
-                                          get_segment_rules(self.category, self.season, segment))
+                                          get_segment_rules(self.category, self.season, segment), self.pressure, self.carried(segment), self.days[segment])
         self.results[segment] = result
         setattr(self.player, segment, result.total)
+        if segment == "short":
+            self.player.short_pcs = result.pcs
         return result
+
+    def marks(self) -> dict[str, dict]:
+        """Her TES and PCS in every segment, for the career record."""
+        return {segment: {"tes": r.tes, "pcs": r.pcs} for segment, r in self.results.items()}
 
     def restore_programs(self) -> bool:
         """After the event: her programs are again as she entered them. True if one had been changed."""
@@ -106,6 +150,10 @@ class Competition:
         if at + 1 < len(order):
             parts.append(f"{gap(at + 1)} ahead of place {at + 2}")
         return f"Place {at + 1} after the short: {', '.join(parts)}."
+
+    def segment_place(self, entry: Entry, segment: str) -> int | None:
+        """Her place in one segment alone; equal scores share it. None if it wasn't skated."""
+        return _place(entry, self.entries, segment)
 
     def standings(self, after: str) -> list[Entry]:
         """Ranking after 'short' (by short score) or 'free' (by total)."""

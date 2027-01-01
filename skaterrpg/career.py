@@ -21,6 +21,8 @@ lowering anything the skater already has.
     version 10 jumps in combination as a skill of their own, jump quality, programs chosen at the start of a season
     version 11 the Junior short program keeps rotating after 2029-30; one mastery per spin
     version 12 injuries
+    version 13 TES and PCS of every result (earlier results have none)
+    version 14 buttons that stay the same for a program
 """
 
 from __future__ import annotations
@@ -43,14 +45,14 @@ from .hosts import season_events
 from .injuries import REST, ends_career, heal, maybe_injure
 from .models import Event, Rules, Skater
 from .records import career_record, season_label
-from .reputation import fade, from_history, reputation_gain
+from .reputation import from_history, reputation_gain, season_end
 from .rivals import Rival, new_season, rival_to_dict
 from .schedule import season_calendar, standard_calendar
 from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 12
+SAVE_VERSION = 14
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -148,13 +150,13 @@ class Career:
 
     # -- progress
 
-    def record(self, event_id: str, place: int, field_size: int, total: float) -> list[str]:
-        """Note a result. Returns news lines."""
+    def record(self, event_id: str, place: int, field_size: int, total: float, marks: dict | None = None) -> list[str]:
+        """Note a result. `marks`: TES and PCS by segment (Competition.marks). Returns news lines."""
         # Competition experience improves decision quality with diminishing returns.
         if self.skater.competitive_judgment < 90:
             self.skater.competitive_judgment += max(1, (90 - self.skater.competitive_judgment) // 25)
         self.history.append(
-            {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total,
+            {"season": self.season, "week": self.week, "event": event_id, "place": place, "of": field_size, "total": total, "marks": marks or {},
              "category": self.category, "name": self.events()[event_id].name if event_id in self.events() else event_id}
         )
         event = self.events().get(event_id)
@@ -214,7 +216,10 @@ class Career:
         condition. Starts a new season after the last week. Returns news lines."""
         weekly_recovery(self.skater, rules)
         new_season_starts = self.week >= calendar["season_weeks"]
+        known = self.skater.reputation
         news = [] if new_season_starts else week_event(self.skater, rng) + windfall(self.club, self.skater.reputation, self.season, self.week, rng)
+        if self.skater.reputation > known:  # a surprise can't take her past what her level allows either
+            self.skater.reputation = max(known, min(self.skater.reputation, rules.reputation["category_limit"][self.category]))
         news += heal(self.skater, self.skater.injury.get("weeks", 0) if new_season_starts else 1)  # the break heals everything
         self.sessions = []
         self.week += 1
@@ -228,7 +233,9 @@ class Career:
             self.season += 1
             self.week = 1
             self.skater.age += 1
-            self.skater.reputation = fade(self.skater.reputation, rules)
+            finished = [h for h in self.history if h["season"] == self.season - 1]
+            self.skater.reputation, note = season_end(self.skater.reputation, finished, self.events(), rules)
+            news += [note] if note else []
             self.season_start_year += 1
             self.plan, self.earned, self.plan_ready, self.programs_ready = {}, {}, False, False
             self.rivals, retired = new_season(self.rivals, {e.id: e for e in load_events()}, self.season - 1, rng)
@@ -344,6 +351,14 @@ def migrate_save(data: dict) -> dict:
         version = 11
     if version < 12:
         data["skater"].setdefault("injury", {})
+        version = 12
+    if version < 13:  # results from before only have a total
+        for h in data["history"]:
+            h.setdefault("marks", {})
+        version = 13
+    if version < 14:
+        for p in data["skater"].get("programs", {}).values():
+            p.setdefault("buttons", 0)
     data["version"] = SAVE_VERSION
     return data
 

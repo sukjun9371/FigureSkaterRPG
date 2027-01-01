@@ -74,6 +74,7 @@ class Rules:
     spins: dict  # one mastery per spin, see spins.py
     combo_jumps: dict  # second and third jumps as their own training, see capability.py
     jump_quality: dict  # what the attribute adds to GOE, see engine.decide_goe
+    goe: dict  # how strict the judges are with clean elements, see engine.decide_goe
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
     mentality: dict  # how mentality softens combo_flow penalties
     composition: dict[str, float]  # shares of the Composition component
@@ -82,6 +83,10 @@ class Rules:
     plan_b: dict  # mid-combination choices and make-up, see engine.ComboPlan
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
+    short_to_free: dict  # how her place in the short moves the free skate's components, see scoring.short_to_free
+    day: dict  # small swings per competition, see day.py
+    hidden: dict  # buttons to memorize or guess, see pad.py
+    pressure: dict  # what bigger events ask of her mentality, see pressure.py
     nerves: dict  # composure -> how often keys change, see minigame.nerves_factor
     strength_bonus: int
     weakness_penalty: int
@@ -119,6 +124,7 @@ class Program:
     choreo_limit: int = 0  # how far the quality can still grow, see choreography.py (0: not set yet)
     choreo_tier: str = ""  # commissioning tier, "" for the program she came with
     refreshed: int = 0  # season of the last refresh
+    buttons: int = 0  # goes up with every new choreography, which brings new buttons, see engine.buttons_key
     costume: int | None = None  # index into Skater.costumes
     seasons: int = 0  # finished seasons she has competed with this choreography; from 1 on it is a repeated program
 
@@ -166,6 +172,7 @@ class Event:
     categories: tuple[str, ...] = ("novice", "junior", "senior")
     entry: str = "open"  # how she gets in, see season_plan.py
     recognized: bool = False  # a podium here replaces Regionals
+    mentality: int = 0  # what it asks for, on the Senior scale, see pressure.py
     prestige: float = 1.0  # worth of a placing for reputation, next to others of its tier
 
 

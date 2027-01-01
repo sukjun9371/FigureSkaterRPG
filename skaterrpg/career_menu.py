@@ -40,6 +40,10 @@ from .ui import (
 )
 
 
+def _change(points: float | None) -> str:
+    return "" if points is None else f" ({points:+.1f})"
+
+
 class CareerScreens:
     def __init__(self, career: Career, rng: random.Random, auto: bool | None = None, no_live: bool = False):
         self.career = career
@@ -233,11 +237,11 @@ class CareerScreens:
             if not self.programs_ready():
                 return False
             executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
-            place, size, total = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
+            place, size, total, marks = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
                                                  self.career.category, self.season, self.career.rivals,
                                                  self.career.week, self.career.season, self.adjust_free)
             mileage = self.career.program_mileage(place, self.rules, self.rng)
-            news = self.career.record(event_id, place, size, total)
+            news = self.career.record(event_id, place, size, total, marks)
             competition_energy(self.skater, self.rules)
             for line in news + mileage + season_plan.after_competition(self.career, event_id, self.calendar, self.events):
                 print(f"\n*** {line} ***")
@@ -346,7 +350,7 @@ class CareerScreens:
                     line += r["state_text"] or "-"
                 print(line + ("   <- this week" if r["now"] else ""))
                 if not r["past"] and not r["place"]:
-                    print(f"           {r['how']}. {r['money']}")
+                    print(f"           {r['how']}. {r['money']}. Asks for mentality {r['mentality']}" + (" (she is short)" if r['mentality_short'] else ""))
             print(f"  Club funds {money(c.club.funds)}, entry fees of this plan {money(season_plan.planned_fees(c, self.calendar, self.events))}")
             options, actions = [], []
             for r in rows:
@@ -387,6 +391,9 @@ class CareerScreens:
         gold, silver, bronze = r["medals"]
         print(f"\nCAREER RECORD   {r['competitions']} competitions   gold {gold}, silver {silver}, bronze {bronze}"
               f"   reputation {self.skater.reputation}")
+        for m in r["majors"]:
+            g, s, b = m["medals"]
+            print(f"  {m['label']:<28}" + (f"best {m['best']:>2}   {m['starts']}x   gold {g}, silver {s}, bronze {b}" if m["starts"] else "-"))
         for b in r["best"]:
             print(f"  Personal best, {b['category']}: {b['total']:.2f} at {b['event']} ({b['season']})")
         if r["competitions"]:
@@ -396,9 +403,11 @@ class CareerScreens:
         for a in r["achievements"]:
             print(f"    {a['label']:<32} {a['event']} ({a['season']})")
         for s in r["seasons"]:
-            print(f"\n  {s['label']}" + (f"   season best {s['season_best']:.2f}" if s["season_best"] is not None else ""))
+            print(f"\n  {s['label']}" + (f"   season best {s['season_best']:.2f}" if s["season_best"] is not None else "")
+                  + (f"   average TES {s['tes']:.2f}{_change(s['tes_change'])}, PCS {s['pcs']:.2f}{_change(s['pcs_change'])}" if s["tes"] is not None else ""))
             for x in s["results"]:
-                print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}")
+                print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}"
+                      + (f"   TES {x['tes']:.2f}, PCS {x['pcs']:.2f}" if x["tes"] is not None else ""))
         pause()
 
     # ------------------------------------------------------------ club

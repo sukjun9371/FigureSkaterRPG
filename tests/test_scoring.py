@@ -82,3 +82,15 @@ def test_segment_score():
     tes = scoring.total_element_score([4.29, 11.28, 3.84])
     assert tes == 19.41
     assert scoring.segment_score(tes, 28.93, 1.0) == 47.34
+
+
+def test_the_short_programs_place_moves_the_free_skates_components():
+    from skater_fixtures import load_skater
+
+    rules, skater = load_rules(), load_skater()
+    for expected, place, size, shift in ((5, 5, 24, 0), (5, 3, 24, 0), (8, 3, 24, 0.25), (3, 8, 24, -0.25), (14, 2, 24, 0.5), (1, 12, 24, -0.5),
+                                         (4, 2, 12, 0.25), (2, 1, 6, 0), (1, 3, 6, -0.5)):
+        assert scoring.short_to_free(expected, place, size, rules) == shift, (expected, place, size)
+    program = skater.programs["free"]
+    usual, up, down = (scoring.program_components(skater, program, 0, rules, c) for c in (0, 0.5, -0.5))
+    assert all(up[k] - usual[k] == usual[k] - down[k] == 0.5 for k in usual)

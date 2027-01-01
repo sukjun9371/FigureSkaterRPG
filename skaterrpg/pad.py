@@ -4,19 +4,23 @@ Three buttons per thumb: L1 L2 L3 (blue) and R1 R2 R3 (red), top to bottom.
 
     jumps           a fixed hand pattern per jump (rules.json "jump_patterns"),
                     e.g. 3T = L R R L L B; B = both thumbs at once. Which of the
-                    thumb's three buttons is random, so it still has to be read
+                    thumb's three buttons depends on the program
     spins           one thumb
     step sequences  zigzag over both thumbs, the hard ones with some B
 
 Surprises: while she skates, a button a little ahead can change (never the
 hand, so the jump's pattern holds). A nervous skater has more of them.
+
+Hidden buttons: now and then a run of buttons is marked and goes dark after the
+first press (memorize), or one button never shows at all, only its thumb (guess).
+A guess only comes when her mentality is far too low for the event (pressure.overwhelmed).
 """
 
 from __future__ import annotations
 
 import random
 
-from .minigame import ElementTask, surprise_probability
+from .minigame import ElementTask, buttons_rng, surprise_probability
 from .models import ElementType, Rules
 
 SIDES = {"L": ("L1", "L2", "L3"), "R": ("R1", "R2", "R3")}
@@ -41,7 +45,9 @@ def hands_for(task: ElementTask, rules: Rules, rng: random.Random) -> str:
 
 
 def make_steps(task: ElementTask, rules: Rules, rng: random.Random) -> list[list[str]]:
-    """The buttons of every step. No button twice in a row."""
+    """The buttons of every step. No button twice in a row. The same every
+    time she skates this element in this program (task.buttons)."""
+    rng = buttons_rng(task, rng)
     steps: list[list[str]] = []
     for hand in hands_for(task, rules, rng):
         before = set(steps[-1]) if steps else set()
@@ -63,3 +69,17 @@ def surprises(steps: list[list[str]], task: ElementTask, rules: Rules, rng: rand
         steps[k][i] = _button(steps[k][i][0], around, steps[k][i], rng)
         found.append({"after": k - 1, "step": k, "btns": list(steps[k])})
     return found
+
+
+def hide(steps: list[list[str]], task: ElementTask, rules: Rules, rng: random.Random, guess: bool = False) -> dict | None:
+    """Buttons she has to remember or guess: {"kind": "memorize" or "guess", "steps":
+    their positions}, or None. `guess`: whether guesses may come. Never the first one, so there is time to look."""
+    h, n = rules.hidden, len(steps)
+    if n < h["min_steps"] or rng.random() >= surprise_probability(task, h["chance"]):
+        return None
+    single = [i for i in range(1, n) if len(steps[i]) == 1]
+    if guess and single and rng.random() < h["guess_share"]:
+        return {"kind": "guess", "steps": [rng.choice(single)]}
+    count = min(rng.choice(h["lengths"]), n - 1)
+    start = rng.randint(1, n - count)
+    return {"kind": "memorize", "steps": list(range(start, start + count))}

@@ -25,10 +25,12 @@ from typing import Callable, Protocol
 from . import scoring
 from .capability import skill
 from .condition import condition_modifier
+from .day import Day
 from .judging import Call, judge_program
 from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, nerves_factor, time_limit
 from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
+from .pressure import consistency_loss, nerves_boost
 
 
 class Executor(Protocol):
@@ -69,6 +71,8 @@ def effective_consistency(
     n_elements: int,
     rules: Rules,
     after_jump: bool = False,
+    pressure: float = 0,
+    form: float = 0,
 ) -> float:
     """Chance (0-100) to do this element cleanly right now.
 
@@ -77,6 +81,8 @@ def effective_consistency(
     program low stamina lowers it too. A jump done straight after another
     jump in a combination (after_jump) is harder than the same jump alone, and
     counts her training for it in combination (capability.skill).
+    `pressure` is the mentality she is short of for this event (pressure.py),
+    `form` how the day goes for her (day.py).
     Her strengths and weaknesses, and her condition this week, shift it.
     """
     base = min(skill(skater, p, after_jump) for p in parts)
@@ -90,9 +96,31 @@ def effective_consistency(
     value += condition_modifier(skater.condition, rules)
     value -= (100 - skater.energy) * 0.1
     value -= (50 - skater.composure) * 0.1
+    value += form - consistency_loss(pressure, rules)
     if program.segment == "free" and position >= n_elements / 2:
         value -= (100 - skater.stat("stamina")) * 0.15
     return max(5.0, min(99.0, value))
+
+
+# ---------------------------------------------------------------- buttons
+
+
+def buttons_key(skater: Skater, program: Program, position: int, j: int, code: str, catalog: dict[str, ElementDef]) -> str:
+    """What fixes the buttons of jump j of an element, so that they stay the same
+    from competition to competition and can be learned. They belong to the element
+    in this choreography: moving it keeps them, another element or a new
+    choreography (program.buttons) brings new ones. A spin keeps them when its
+    level rises. "" for an element outside the program."""
+    if position >= len(program.elements):
+        return ""
+
+    def name(entry: str) -> str:
+        defn = catalog.get(entry)
+        return defn.family if defn is not None and defn.is_leveled_spin else entry
+
+    entry = name(program.elements[position])
+    twin = sum(name(e) == entry for e in program.elements[:position])  # the same element earlier in the program
+    return "|".join(map(str, (skater.name, program.segment, program.buttons, entry, twin, j, name(code))))
 
 
 # ---------------------------------------------------------------- GOE
@@ -112,6 +140,7 @@ def decide_goe(
     rules: Rules,
     rng: random.Random,
     jump: bool = False,
+    lean: float = 0,
 ) -> int:
     """GOE (-5..+5) for one element.
 
@@ -121,7 +150,10 @@ def decide_goe(
       typing speed           fast and confident looks better (up to about +-2)
       quality                the skater's stat for the element and artistry
       jump quality           on jumps: a chance of one step more, or even two
-      small judge variation  -1, 0 or +1, mostly 0
+      small judge variation  up to one step either way
+    Then the judges' strictness (rules "goe"): a little off every clean element,
+    and the steps above +2 are harder to get, so +5 stays rare. `lean` is how
+    generous (+) or strict (-) this event's panel is.
     A clean element never goes below 0. Shaky and under-rotated elements
     start at -2 and -3 and typing speed moves them one step either way.
     A fall is always -5.
@@ -139,7 +171,10 @@ def decide_goe(
         if jump:
             extra = max(0, skater.stat("jump_quality") - rules.jump_quality["from"]) / rules.jump_quality["per_step"]
             raw += int(extra) + (rng.random() < extra % 1)
-        raw += rng.choice([-1, 0, 0, 0, 1])
+        strict = rules.goe
+        raw -= strict["strictness"]
+        raw -= max(0, raw - strict["high_from"]) * (1 - strict["high_share"])
+        raw += lean + rng.uniform(-1, 1)
         goe = max(0, round(raw))
     return max(rules.goe_min, min(rules.goe_max, goe))
 
@@ -171,10 +206,11 @@ class ComboPlan:
     """
 
     def __init__(self, number, planned, parts, skater, program, position, n_elements, rules, catalog=None,
-                 makeup: list[ElementDef] | None = None, rng: random.Random | None = None):
+                 makeup: list[ElementDef] | None = None, rng: random.Random | None = None, pressure: float = 0, form: float = 0):
         self.number, self.label = number, planned
         self.skater, self.program, self.position, self.n_elements, self.rules = skater, program, position, n_elements, rules
         self.catalog = catalog or {}
+        self.pressure, self.form = pressure, form
         self.rng = rng or random.Random(0)
         self.parts: list[ElementDef] = list(parts)
         self.makeup = list(makeup or [])  # allowed tag-ons, best first (e.g. [3T, 2T])
@@ -189,7 +225,8 @@ class ComboPlan:
     def _task(self, j: int, flow: float) -> ElementTask:
         part = self.parts[j]
         consistency = effective_consistency(
-            self.skater, [part], self.program, self.position, self.n_elements, self.rules, after_jump=j > 0
+            self.skater, [part], self.program, self.position, self.n_elements, self.rules, after_jump=j > 0,
+            pressure=self.pressure, form=self.form,
         )
         consistency = max(5.0, min(99.0, consistency + flow))
         if self.tagged_on and j == len(self.parts) - 1:
@@ -208,7 +245,8 @@ class ComboPlan:
             part=label,
             code=part.code,
             hands=self.rules.jump_patterns.get(part.code, ""),
-            nerves=nerves_factor(self.skater.composure, self.rules),
+            buttons=buttons_key(self.skater, self.program, self.position, j, part.code, self.catalog),
+            nerves=nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.pressure, self.rules),
         )
 
     def flow_after(self, previous: Outcome | None) -> float:
@@ -434,6 +472,7 @@ def score_element(
     rules: Rules,
     rng: random.Random,
     factor: float = 1.0,
+    lean: float = 0,
 ) -> ExecutedElement:
     """Turn the attempts into a score sheet line.
 
@@ -491,7 +530,7 @@ def score_element(
         info = "F" if outcome is Outcome.FALL else ""
 
     quality = (skater.stat(parts[0].stat) + skater.stat("artistry")) / 2
-    goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng, parts[0].is_jump)
+    goe = decide_goe(outcome, quality, speed_ratio, consistency, skater, rules, rng, parts[0].is_jump, lean)
     element = ExecutedElement(number, planned, executed, info, outcome, 0, goe, 0, 0, execution=execution_details,
                               raw={"codes": executed.split("+"), "bases": base_values, "goe": goe, "factor": factor})
     call = Call([skated_code(c) for c in element.raw["codes"]], [1.0] * len(base_values))
@@ -524,12 +563,16 @@ def skate_program(
     rules: Rules,
     rng: random.Random,
     segment_rules: dict | None = None,
+    pressure: float = 0,
+    carried: float = 0,
+    day: Day = Day(),
 ):
     """Skate every element of the program, step by step (a generator; see
     the requests above). Returns the scored SegmentResult.
 
     segment_rules (competition_categories.get_segment_rules) gives the
-    second-half bonus; without it there is no bonus."""
+    second-half bonus; without it there is no bonus. `carried` is what the
+    short program adds to each component (scoring.short_to_free)."""
     bonus = scoring.bonus_positions(program.elements, catalog, segment_rules)
     elements: list[ExecutedElement] = []
     n = len(program.elements)
@@ -545,13 +588,13 @@ def skate_program(
                 if makeup:
                     offered = jump
                     break
-        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng)
+        plan = ComboPlan(i + 1, planned, parts, skater, program, i, n, rules, catalog, makeup, rng, pressure, day.form)
         plan.bonus = i in bonus
         attempts = yield from element_steps(plan)
         done_parts = plan.used[: len(attempts)]
         consistency = min(t.consistency for t in plan.used_tasks[: len(attempts)])  # of the jumps actually done
         executed = score_element(i + 1, planned, done_parts, attempts, consistency, skater, catalog, rules, rng,
-                                 segment_rules["second_half_bonus"]["factor"] if plan.bonus else 1.0)
+                                 segment_rules["second_half_bonus"]["factor"] if plan.bonus else 1.0, day.goe)
         executed.bonus = plan.bonus
         elements.append(executed)
         # The panel's view so far, taking the rest of the program as planned.
@@ -571,7 +614,7 @@ def skate_program(
         apply_call(element, call, catalog, rules)
 
     falls = sum(1 for e in elements if e.outcome is Outcome.FALL)
-    components = scoring.program_components(skater, program, falls, rules)
+    components = scoring.program_components(skater, program, falls, rules, carried, day.marks)
     factor = spec.get("pcs_factor", rules.pcs_factor[program.segment])
     tes = scoring.total_element_score(e.score for e in elements)
     pcs = scoring.program_component_score(components, factor)
@@ -596,9 +639,12 @@ def perform_program(
     rng: random.Random,
     on_element: Callable[[ExecutedElement], None] | None = None,
     segment_rules: dict | None = None,
+    pressure: float = 0,
+    carried: float = 0,
+    day: Day = Day(),
 ) -> SegmentResult:
     """Skate every element of the program with an executor and return the scored segment."""
-    steps = skate_program(skater, program, catalog, rules, rng, segment_rules)
+    steps = skate_program(skater, program, catalog, rules, rng, segment_rules, pressure, carried, day)
     try:
         request = next(steps)
         while True:

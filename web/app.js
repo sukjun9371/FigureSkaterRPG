@@ -7,8 +7,8 @@
 
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
-  "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
-  "jump_execution.py", "minigame.py", "models.py", "pad.py", "programs.py", "recruitment.py", "hosts.py", "injuries.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
+  "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "day.py", "engine.py",
+  "jump_execution.py", "minigame.py", "models.py", "pad.py", "pressure.py", "programs.py", "recruitment.py", "hosts.py", "injuries.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/injuries.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
@@ -16,14 +16,7 @@ const SAVE_KEY = "figure-skater-rpg.career";
 const CHORD_MS = 220;  // both thumbs must land within this window
 const LEFT = ["L1", "L2", "L3"], RIGHT = ["R1", "R2", "R3"], ALL = LEFT.concat(RIGHT);
 const KEYS = { w: "L1", s: "L2", x: "L3", o: "R1", l: "R2", ".": "R3" };
-// What went differently on one jump, in words; "" if it went as planned.
-const CALL_TEXT = { q: "a quarter turn short", "<": "under-rotated", "<<": "downgraded" };
-function jumpNote(x) {
-  const what = [x.intended !== x.attempted ? `instead of ${x.intended}` : "", x.popped ? `popped to ${x.performed}` : "",
-    CALL_TEXT[x.rotation_call] || "", x.fell ? "fall" : ""].filter(Boolean);
-  return what.length ? `${x.attempted}: ${what.join(", ")}` : "";
-}
-
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
 const OUTCOME_CLASS = { clean: "o-clean", shaky: "o-shaky", "under-rotated": "o-under-rotated", fall: "o-fall" };
 
 const main = document.getElementById("main");
@@ -450,7 +443,7 @@ function calendarScreen(v = api("plan_view")) {
     ${v.events.some(r => r.state === "invited" && !r.now && !r.past) ? `<div class="banner">She is invited to the Grand Prix. Accept or decline below; an invitation stays open until the week before the event.</div>` : ""}
     <div class="list">${v.events.map(r => `
       <div class="item plan${r.past && !r.place ? " off" : ""}" style="cursor:default"><span class="code">Wk ${r.week}</span>
-        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}<br>${esc(r.money)}`}</span></span>
+        <span><b>${esc(r.name)}</b>${r.state_text ? ` <span class="tag${r.entered ? " good" : ""}">${esc(r.state_text)}</span>` : ""}<br><span class="why">${esc(r.level)}${r.past || r.place ? "" : ` · ${esc(r.how)}<br>${esc(r.money)}<br><span class="${r.mentality_short ? "loss" : ""}">Asks for mentality ${r.mentality}</span>`}</span></span>
         <span class="row">${button(r)}</span></div>`).join("")}</div>
     ${v.ready ? "" : `<button class="btn primary" id="confirm">Start the season<small>${v.competitions} competition${v.competitions === 1 ? "" : "s"} entered</small></button>`}`);
   const show = r => { writeSave(); const y = window.scrollY; calendarScreen(r); window.scrollTo(0, y); };
@@ -593,23 +586,31 @@ function prepareScreen(segment, back, v = api("preparation", segment), pick = nu
 
 // Medals, best scores, achievements and every season's results.
 function recordBody(r) {
+  const change = d => d === null ? "" : ` <span class="${d < 0 ? "loss" : "gain"}">${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}</span>`;
   const [gold, silver, bronze] = r.medals;
   const medal = n => n <= 3 ? `<span class="medal m${n}">${n}</span>` : `<span class="medal">${n}</span>`;
   return `
     ${r.competitions ? `
     <div class="card">
       <div class="medals"><span>${medal(1)} ×${gold}</span><span>${medal(2)} ×${silver}</span><span>${medal(3)} ×${bronze}</span></div>
-      <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation} of 100</p>
+      <p class="small muted">${r.competitions} competition${r.competitions === 1 ? "" : "s"} · reputation ${r.reputation}${r.reputation_limit && r.reputation_limit < 100 ? ` (${esc(r.level)}s can reach ${r.reputation_limit})` : " of 100"}</p>
       ${r.best.map(b => `<p class="small">Personal best, ${esc(b.category)}: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
       <p class="small muted">Only international events count for personal and season bests.</p>
     </div>
+    <h3>Major competitions</h3>
+    <div class="card majors">${r.majors.map(m => `<div class="${m.starts ? "" : "muted"}"><span>${esc(m.label)}</span>
+      <span class="won">${m.medals.map((n, i) => n ? `<span>${medal(i + 1)}${n > 1 ? ` ×${n}` : ""}</span>` : "").join("")}${m.starts && !m.medals.some(Boolean) ? `best ${ordinal(m.best)}` : ""}</span>
+      <span class="small muted">${m.starts ? `${m.starts} start${m.starts === 1 ? "" : "s"}` : "–"}</span></div>`).join("")}</div>
     <h3>Achievements</h3>
     <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
-    ${r.seasons.map(s => `<h3>${esc(s.label)}</h3>
-      ${s.season_best === null ? "" : `<p class="small muted">Season best <b class="mono">${s.season_best.toFixed(2)}</b></p>`}
+    <h3>Seasons</h3>
+    ${r.seasons.some(s => s.tes !== null) ? `<p class="small muted">TES and PCS are averages over the season, with the change since the season before at the same level.</p>` : ""}
+    ${r.seasons.map((s, i) => `<details class="card season"${i ? "" : " open"}><summary><span>${esc(s.label)}
+      <span class="why">${s.results.length} competition${s.results.length === 1 ? "" : "s"}${s.season_best === null ? "" : ` · season best ${s.season_best.toFixed(2)}`}</span>
+      ${s.tes === null ? "" : `<span class="why mono">TES ${s.tes.toFixed(2)}${change(s.tes_change)} · PCS ${s.pcs.toFixed(2)}${change(s.pcs_change)}</span>`}</span></summary>
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
-        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}</span></span>
-        <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div>`).join("")}`
+        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}${x.tes === null ? "" : `<br>TES ${x.tes.toFixed(2)} · PCS ${x.pcs.toFixed(2)}`}</span></span>
+        <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div></details>`).join("")}`
     : `<div class="card"><p>No competitions yet. Her results, medals and achievements will be kept here, season by season.</p></div>`}`;
 }
 
@@ -819,9 +820,11 @@ const Competition = {
       <h2>${esc(s.name)}</h2>
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
-        <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
-        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
-        ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change on the way. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change on the way."}</p>` : ""}
+        <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)${s.feeling === "sharp" ? ". She feels <b>sharp</b> today." : s.feeling === "off" ? ". She feels a little <b>off</b> today." : ""}</p>
+        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Her buttons stay the same until you change the program. After a shaky jump in a combination you get Plan B.</p>
+        <p class="small">Mentality <b>${s.mentality}</b>, this event asks for <b>${s.mentality_needed}</b>.${s.mentality < s.mentality_needed ? ` <span class="loss">The stage is big for her: less consistent, more nerves.</span>` : ""}</p>
+        ${s.carried ? `<p class="small">${s.carried > 0 ? "Better" : "Worse"} than expected in the short program: <b class="${s.carried > 0 ? "gain" : "loss"}">${s.carried > 0 ? "+" : "−"}${Math.abs(s.carried).toFixed(2)}</b> on each component.</p>` : ""}
+        ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change or hide. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change or hide."}</p>` : ""}
       </div>
       <button class="btn primary" id="go">Start the ${esc(s.name.toLowerCase())}</button>`);
     on("go", () => this.element(Object.assign({}, view, { segment_start: null })));
@@ -843,7 +846,13 @@ const Competition = {
 
   // One jump or element to play; its buttons and what changes on the way come from pad.py.
   part(t) {
-    return { code: t.code, task: t, steps: t.steps.map(btns => ({ btns })), changes: t.changes, done: [], errors: 0, outcome: null };
+    return { code: t.code, task: t, steps: t.steps.map(btns => ({ btns })), changes: t.changes, hidden: t.hidden, done: [], errors: 0, outcome: null };
+  },
+
+  hiddenHint(parts) {
+    const has = kind => parts.some(p => p.hidden && p.hidden.kind === kind);
+    return (has("memorize") ? `<p class="surprise">Memorize the marked buttons: they go dark after the first press!</p>` : "")
+      + (has("guess") ? `<p class="surprise">One button stays hidden. Its color is the thumb: guess!</p>` : "");
   },
 
   stageHtml() {
@@ -856,7 +865,7 @@ const Competition = {
           <div class="el-meta" id="meta">${st.total.toFixed(1)}s</div></div>
         <div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><div class="secs" id="secs">${st.total.toFixed(1)}s</div></div>
         <div class="parts${st.parts.reduce((n, p) => n + p.steps.length, 0) > 12 ? " many" : ""}" id="parts"></div>
-        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}</div>
+        <div class="feedback" id="feedback">${st.view.bonus ? `<p class="small">Second-half bonus: base value ×1.1</p>` : ""}${st.view.makeup ? `<p class="surprise">Land it clean and you can tag on a missing jump.</p>` : ""}${this.hiddenHint(st.parts)}</div>
         <div class="overlay" id="overlay" hidden></div>
       </section>
       <div class="thumbs"><span>Left thumb</span><span>Right thumb</span></div>
@@ -877,18 +886,28 @@ const Competition = {
       const steps = p.steps.map((s, i) => {
         const cls = ["step"];
         if (st.covered) cls.push("covered");
-        else if (s.btns.length > 1) cls.push("chord");
+        else if (s.btns.length > 1 && this.hiding(p, i) !== "dark") cls.push("chord");
         if (st.live && !st.decide && j === st.j && i === st.i) cls.push("current");
         if (p.done[i] === true) cls.push("ok"); else if (p.done[i] === false) cls.push("miss");
         if (s.changed && p.done[i] === undefined) cls.push("changed");
-        const dots = ["L1", "R1", "L2", "R2", "L3", "R3"].map(b => `<span class="dot ${side(b)}${!st.covered && s.btns.includes(b) ? " on" : ""}"></span>`).join("");
+        const hidden = this.hiding(p, i);
+        if (hidden) cls.push(hidden);
+        const dark = st.covered || hidden === "dark" || hidden === "guess";
+        if (dark && hidden) cls.push(...(hidden === "guess" ? [side(s.btns[0])] : []));
+        const dots = ["L1", "R1", "L2", "R2", "L3", "R3"].map(b => `<span class="dot ${side(b)}${!dark && s.btns.includes(b) ? " on" : ""}"></span>`).join("");
         return `<div class="${cls.join(" ")}">${dots}</div>`;
       }).join("");
       return `<div><div class="part-label">${esc(label)}</div><div class="steps">${steps}</div></div>`;
     }).join("");
     document.querySelectorAll(".pad button").forEach(b => b.classList.remove("target"));
     const p = st.parts[st.j], cur = st.live && !st.decide && p && p.steps[st.i];
-    if (cur) cur.btns.forEach(b => document.querySelector(`[data-btn="${b}"]`).classList.add("target"));
+    if (cur && !["dark", "guess"].includes(this.hiding(p, st.i))) cur.btns.forEach(b => document.querySelector(`[data-btn="${b}"]`).classList.add("target"));
+  },
+
+  // How a button is hidden now: "memo" (marked, still to see), "dark", "guess", or "" (not, or already pressed).
+  hiding(p, i) {
+    if (!p.hidden || !p.hidden.steps.includes(i) || p.done[i] !== undefined) return "";
+    return p.hidden.kind === "guess" ? "guess" : p.done.length ? "dark" : "memo";
   },
 
   bindPad() {
@@ -1040,6 +1059,7 @@ const Competition = {
     planned.forEach((t, k) => {
       if (!st.parts[k] || st.parts[k].code !== t.code) {
         st.parts[k] = this.part(t);
+        this.say(this.hiddenHint([st.parts[k]]));
       }
     });
     const opt = req.options.find(o => o.id === reply.choice);
@@ -1067,9 +1087,8 @@ const Competition = {
   // -- after a segment
   sheet(v) {
     const rows = v.elements.map(e => {
-      const details = (e.execution || []).map(jumpNote).filter(Boolean).join(" · ");
       const info = e.info.split(" ").filter(x => !/^(q|<+)$/.test(x)).join(" ");  // the call is already behind the jump
-      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(info)}${details ? `<br><small class="why">${esc(details)}</small>` : ""}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
+      return `<tr><td class="l">${e.number}</td><td class="l">${esc(e.executed)} ${esc(info)}${e.notes.map(n => `<br><small class="note ${/[*]|\+REP/.test(e.executed + e.info) ? "loss" : ""}">${esc(n)}</small>`).join("")}</td><td>${e.base.toFixed(2)}${e.bonus ? " x" : ""}</td><td>${e.goe > 0 ? "+" : ""}${e.goe}</td><td>${e.score.toFixed(2)}</td></tr>`;
     }).join("");
     const comps = Object.entries(v.components).map(([k, m]) => `<tr><td class="l">${esc(k)}</td><td>${m.toFixed(2)}</td></tr>`).join("");
     const deds = Object.entries(v.deductions).map(([k, d]) => `<tr><td class="l">${esc(k)}</td><td>−${d.toFixed(2)}</td></tr>`).join("");
@@ -1079,9 +1098,9 @@ const Competition = {
       ${v.rule_violations && v.rule_violations.length ? `<div class="banner"><b>Missing from the program</b><br>${v.rule_violations.map(esc).join("<br>")}</div>` : ""}
       <div class="card scroll"><table>
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
-        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.notes.length) ? `<p class="small muted">* = no value · +REP = 80% of the base value</p>` : ""}${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus: base value ×1.1, GOE unchanged</p>` : ""}</div>
+        <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.notes.length) ? `<p class="small muted">* = no value · +REP = 80% of the base value</p>` : ""}${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus</p>` : ""}</div>
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
-        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table></div>
+        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table>${v.carried ? `<p class="small muted">Short program result: ${v.carried > 0 ? "+" : "−"}${Math.abs(v.carried).toFixed(2)} on each component</p>` : ""}</div>
       ${this.standings(v.standings, v.segment)}
       ${v.segment === "short" ? `<button class="btn" id="adjust">Change the free skate<small>For this competition only</small></button>` : ""}
       <button class="btn primary" id="continue">${v.segment === "short" ? "On to the free skate" : "Final results"}</button>`);
@@ -1093,18 +1112,20 @@ const Competition = {
   standings(rows, after) {
     const top = rows.filter((r, i) => i < 8 || r.you);
     const sp = rows.some(r => r.short !== null && r.short !== undefined);  // Novice: free skate only
+    const scored = (score, place) => `<td>${(score || 0).toFixed(2)}${after !== "short" && place ? `<br><span class="small muted">${ordinal(place)}</span>` : ""}</td>`;
     return `<div class="card scroll"><h3>${after === "short" ? "After the short program" : "Final results"}</h3><table>
       <tr><th class="l">Pl</th><th class="l">Skater</th>${sp ? "<th>SP</th>" : ""}${after === "short" ? "" : `${sp ? "<th>FS</th>" : ""}<th>Total</th>`}</tr>
-      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}${r.met ? `<br><span class="small muted">met ${r.met}×, you led ${r.ahead}</span>` : ""}</td>${sp ? `<td>${(r.short || 0).toFixed(2)}</td>` : ""}${after === "short" ? "" : `${sp ? `<td>${(r.free || 0).toFixed(2)}</td>` : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
+      ${top.map(r => `<tr class="${r.you ? "you" : ""}"><td class="l">${r.place}</td><td class="l">${esc(r.name)}${r.met ? `<br><span class="small muted">met ${r.met}×, you led ${r.ahead}</span>` : ""}</td>${sp ? scored(r.short, r.short_place) : ""}${after === "short" ? "" : `${sp ? scored(r.free, r.free_place) : ""}<td>${r.total.toFixed(2)}</td>`}</tr>`).join("")}
     </table></div>`;
   },
 
   done(v) {
+    const you = v.standings.find(r => r.you);
     if (this.mode === "career") writeSave();
     render(`
       <h3>${esc(v.event)}</h3>
       <h2>${v.place === 1 ? "Gold!" : v.place <= 3 ? "On the podium!" : "Final placing"}</h2>
-      <div class="card"><p class="el-code">${v.place} <span class="muted small">of ${v.of}</span></p><p class="mono">Total ${v.total.toFixed(2)}</p></div>
+      <div class="card"><p class="el-code">${v.place} <span class="muted small">of ${v.of}</span></p><p class="mono">Total ${v.total.toFixed(2)}</p>${you.short_place ? `<p class="small">Short program ${ordinal(you.short_place)} · Free skate ${ordinal(you.free_place)}</p>` : ""}</div>
       ${v.earned && v.earned.length ? `<div class="banner">${v.earned.map(esc).join("<br>")}</div>` : ""}
       ${this.standings(v.standings, "free")}
       <button class="btn primary" id="back">${this.mode === "career" ? "Back to the week" : "Back to the start"}</button>`);

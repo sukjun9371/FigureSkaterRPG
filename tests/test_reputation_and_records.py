@@ -1,16 +1,18 @@
 """Reputation, the career record, how sessions vary, and events between weeks."""
 
+import json
 import random
 
 import pytest
 
 from skater_fixtures import load_skater
-from skaterrpg.career import Career
-from skaterrpg.data_loader import load_events, load_rules, load_week_events
+from skaterrpg.career import SAVE_VERSION, Career, migrate_save
+from skaterrpg.data_loader import load_calendar, load_events, load_rules, load_week_events
 from skaterrpg.models import ATTRIBUTES
 from skaterrpg.records import career_record, season_label
-from skaterrpg.reputation import fade, reputation_gain
+from skaterrpg.reputation import fade, reputation_gain, season_end
 from skaterrpg.training import rest, roll_session, run_through, train_attribute
+from skaterrpg.webapi import WebGame
 from skaterrpg.week_events import apply_effect, week_event
 
 RULES = load_rules()
@@ -91,7 +93,7 @@ def test_domestic_scores_are_no_personal_or_season_best():
 
 
 def test_an_empty_record():
-    assert career_record([], str, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "best": [], "achievements": [], "seasons": []}
+    assert career_record([], str, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "majors": [], "best": [], "achievements": [], "seasons": []}
 
 
 # ---------------------------------------------------------------- chance
@@ -135,3 +137,81 @@ def test_week_events_happen_now_and_then():
     rng, s = random.Random(5), load_skater()
     happened = sum(bool(week_event(s, rng)) for _ in range(1000))
     assert happened / 1000 == pytest.approx(load_week_events()["chance"], abs=0.05)
+
+
+# ---------------------------------------------------------------- TES and PCS
+
+
+def test_seasons_show_average_tes_and_pcs_and_the_change():
+    def skated(season, tes, pcs, category="senior"):
+        marks = {"short": {"tes": tes, "pcs": pcs}, "free": {"tes": 2 * tes, "pcs": 2 * pcs}}
+        return {**result(season, "club_cup", 5, 3 * (tes + pcs), category), "marks": marks}
+
+    history = [result(1, "club_cup", 5, 100, "junior"), skated(2, 20, 15, "junior"), skated(3, 30, 20), skated(4, 32, 21), skated(4, 34, 19)]
+    s4, s3, s2, s1 = career_record(history, str, EVENTS)["seasons"]
+    assert (s1["tes"], s1["results"][0]["tes"], s1["tes_change"]) == (None, None, None)  # from before they were kept
+    assert (s2["tes"], s2["pcs"], s2["tes_change"]) == (60, 45, None)
+    assert (s3["tes"], s3["tes_change"]) == (90, None)  # her first Senior season
+    assert (s4["tes"], s4["tes_change"], s4["pcs"], s4["pcs_change"]) == (99, 9, 60, 0)
+    assert s4["results"][0]["tes"] == 96
+
+
+def test_older_results_load_without_tes_and_pcs():
+    game = WebGame(1)
+    game.roll_recruit(14)
+    game.take_recruit("career")
+    data = json.loads(game.save())
+    data["version"], data["history"] = 12, [result(1, "club_cup", 3, 90, "junior")]
+    data["history"][0]["total"] = 90.0
+    loaded = migrate_save(data)
+    assert loaded["version"] == SAVE_VERSION and loaded["history"][0]["marks"] == {}
+
+
+# ---------------------------------------------------------------- bad seasons (D54)
+
+
+def test_only_a_bad_season_costs_reputation():
+    def after(*places, event="grand_prix"):
+        return season_end(60, [result(1, event, p, 150) for p in places], EVENTS, RULES)
+
+    usual = fade(60, RULES)
+    assert after(1, 12) == (usual, "")  # one bad day
+    assert after(12) == (usual, "") and after() == (usual, "")  # too few events to judge
+    assert after(12, 12, event="club_cup") == after(12, 12, event="gp_final") == (usual, "")
+    bad, worst = after(8, 9), after(12, 11)
+    assert worst[0] < bad[0] < usual and bad[1] and str(worst[0]) in worst[1]
+
+
+def test_a_bad_season_shows_when_the_next_one_starts():
+    career, calendar, rng = Career(load_skater()), load_calendar(), random.Random(1)
+    career.skater.reputation, career.week = 40, calendar["season_weeks"]
+    career.history = [result(career.season, e, 12, 90, career.category) for e in ("regional", "nationals")]
+    news = career.finish_week(calendar, RULES, rng)
+    assert career.skater.reputation < fade(40, RULES) and any("Reputation 40 to" in line for line in news)
+
+
+def test_surprises_do_not_pass_the_limit_of_her_level(monkeypatch):
+    career, calendar = Career(load_skater()), load_calendar()
+    career.category = "novice"
+
+    def famous(skater, rng):
+        skater.reputation += 2
+        return []
+
+    monkeypatch.setattr("skaterrpg.career.week_event", famous)
+    for before, now in ((19, 20), (20, 20), (30, 30)):  # 30: from a higher level, kept
+        career.skater.reputation, career.week = before, 5
+        career.finish_week(calendar, RULES, random.Random(1))
+        assert career.skater.reputation == now
+
+
+def test_the_summary_of_major_competitions():
+    history = [result(1, "nationals", 2, 150, "junior"), result(2, "grand_prix", 1, 200), result(2, "grand_prix_2", 1, 205),
+               result(2, "nationals", 1, 210), result(2, "worlds", 6, 190), result(2, "club_cup", 3, 180), result(2, "an old event", 4, 170)]
+    rows = {m["label"]: m for m in career_record(history, str, EVENTS)["majors"]}
+    assert list(rows) == ["Olympics", "Worlds", "Continental Championships", "Grand Prix Final", "Grand Prix", "Nationals", "Others"]
+    assert rows["Olympics"] == {"label": "Olympics", "starts": 0, "best": None, "medals": [0, 0, 0]}
+    assert rows["Grand Prix"]["medals"] == [2, 0, 0] and rows["Nationals"]["medals"] == [1, 1, 0]
+    assert (rows["Worlds"]["best"], rows["Others"]["starts"]) == (6, 2)
+    junior = career_record([result(1, "world_juniors", 3, 150, "junior")], str, EVENTS)["majors"]
+    assert next(m for m in junior if m["label"] == "World Juniors")["medals"] == [0, 0, 1]

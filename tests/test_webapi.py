@@ -101,6 +101,8 @@ def test_a_whole_career_competition_through_json():
     assert {"element", "attempt", "element_done", "segment_done"} <= {v["type"] for v in seen}
     assert done["place"] >= 1 and done["week"]["week"] == game.career.week
     assert game.career.history[-1]["place"] == done["place"]
+    marks = game.career.history[-1]["marks"]
+    assert marks and all(m["tes"] > 0 and m["pcs"] > 0 for m in marks.values())
     assert all("last" in v for v in seen if v["type"] == "element_done")  # every element reports how it landed
 
 
@@ -161,3 +163,61 @@ def test_quick_competition_doesnt_touch_a_career():
     events = j(game.take_recruit("quick"))["events"]
     done, _ = play(game, game.start_competition(events[0]["id"]))
     assert "week" not in done and game.career is None
+
+
+def test_final_results_show_the_place_in_each_segment():
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+    view, _ = play(game, game.start_competition("worlds"))
+    rows = view["standings"]
+    for segment in ("short", "free"):
+        for r in rows:
+            assert r[f"{segment}_place"] == 1 + sum(o[segment] > r[segment] for o in rows)
+
+
+def test_the_place_in_a_segment_not_skated_is_empty_and_ties_share_it():
+    from skaterrpg.competition import Competition, Entry
+
+    comp = Competition.__new__(Competition)
+    a, b, c = Entry("A", "", 60.0), Entry("B", "", 60.0), Entry("C", "", 50.0)
+    comp.entries = [a, b, c]
+    assert [comp.segment_place(e, "short") for e in (a, b, c)] == [1, 1, 3]
+    assert comp.segment_place(a, "free") is None
+
+
+def test_a_short_program_worse_than_expected_follows_her_into_the_free_skate():
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+    bad = lambda req: 1 if game.segment == "short" else 0  # noqa: E731
+    _, seen = play(game, game.start_competition("club_cup"), errors_for=bad)
+    free = [v for v in seen if v["type"] == "segment_done" and v["segment"] == "free"][0]
+    start = [v["segment_start"] for v in seen if v.get("segment_start")][1]
+    assert free["carried"] == start["carried"] <= 0
+
+
+def test_rivals_skate_the_free_after_everyones_short():
+    from skaterrpg.competition import Entry, short_shift
+
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+    game.start_competition("worlds")
+    rivals = [e for e in game.comp.entries if not e.is_player]
+    assert all(e.short and e.short_pcs and e.free is None for e in rivals)
+    field = [Entry(str(i), "", short=60 - i, short_pcs=30 - i) for i in range(11)] + [Entry("x", "", short=70, short_pcs=10)]
+    assert short_shift(field[-1], field, game.rules) == 0.5 and short_shift(field[0], field, game.rules) == 0
+    assert short_shift(Entry("n", ""), field, game.rules) == 0  # Novice
+
+
+def test_the_same_program_has_the_same_buttons_at_the_next_competition():
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+
+    def shown():
+        _, seen = play(game, game.start_competition("club_cup"))
+        return [[t["steps"] for t in v["planned"]] for v in seen if v["type"] == "element"]
+
+    assert shown() == shown()

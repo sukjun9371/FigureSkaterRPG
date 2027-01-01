@@ -99,27 +99,36 @@ def component_mark(raw: float) -> float:
     return math.floor(clamped * 4 + 0.5) / 4  # nearest quarter, halves up
 
 
-def program_components(skater: Skater, program: Program, falls: int, rules: Rules) -> dict[str, float]:
+def short_to_free(expected: int, place: int, field_size: int, rules: Rules) -> float:
+    """What the short program adds to (or takes off) each component of the free
+    skate: up if she placed better than expected, down if worse."""
+    r, places = rules.short_to_free, expected - place
+    if abs(places) < r["min_places"]:
+        return 0
+    points = next((t["points"] for t in r["tiers"] if abs(places) / (field_size - 1) >= t["from"]), 0)
+    return points if places > 0 else -points
+
+
+def program_components(skater: Skater, program: Program, falls: int, rules: Rules, carried: float = 0,
+                       marks: dict[str, float] | None = None) -> dict[str, float]:
     """The three components, each 0.25-10, from stats and the program.
 
     Composition    <- choreography quality and musicality
     Presentation   <- artistry, musicality, familiarity, composure and a little
                       the costume, minus 0.5 per fall
     Skating Skills <- skating skills
-    All three rise with her reputation.
+    All three rise with her reputation, and move by `carried` (short_to_free)
+    and a little by `marks`, the swing of the day (day.py).
     """
-    known = component_bonus(skater, rules)
+    known = component_bonus(skater, rules) + carried
     share = rules.composition
     composition = (program.choreo_quality * share["choreography"] + skater.stat("musicality") * share["musicality"]) / 10
     share = rules.presentation
     presentation = (skater.stat("artistry") * share["artistry"] + skater.stat("musicality") * share["musicality"]
                     + program.familiarity * share["familiarity"] + skater.composure * share["composure"]) / 10 + costume_bonus(skater, program) - 0.5 * falls
     skating_skills = skater.stat("skating_skills") / 10 - 0.25 * falls
-    return {
-        "Composition": component_mark(composition + known),
-        "Presentation": component_mark(presentation + known),
-        "Skating Skills": component_mark(skating_skills + known),
-    }
+    raw = {"Composition": composition, "Presentation": presentation, "Skating Skills": skating_skills}
+    return {name: component_mark(value + known + (marks or {}).get(name, 0)) for name, value in raw.items()}
 
 
 def program_component_score(components: dict[str, float], factor: float) -> float:

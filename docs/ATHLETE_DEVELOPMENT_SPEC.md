@@ -584,7 +584,7 @@ Owner's request: only a few skaters, with high jumping ability or a natural gift
 
 Owner's request: harder buttons, above all for jumps, with more two-thumb presses, harder as the jump's score goes up, and a recognisable pattern per jump. All numbers PROVISIONAL, in `rules.json`.
 
-1. **Pattern:** each jump has a fixed order of hands (`jump_patterns`: L = left/blue, R = right/red, B = both). The toe loop starts blue red red blue blue, the owner's example. Which of the thumb's three buttons to press is still random. The training screen shows the patterns.
+1. **Pattern:** each jump has a fixed order of hands (`jump_patterns`: L = left/blue, R = right/red, B = both). The toe loop starts blue red red blue blue, the owner's example. Which of the thumb's three buttons to press is still random (since D57 fixed for each program). The training screen shows the patterns.
 2. **Harder with value:** a jump worth more never has fewer presses (3T 7, 3F 9, 3Lz 10), and always has less time per button (`jump_pace`: 3% less per point of base value). Every triple and quad, the 1A and 2A, and the 2Lo, 2F and 2Lz now have two-thumb presses.
 3. **Other elements:** the base time per button is 6% shorter; the longest step sequences have one or two two-thumb presses.
 4. **One slip on a two-thumb press is one mistake** (before, the second thumb could count as another one).
@@ -659,3 +659,70 @@ Owner's request: too much training, with some randomness, can injure a skater; a
 5. **The break between seasons** heals everything.
 6. **Measured** over 3,000 simulated seasons each: about 0.2 injuries a season for a coach who rests her whenever Energy is under 60 (so no session ends under 50), 0.3 when resting under 50, 0.8 under 40, 1.2 under 30 and 1.5 under 20.
 7. **Not affected:** recruits' childhoods and rivals have no injuries. Save format 12.
+
+### D51. Stricter GOE (2027-01-01)
+
+Owner's feedback from playing: GOEs are a little too lenient. The numbers are Claude's proposals, PROVISIONAL, in `rules.json` under `goe`.
+
+1. **Every clean element** loses 0.75 of a step, and above +2 only half of the rest counts. A clean element still never goes below 0. Mistakes and falls are as before.
+2. **Judge variation** is now anything up to one step either way, not a whole step now and then, so that small gains in training always show in the average.
+3. **Measured** on clean jumps, typing in 40% of the time: a solid skater averages +2.2 (was +3.5), a strong one +3.0 (was +4.7), a top one +3.8 (was +5.0).
+4. **Rivals** are judged the same way. In a small simulation the winning total at Worlds went from about 223 to 214. The 180 points for a Grand Prix invitation are unchanged.
+
+### D52. More changes, and hidden buttons (2027-01-01)
+
+Owner's request: a little more challenge, above all in key changes, with some drastic cases where the buttons are hidden, to memorize or even guess. The numbers are Claude's proposals, PROVISIONAL, in `rules.json` (`surprise_chance`, `hidden`); code in `pad.py`.
+
+1. **Changes** come about a third more often (jumps 20% to 50%, was 15% to 38%).
+2. **Memorize:** 2 to 5 buttons in a row are marked from the start and go dark after the first press. Looking longer costs time, and with it GOE.
+3. **Guess**, only when her mentality is more than 10% below what the event asks for (owner, 2027-01-01; below 72 at the Olympics, `guess_from`): one button never shows; its color says which thumb, so it is one in three. A wrong guess is one mistake.
+4. **How often:** 6% to 20% of elements by difficulty, times her nerves like the changes; 3 in 10 of them are a guess when she is that short of mentality, none otherwise. A free skate has about 1.5 elements with hidden buttons and 4 with changes. Never both in one element or jump, never the first button, and nothing hidden in elements shorter than 4.
+5. **Web version only.** The terminal only gets the more frequent changes. Rivals are not affected, as they don't press buttons.
+
+### D53. Bigger events ask for more mentality (2027-01-01)
+
+Owner's request: larger competitions should require higher mentality. The numbers are Claude's proposals, PROVISIONAL (`mentality` in `events.json`, `pressure` in `rules.json`); rules in `pressure.py`.
+
+1. **What events ask for** (Senior): local 40, regional 50, national and international opens 60, Challenger 62, Grand Prix 65, continental 70, Grand Prix Finals 72, Worlds 75, Olympics 80. Junior 10 less, Novice 15 less.
+2. **Not a gate:** she can always compete. For every point she is short, her consistency is 0.25 lower and buttons change or hide 2% more often. More mentality than needed adds nothing.
+3. **Shown** in the season plan and before each program. Mental training raises mentality.
+4. **Rivals** feel it too. In a small simulation the winning total at Worlds fell by about 2 points.
+5. **Measured at the Olympics** (12 simulated fields, 276 rivals): 23% have the 80 it asks for, about 5 of 23 a field, and 1 or 2 of the top 3. Another 42% are at most 10 short and lose about 2 points; 27% are 11 to 20 short (about 5 points); 8% more than that (about 7 points).
+
+### D54. A bad season costs reputation (2027-01-01)
+
+Owner's request: reputation should be limited in Novice and Junior, and may decrease after a really bad season. The numbers are Claude's proposals, PROVISIONAL (`reputation` in `rules.json`).
+
+1. **Limits** were there since D21 (Novice 20, Junior 50), but a surprise between weeks could push her past them. Now it can't. The career record shows the limit. A Senior who goes back to Junior keeps what she has.
+2. **Bad season:** at the end of a season with at least two events above Local (Grand Prix Finals left out), her average finish counts, from 0 (always won) to 1 (always last). From 0.6 she loses 15% of her reputation, from 0.8 30%, on top of the usual 8%. In a field of 12, 0.6 is an average of about 8th place, 0.8 about 10th.
+3. **One bad result** still costs nothing by itself.
+
+### D55. The short program's place moves the free skate's components (2027-01-01)
+
+Owner's request: the later groups tend to get slightly higher PCS. A skater who does better than expected in the short program gets slightly higher components in the free, and one who does worse slightly lower. (A first version, a penalty for mistakes, was replaced the same day.) What counts as expected and the numbers are Claude's proposals, PROVISIONAL (`short_to_free` in `rules.json`).
+
+1. **Expected place:** her place in the short by components alone, the judges' view of her. Third in the short with the eighth-best components is five places better than expected.
+2. **The shift** on each free-skate component: 0.25 from 15% of the field (4 places of 24, 2 of 12), 0.5 from 40% (10 of 24, 5 of 12), up or down. At least 2 places. In Senior 0.25 is 2 points, 0.5 is 4.
+3. **Rivals** have the same rule, so they now skate the free after everyone's short. Novices have no short program.
+4. Shown before the free skate and on its score sheet.
+5. **Measured** in 4 simulated fields each: about 3 in 10 skaters at Worlds and the Grand Prix and 4 in 10 at Nationals get a shift, up about as often as down, and 1 in 10 or fewer the full 0.5 except at Nationals (about 1 in 7).
+
+### D56. Small swings per competition (2027-01-01)
+
+Owner's request: some more randomness, with the same upward trend from training but a little variation per competition. The numbers are Claude's proposals, PROVISIONAL (`day` in `rules.json`); rules in `day.py`.
+
+1. **Her form,** drawn for each program: usually up to 7 points of consistency either way, never more than 14. From 7 on, the screen before the program says she feels sharp or a little off.
+2. **The judges,** drawn for each event and the same for everyone: up to 0.7 of a GOE step more generous or strict on clean elements.
+3. **Her components,** drawn for each program: usually up to 0.35 either way.
+4. **Condition** still follows energy without chance (D47); this comes on top. Rivals have the same swings.
+5. **They average out.** Measured with a test skater around 180 points and a nearly perfect player, 250 competitions each: the average stays the same, and the usual swing of her total goes from about 3.5 to 6 points. With 5 points more training in everything she beats her former score 82% of the time, with 10 more 96%.
+6. **Raised the same day** at the owner's request ("a little more swing"), from 5 points, half a step and 0.25.
+
+### D57. The buttons of a program stay the same (2027-01-01)
+
+Owner's request: the buttons should stay the same throughout competitions, unless the player makes changes within the program or changes the program.
+
+1. **They belong to the element in this choreography,** so the player can learn a program by heart. The same jump in the short and the free has different buttons (but the same hand pattern, D40).
+2. **New buttons:** a changed element gets new ones, the others keep theirs. New choreography, also with the same elements, changes all of them. Moving an element, refreshing the choreography or a spin reaching a higher level keeps them (a longer spin adds buttons at the end).
+3. **Surprises stay random:** changing, dark and hidden buttons (D41, D52) still come on top, so a guess can be answered by someone who knows the program.
+4. **Save format 14.** Earlier programs get fixed buttons from now on.

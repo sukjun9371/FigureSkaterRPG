@@ -37,11 +37,12 @@ from .choreography import carry_over
 from .club import buy_upgrade, can_enter, club_view, entry_fee, money, training_boost
 from .competition import Competition
 from .competition_categories import (
-    DEFAULT_SEASON_START_YEAR,
+    CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR,
     category_view, get_segment_rules, program_problems, programs_for_category, recommended_category, season_id,
     segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
 from .condition import condition_modifier, update_condition
+from .day import feeling
 from .hosts import season_events
 from .injuries import REST, attribute_kind, blocked, ends_career, injury_view, risk_warning
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
@@ -52,7 +53,8 @@ from .minigame import (
     outcome_label,
 )
 from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Program, Skater
-from .pad import make_steps, surprises
+from .pad import hide, make_steps, surprises
+from .pressure import mentality_needed, nerves_boost, overwhelmed
 from .programs import program_warnings
 from .recruitment import first_candidates, generate_skater
 from .records import career_record
@@ -458,7 +460,8 @@ class WebGame:
     def record(self) -> dict:
         """Medals, best scores, achievements and results of every season."""
         c = self.career
-        return {**career_record(c.history, c.season_label, self.events), "reputation": self.skater.reputation}
+        return {**career_record(c.history, c.season_label, self.events), "reputation": self.skater.reputation,
+                "reputation_limit": self.rules.reputation["category_limit"][c.category], "level": CATEGORY_LABELS[c.category]}
 
     # ------------------------------------------------------------ programs
 
@@ -627,12 +630,13 @@ class WebGame:
         self.last = None
         view = self._advance(lambda: next(self.steps))
         view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name, "category": self.current_category,
-                                 "condition": self.skater.condition, "nerves": self._nerves(),
+                                 "condition": self.skater.condition, "nerves": self._nerves(), "carried": self.comp.carried(segment), "feeling": feeling(self.comp.days[segment], self.rules),
+                                 "mentality": self.skater.stat("mentality"), "mentality_needed": mentality_needed(self.comp.event, self.current_category, self.rules),
                                  "condition_mod": condition_modifier(self.skater.condition, self.rules)}
         return view
 
     def _nerves(self) -> str:
-        factor = nerves_factor(self.skater.composure, self.rules)
+        factor = nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.comp.pressure, self.rules)
         return "nervous" if factor >= 1.25 else "calm" if factor <= 0.75 else ""
 
     def answer(self, payload: dict | None = None) -> dict:
@@ -672,7 +676,7 @@ class WebGame:
         if self.quick is None:
             record_event(self.career.rivals, [e.rival for e in final], self.comp.event, self.career.season)
             mileage = self.career.program_mileage(place, self.rules, self.rng)
-            news = self.career.record(self.event_id, place, len(final), self.comp.player.total)
+            news = self.career.record(self.event_id, place, len(final), self.comp.player.total, self.comp.marks())
             competition_energy(self.skater, self.rules)
             earned = news + mileage + season_plan.after_competition(self.career, self.event_id, self.calendar, self.events)
             view["earned"] += earned
@@ -698,9 +702,11 @@ class WebGame:
                 "time_limit": round(t.time_limit, 2), "consistency": round(t.consistency, 1), "part": t.part}
 
     def _to_play(self, t: ElementTask) -> dict:
-        """A task with its buttons: "steps" to press and "changes" on the way (pad.py)."""
+        """A task with its buttons: "steps" to press, "changes" on the way and "hidden" ones (pad.py)."""
         steps = make_steps(t, self.rules, self.pad_rng)
-        return {**self._task(t), "steps": steps, "changes": surprises(steps, t, self.rules, self.pad_rng)}
+        hidden = hide(steps, t, self.rules, self.pad_rng, overwhelmed(self.skater, self.comp.event, self.current_category, self.rules))  # never both: a change in the dark could not be seen
+        return {**self._task(t), "steps": steps, "hidden": hidden,
+                "changes": [] if hidden else surprises(steps, t, self.rules, self.pad_rng)}
 
     def _view(self, r) -> dict:
         if isinstance(r, ElementStart):
@@ -747,7 +753,7 @@ class WebGame:
         return {"type": "segment_done", "segment": result.segment, "name": SEGMENT_NAMES[result.segment], "category": self.current_category,
                 "elements": [{"number": e.number, "executed": e.executed, "info": f"{e.info} {e.marks}".strip(), "notes": e.notes, "base": e.base_value,
                               "goe": e.goe, "goe_value": e.goe_value, "score": e.score, "bonus": e.bonus, "execution": e.execution} for e in result.elements],
-                "components": result.components, "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
+                "components": result.components, "carried": self.comp.carried(result.segment), "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
                 "deductions": result.deductions, "bonuses": result.bonuses, "rule_violations": missing_elements(result.elements, self.catalog, self.current_category, self.season, result.segment), "total": result.total, "standings": self._standings(result.segment),
                 "last": self.last}
 
@@ -755,6 +761,7 @@ class WebGame:
         rows = []
         for i, e in enumerate(self.comp.standings(after), 1):
             rows.append({"place": i, "name": e.name, "club": e.club, "short": e.short, "free": e.free,
+                         "short_place": self.comp.segment_place(e, "short"), "free_place": self.comp.segment_place(e, "free"),
                          "total": e.total, "you": e.is_player,
                          "met": e.rival.met if e.rival else 0, "ahead": e.rival.losses if e.rival else 0})
         return rows

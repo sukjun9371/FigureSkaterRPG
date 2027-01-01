@@ -31,7 +31,7 @@ def quality_limit(program: Program) -> int:
 
 def carry_over(old: Program, new: Program) -> None:
     """The same program with other elements: everything but the elements stays."""
-    for name in ("familiarity", "choreo_quality", "choreo_limit", "choreo_tier", "refreshed", "costume", "seasons"):
+    for name in ("familiarity", "choreo_quality", "choreo_limit", "choreo_tier", "refreshed", "costume", "seasons", "buttons"):
         setattr(new, name, getattr(old, name))
 
 
@@ -65,6 +65,7 @@ def commission(club: Club, program: Program, tier: str, season: int, week: int, 
     program.choreo_limit = min(r["best_quality"], program.choreo_quality + r["growth_room"])
     program.choreo_tier, program.refreshed, program.seasons = tier, 0, 0
     program.familiarity = r["new_familiarity"]
+    program.buttons += 1
     return (f"New {SEGMENT_NAMES[program.segment].lower()}: choreography quality {program.choreo_quality}"
             + (", an exceptional piece of work!" if special else ".") + f" Familiarity starts at {program.familiarity}.")
 
