@@ -2,8 +2,8 @@
 
 Mentality: a podium, or a score well above her usual one, makes her stronger; a
 score well below it, without a podium, shakes her. Bigger events count more.
-Elements: everything she lands cleanly gets a little more secure, like a small
-part of a training session, never past her limits.
+Elements: at some competitions, by luck, it clicks: everything she lands cleanly
+gets more secure, like part of a training session, never past her limits.
 Numbers in rules.json "experience".
 """
 
@@ -60,7 +60,9 @@ def landed(element: ExecutedElement) -> list[tuple[str, bool]]:
 
 
 def learn_elements(skater: Skater, results: dict[str, SegmentResult], catalog: dict[str, ElementDef], rules: Rules, rng: random.Random) -> list[str]:
-    """Each thing she landed counts once per competition. Returns news lines."""
+    """Only now and then (breakthrough). Each thing she landed counts once per competition. Returns news lines."""
+    if rng.random() >= rules.experience["breakthrough"]:
+        return []
     share, gains = rules.experience["session_share"], []
     done = list(dict.fromkeys(x for r in results.values() for e in r.elements for x in landed(e)))
     for code, after_jump in done:
@@ -88,4 +90,4 @@ def learn_elements(skater: Skater, results: dict[str, SegmentResult], catalog: d
         if after > before:
             name = f"+{code}" if after_jump else element.family if element.is_leveled_spin else code
             gains.append(f"{name} +{after - before}%")
-    return [f"More secure after landing them here: {', '.join(gains)}."] if gains else []
+    return [f"It clicked in competition! More secure now: {', '.join(gains)}."] if gains else []

@@ -14,6 +14,7 @@ from skaterrpg.experience import landed, learn_elements, learn_mentality, mental
 from skaterrpg.models import Outcome
 
 RULES, CATALOG, EVENTS = load_rules(), load_catalog(), load_events()
+ALWAYS = replace(RULES, experience={**RULES.experience, "breakthrough": 1})
 EVENT = replace(EVENTS[0], mentality=60)
 
 
@@ -69,16 +70,26 @@ def test_landing_it_makes_it_more_secure():
             s = load_skater()
             s.consistency["3Lo"], s.combo["2T"], s.consistency["2T"] = 60, 50, 90
             s.potential["jumping"] = 90
-            learn_elements(s, results, CATALOG, RULES, random.Random(seed))
+            learn_elements(s, results, CATALOG, ALWAYS, random.Random(seed))
             assert training(s, CATALOG["3Lo"]) <= ceiling(s, CATALOG["3Lo"], RULES)
             gains.append((training(s, CATALOG["3Lo"]) - 60, combo_training(s, CATALOG["2T"]) - 50))
         return [mean(g) for g in zip(*gains)]
 
     once = SimpleNamespace(elements=[element(jump("3Lo"), jump("2T"))])
     solo, combo = after({"short": once})
-    assert 0 < solo < 4 and combo > 0
+    assert 0 < solo < 8 and combo > 0
     assert after({"short": once, "free": once}) == [solo, combo]  # once per competition
     assert after({"short": SimpleNamespace(elements=[element(jump("3Lo", fell=True))])}) == [0, 0]
+
+
+def test_it_only_clicks_now_and_then():
+    results = {"short": SimpleNamespace(elements=[element(jump("3Lo"))])}
+    happened = 0
+    for seed in range(400):
+        s = load_skater()
+        s.consistency["3Lo"], s.potential["jumping"] = 30, 95
+        happened += bool(learn_elements(s, results, CATALOG, RULES, random.Random(seed)))
+    assert 0.25 < happened / 400 <= 0.42
 
 
 @pytest.mark.parametrize("errors, grows", [(0, True), (9, False)])
@@ -86,8 +97,9 @@ def test_a_career_competition_teaches_her(errors, grows):
     game, _ = career_game()
     game.plan_set("club_cup", True)
     game.career.week = next(c["week"] for c in game.calendar["competitions"] if c["event"] == "club_cup")
+    game.rules = ALWAYS
     s = game.skater
     before = (dict(s.consistency), dict(s.combo))
     done, _ = play(game, game.start_competition(), errors_for=lambda req: errors)
-    assert any("More secure after landing" in line for line in done["earned"]) is grows
+    assert any("It clicked in competition" in line for line in done["earned"]) is grows
     assert ((s.consistency, s.combo) != before) is grows
