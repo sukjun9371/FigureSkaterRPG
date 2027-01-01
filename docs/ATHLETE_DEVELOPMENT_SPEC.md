@@ -584,7 +584,7 @@ Owner's request: only a few skaters, with high jumping ability or a natural gift
 
 Owner's request: harder buttons, above all for jumps, with more two-thumb presses, harder as the jump's score goes up, and a recognisable pattern per jump. All numbers PROVISIONAL, in `rules.json`.
 
-1. **Pattern:** each jump has a fixed order of hands (`jump_patterns`: L = left/blue, R = right/red, B = both). The toe loop starts blue red red blue blue, the owner's example. Which of the thumb's three buttons to press is still random. The training screen shows the patterns.
+1. **Pattern:** each jump has a fixed order of hands (`jump_patterns`: L = left/blue, R = right/red, B = both). The toe loop starts blue red red blue blue, the owner's example. Which of the thumb's three buttons to press is still random (since D57 fixed for each program). The training screen shows the patterns.
 2. **Harder with value:** a jump worth more never has fewer presses (3T 7, 3F 9, 3Lz 10), and always has less time per button (`jump_pace`: 3% less per point of base value). Every triple and quad, the 1A and 2A, and the 2Lo, 2F and 2Lz now have two-thumb presses.
 3. **Other elements:** the base time per button is 6% shorter; the longest step sequences have one or two two-thumb presses.
 4. **One slip on a two-thumb press is one mistake** (before, the second thumb could count as another one).
@@ -717,3 +717,12 @@ Owner's request: some more randomness, with the same upward trend from training 
 4. **Condition** still follows energy without chance (D47); this comes on top. Rivals have the same swings.
 5. **They average out.** Measured with a test skater around 180 points and a nearly perfect player, 250 competitions each: the average stays the same, and the usual swing of her total goes from about 3.5 to 6 points. With 5 points more training in everything she beats her former score 82% of the time, with 10 more 96%.
 6. **Raised the same day** at the owner's request ("a little more swing"), from 5 points, half a step and 0.25.
+
+### D57. The buttons of a program stay the same (2027-01-01)
+
+Owner's request: the buttons should stay the same throughout competitions, unless the player makes changes within the program or changes the program.
+
+1. **They belong to the element in this choreography,** so the player can learn a program by heart. The same jump in the short and the free has different buttons (but the same hand pattern, D40).
+2. **New buttons:** a changed element gets new ones, the others keep theirs. New choreography, also with the same elements, changes all of them. Moving an element, refreshing the choreography or a spin reaching a higher level keeps them (a longer spin adds buttons at the end).
+3. **Surprises stay random:** changing, dark and hidden buttons (D41, D52) still come on top, so a guess can be answered by someone who knows the program.
+4. **Save format 14.** Earlier programs get fixed buttons from now on.

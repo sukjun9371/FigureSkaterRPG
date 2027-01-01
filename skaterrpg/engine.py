@@ -102,6 +102,27 @@ def effective_consistency(
     return max(5.0, min(99.0, value))
 
 
+# ---------------------------------------------------------------- buttons
+
+
+def buttons_key(skater: Skater, program: Program, position: int, j: int, code: str, catalog: dict[str, ElementDef]) -> str:
+    """What fixes the buttons of jump j of an element, so that they stay the same
+    from competition to competition and can be learned. They belong to the element
+    in this choreography: moving it keeps them, another element or a new
+    choreography (program.buttons) brings new ones. A spin keeps them when its
+    level rises. "" for an element outside the program."""
+    if position >= len(program.elements):
+        return ""
+
+    def name(entry: str) -> str:
+        defn = catalog.get(entry)
+        return defn.family if defn is not None and defn.is_leveled_spin else entry
+
+    entry = name(program.elements[position])
+    twin = sum(name(e) == entry for e in program.elements[:position])  # the same element earlier in the program
+    return "|".join(map(str, (skater.name, program.segment, program.buttons, entry, twin, j, name(code))))
+
+
 # ---------------------------------------------------------------- GOE
 
 
@@ -224,6 +245,7 @@ class ComboPlan:
             part=label,
             code=part.code,
             hands=self.rules.jump_patterns.get(part.code, ""),
+            buttons=buttons_key(self.skater, self.program, self.position, j, part.code, self.catalog),
             nerves=nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.pressure, self.rules),
         )
 

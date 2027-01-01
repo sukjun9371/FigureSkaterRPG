@@ -209,3 +209,15 @@ def test_rivals_skate_the_free_after_everyones_short():
     field = [Entry(str(i), "", short=60 - i, short_pcs=30 - i) for i in range(11)] + [Entry("x", "", short=70, short_pcs=10)]
     assert short_shift(field[-1], field, game.rules) == 0.5 and short_shift(field[0], field, game.rules) == 0
     assert short_shift(Entry("n", ""), field, game.rules) == 0  # Novice
+
+
+def test_the_same_program_has_the_same_buttons_at_the_next_competition():
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+
+    def shown():
+        _, seen = play(game, game.start_competition("club_cup"))
+        return [[t["steps"] for t in v["planned"]] for v in seen if v["type"] == "element"]
+
+    assert shown() == shown()

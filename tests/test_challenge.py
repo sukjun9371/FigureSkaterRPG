@@ -356,3 +356,47 @@ def test_short_of_mentality_means_less_consistency_and_more_nerves():
     short = shortfall(s, worlds, "senior", RULES)
     calm, tense = (ComboPlan(1, "3Lz", [CATALOG["3Lz"]], s, Program("free", []), 0, 12, RULES, CATALOG, pressure=p).planned[0] for p in (0, short))
     assert short == 30 and tense.consistency < calm.consistency - 5 and tense.nerves > 1.4 * calm.nerves
+
+
+# ---------------------------------------------------------------- the same buttons for a program (D57)
+
+
+def buttons(skater, program, position):
+    entry = program.elements[position]
+    plan = ComboPlan(position + 1, entry, [CATALOG[c] for c in entry.split("+")], skater, program, position, len(program.elements), RULES, CATALOG)
+    return [make_steps(t, RULES, random.Random()) for t in plan.planned]
+
+
+def test_buttons_stay_until_the_program_changes():
+    s = load_skater()
+    p = Program("free", ["3Lz+3T", "3Lz", "CCoSp3", "3F", "2A", "2A", "StSq3"])
+    first = [buttons(s, p, i) for i in range(7)]
+    assert first == [buttons(s, p, i) for i in range(7)]  # the next competition
+    assert first[4] != first[5]  # the same jump twice
+    p.elements = ["3F", "3Lz+3T", "3Lo", "CCoSp4", "2A", "2A", "StSq3"]  # moved, one jump changed, a better spin
+    now = [buttons(s, p, i) for i in range(7)]
+    assert (now[0], now[1], now[4:]) == (first[3], first[0], first[4:])
+    assert now[3][0][:len(first[2][0])] == first[2][0]
+    p.buttons += 1
+    new = [buttons(s, p, i) for i in range(7)]
+    assert all(a != b for a, b in zip(now, new))
+
+
+def test_new_choreography_brings_new_buttons_and_a_refresh_does_not():
+    career = Career(load_skater())
+    career.club.funds = 10**6
+    p = career.skater.programs["free"]
+    before = buttons(career.skater, p, 0)
+    choreography.refresh(career.club, p, 1, 1)
+    assert buttons(career.skater, p, 0) == before
+    new = season_programs.draft(career, "free", CATALOG, RULES)
+    season_programs.adopt(career, new, "cheap" if "cheap" in choreography._rules()["tiers"] else next(iter(choreography._rules()["tiers"])), True, random.Random(1))
+    assert career.skater.programs["free"].elements == p.elements and buttons(career.skater, career.skater.programs["free"], 0) != before
+
+
+def test_earlier_saves_get_fixed_buttons():
+    data = Career(load_skater()).to_dict()
+    data["version"] = 13
+    for p in data["skater"]["programs"].values():
+        del p["buttons"]
+    assert all(p["buttons"] == 0 for p in migrate_save(data)["skater"]["programs"].values())

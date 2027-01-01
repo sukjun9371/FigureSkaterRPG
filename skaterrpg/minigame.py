@@ -47,6 +47,7 @@ class ElementTask:
     code: str = ""  # this element or jump on its own, e.g. "3Lz"
     hands: str = ""  # hand pattern of a jump, e.g. "LRRLLB", see pad.py
     nerves: float = 1.0  # how much more often keys change on her, see nerves_factor
+    buttons: str = ""  # what fixes its buttons, see engine.buttons_key ("": new ones every time)
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,11 @@ class Attempt:
 
 
 # ---------------------------------------------------------------- pure helpers
+
+
+def buttons_rng(task: ElementTask, rng: random.Random) -> random.Random:
+    """What draws the buttons of an element: always the same draw for the same program."""
+    return random.Random(task.buttons) if task.buttons else rng
 
 
 def make_sequence(n_keys: int, groups: list[list[str]], rng: random.Random, hands: str = "") -> list[str]:
@@ -282,7 +288,7 @@ class KeyPressExecutor:
         self.luck_scale = luck_scale
 
     def attempt(self, task: ElementTask) -> Attempt:
-        seq = make_sequence(task.n_keys, self.keys[task.layout], self.rng, task.hands)
+        seq = make_sequence(task.n_keys, self.keys[task.layout], buttons_rng(task, self.rng), task.hands)
         part = f"  -  {task.part}" if task.part else ""
         self.output(
             f"\n[{task.number}] {task.kind.value.upper()}  {task.label}{part}"
@@ -478,7 +484,7 @@ class LiveKeyExecutor:
         first = plan.planned[0]
         makeup = bool(getattr(plan, "makeup", None))
         combo = len(plan.planned) > 1 or makeup
-        seqs = [make_sequence(t.n_keys, self.keys[t.layout], self.rng, t.hands) for t in plan.planned]
+        seqs = [make_sequence(t.n_keys, self.keys[t.layout], buttons_rng(t, self.rng), t.hands) for t in plan.planned]
         seq_codes = [t.code for t in plan.planned]
         triggers = [self._surprise_trigger(t, len(seq)) for t, seq in zip(plan.planned, seqs)]
         total = sum(t.time_limit for t in plan.planned)
@@ -553,7 +559,7 @@ class LiveKeyExecutor:
                     for k in range(j + 1, len(plan.planned)):
                         if k >= len(seqs) or seq_codes[k] != plan.planned[k].code:
                             t = plan.planned[k]
-                            seq = make_sequence(t.n_keys, self.keys[t.layout], self.rng, t.hands)
+                            seq = make_sequence(t.n_keys, self.keys[t.layout], buttons_rng(t, self.rng), t.hands)
                             if k >= len(seqs):
                                 seqs.append(seq), seq_codes.append(t.code), triggers.append(self._surprise_trigger(t, len(seq)))
                             else:

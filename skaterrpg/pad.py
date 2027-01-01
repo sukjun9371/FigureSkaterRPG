@@ -4,7 +4,7 @@ Three buttons per thumb: L1 L2 L3 (blue) and R1 R2 R3 (red), top to bottom.
 
     jumps           a fixed hand pattern per jump (rules.json "jump_patterns"),
                     e.g. 3T = L R R L L B; B = both thumbs at once. Which of the
-                    thumb's three buttons is random, so it still has to be read
+                    thumb's three buttons depends on the program
     spins           one thumb
     step sequences  zigzag over both thumbs, the hard ones with some B
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import random
 
-from .minigame import ElementTask, surprise_probability
+from .minigame import ElementTask, buttons_rng, surprise_probability
 from .models import ElementType, Rules
 
 SIDES = {"L": ("L1", "L2", "L3"), "R": ("R1", "R2", "R3")}
@@ -45,7 +45,9 @@ def hands_for(task: ElementTask, rules: Rules, rng: random.Random) -> str:
 
 
 def make_steps(task: ElementTask, rules: Rules, rng: random.Random) -> list[list[str]]:
-    """The buttons of every step. No button twice in a row."""
+    """The buttons of every step. No button twice in a row. The same every
+    time she skates this element in this program (task.buttons)."""
+    rng = buttons_rng(task, rng)
     steps: list[list[str]] = []
     for hand in hands_for(task, rules, rng):
         before = set(steps[-1]) if steps else set()

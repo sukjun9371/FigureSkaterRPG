@@ -817,7 +817,7 @@ const Competition = {
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
         <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)${s.feeling === "sharp" ? ". She feels <b>sharp</b> today." : s.feeling === "off" ? ". She feels a little <b>off</b> today." : ""}</p>
-        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
+        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Her buttons stay the same until you change the program. After a shaky jump in a combination you get Plan B.</p>
         <p class="small">Mentality <b>${s.mentality}</b>, this event asks for <b>${s.mentality_needed}</b>.${s.mentality < s.mentality_needed ? ` <span class="loss">The stage is big for her: less consistent, more nerves.</span>` : ""}</p>
         ${s.carried ? `<p class="small">${s.carried > 0 ? "Better" : "Worse"} than expected in the short program: <b class="${s.carried > 0 ? "gain" : "loss"}">${s.carried > 0 ? "+" : "−"}${Math.abs(s.carried).toFixed(2)}</b> on each component.</p>` : ""}
         ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change or hide. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change or hide."}</p>` : ""}

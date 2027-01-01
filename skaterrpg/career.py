@@ -22,6 +22,7 @@ lowering anything the skater already has.
     version 11 the Junior short program keeps rotating after 2029-30; one mastery per spin
     version 12 injuries
     version 13 TES and PCS of every result (earlier results have none)
+    version 14 buttons that stay the same for a program
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ from .training import weekly_recovery
 from .week_events import week_event
 
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "career.json"
-SAVE_VERSION = 13
+SAVE_VERSION = 14
 
 # States of a season-plan entry (season_plan.py) that mean she competes that week.
 ENTERED = ("registered", "assigned", "accepted", "qualified", "selected")
@@ -354,6 +355,10 @@ def migrate_save(data: dict) -> dict:
     if version < 13:  # results from before only have a total
         for h in data["history"]:
             h.setdefault("marks", {})
+        version = 13
+    if version < 14:
+        for p in data["skater"].get("programs", {}).values():
+            p.setdefault("buttons", 0)
     data["version"] = SAVE_VERSION
     return data
 
