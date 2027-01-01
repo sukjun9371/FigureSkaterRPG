@@ -391,6 +391,9 @@ class CareerScreens:
         gold, silver, bronze = r["medals"]
         print(f"\nCAREER RECORD   {r['competitions']} competitions   gold {gold}, silver {silver}, bronze {bronze}"
               f"   reputation {self.skater.reputation}")
+        for m in r["majors"]:
+            g, s, b = m["medals"]
+            print(f"  {m['label']:<28}" + (f"best {m['best']:>2}   {m['starts']}x   gold {g}, silver {s}, bronze {b}" if m["starts"] else "-"))
         for b in r["best"]:
             print(f"  Personal best, {b['category']}: {b['total']:.2f} at {b['event']} ({b['season']})")
         if r["competitions"]:

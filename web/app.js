@@ -597,6 +597,10 @@ function recordBody(r) {
       ${r.best.map(b => `<p class="small">Personal best, ${esc(b.category)}: <b class="mono">${b.total.toFixed(2)}</b><br><span class="muted">${esc(b.event)}<br>${esc(b.season)}</span></p>`).join("")}
       <p class="small muted">Only international events count for personal and season bests.</p>
     </div>
+    <h3>Major competitions</h3>
+    <div class="card majors">${r.majors.map(m => `<div class="${m.starts ? "" : "muted"}"><span>${esc(m.label)}</span>
+      <span class="won">${m.medals.map((n, i) => n ? `<span>${medal(i + 1)}${n > 1 ? ` ×${n}` : ""}</span>` : "").join("")}${m.starts && !m.medals.some(Boolean) ? `best ${ordinal(m.best)}` : ""}</span>
+      <span class="small muted">${m.starts ? `${m.starts} start${m.starts === 1 ? "" : "s"}` : "–"}</span></div>`).join("")}</div>
     <h3>Achievements</h3>
     <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
     <h3>Seasons</h3>

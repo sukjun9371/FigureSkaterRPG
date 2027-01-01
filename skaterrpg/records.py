@@ -61,6 +61,30 @@ def _add_averages(seasons: dict[int, dict]) -> None:
         before = s
 
 
+# The lines of the summary, biggest first: label, its event ids, and whether the
+# line also shows before she has skated there (the junior ones only once she has).
+MAJORS = [
+    ("Olympics", ("olympics",), True),
+    ("Worlds", ("worlds",), True),
+    ("Continental Championships", ("continental",), True),
+    ("Grand Prix Final", ("gp_final",), True),
+    ("Grand Prix", ("grand_prix", "grand_prix_2"), True),
+    ("World Juniors", ("world_juniors",), False),
+    ("Junior Grand Prix Final", ("jgp_final",), False),
+    ("Junior Grand Prix", ("jgp_1", "jgp_2"), False),
+    ("Nationals", ("nationals",), True),
+]
+
+
+def majors(history: list[dict]) -> list[dict]:
+    """Her medals, best place and number of starts at each major competition, then all others."""
+    known = {event for _, ids, _ in MAJORS for event in ids}
+    rows = [(label, [h["place"] for h in history if h["event"] in ids], always) for label, ids, always in MAJORS]
+    rows.append(("Others", [h["place"] for h in history if h["event"] not in known], True))
+    return [{"label": label, "starts": len(places), "best": min(places, default=None), "medals": [places.count(p) for p in (1, 2, 3)]}
+            for label, places, always in rows if places or always]
+
+
 def career_record(history: list[dict], label: Callable[[int], str], events: dict[str, Event]) -> dict:
     """Everything the record screens show. label: names a season by its number."""
     name = lambda h: h.get("name") or (events[h["event"]].name if h["event"] in events else h["event"])  # noqa: E731
@@ -90,6 +114,7 @@ def career_record(history: list[dict], label: Callable[[int], str], events: dict
     return {
         "competitions": len(history),
         "medals": [sum(h["place"] == p for h in history) for p in (1, 2, 3)],
+        "majors": majors(history) if history else [],
         "best": [best[c] for c in reversed(CATEGORIES) if c in best],
         "achievements": [a for _, a in achievements],
         "seasons": [seasons[n] for n in sorted(seasons, reverse=True)],

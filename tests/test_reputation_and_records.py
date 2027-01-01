@@ -93,7 +93,7 @@ def test_domestic_scores_are_no_personal_or_season_best():
 
 
 def test_an_empty_record():
-    assert career_record([], str, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "best": [], "achievements": [], "seasons": []}
+    assert career_record([], str, EVENTS) == {"competitions": 0, "medals": [0, 0, 0], "majors": [], "best": [], "achievements": [], "seasons": []}
 
 
 # ---------------------------------------------------------------- chance
@@ -203,3 +203,15 @@ def test_surprises_do_not_pass_the_limit_of_her_level(monkeypatch):
         career.skater.reputation, career.week = before, 5
         career.finish_week(calendar, RULES, random.Random(1))
         assert career.skater.reputation == now
+
+
+def test_the_summary_of_major_competitions():
+    history = [result(1, "nationals", 2, 150, "junior"), result(2, "grand_prix", 1, 200), result(2, "grand_prix_2", 1, 205),
+               result(2, "nationals", 1, 210), result(2, "worlds", 6, 190), result(2, "club_cup", 3, 180), result(2, "an old event", 4, 170)]
+    rows = {m["label"]: m for m in career_record(history, str, EVENTS)["majors"]}
+    assert list(rows) == ["Olympics", "Worlds", "Continental Championships", "Grand Prix Final", "Grand Prix", "Nationals", "Others"]
+    assert rows["Olympics"] == {"label": "Olympics", "starts": 0, "best": None, "medals": [0, 0, 0]}
+    assert rows["Grand Prix"]["medals"] == [2, 0, 0] and rows["Nationals"]["medals"] == [1, 1, 0]
+    assert (rows["Worlds"]["best"], rows["Others"]["starts"]) == (6, 2)
+    junior = career_record([result(1, "world_juniors", 3, 150, "junior")], str, EVENTS)["majors"]
+    assert next(m for m in junior if m["label"] == "World Juniors")["medals"] == [0, 0, 1]
