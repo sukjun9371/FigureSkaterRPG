@@ -84,6 +84,7 @@ class Rules:
     luck_scale: float  # landing roll strength, see minigame.landing_check
     surprise_chance: dict[str, float]  # layout -> chance one key changes mid-element
     short_to_free: dict  # how her place in the short moves the free skate's components, see scoring.short_to_free
+    day: dict  # small swings per competition, see day.py
     hidden: dict  # buttons to memorize or guess, see pad.py
     pressure: dict  # what bigger events ask of her mentality, see pressure.py
     nerves: dict  # composure -> how often keys change, see minigame.nerves_factor

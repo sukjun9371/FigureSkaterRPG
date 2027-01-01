@@ -9,6 +9,7 @@ import random
 from dataclasses import dataclass
 
 from .competition_categories import get_segment_rules, segments_for_category
+from .day import Day, roll_day, roll_panel
 from .engine import Executor, drive, perform_program, skate_program
 from .minigame import AutoExecutor
 from .models import ElementDef, Event, Rules, SegmentResult, Skater
@@ -34,7 +35,7 @@ class Entry:
 
 
 def skate_rivals(entries: list[Entry], segment: str, event: Event, catalog: dict[str, ElementDef], rules: Rules, category: str,
-                 season: str, rng: random.Random) -> None:
+                 season: str, rng: random.Random, panel: float = 0) -> None:
     """Every opponent skates one segment through the performance engine."""
     executor = AutoExecutor(rng)
     carried = {id(e): short_shift(e, entries, rules) if segment == "free" else 0 for e in entries}
@@ -43,7 +44,8 @@ def skate_rivals(entries: list[Entry], segment: str, event: Event, catalog: dict
             continue
         result = perform_program(e.skater, e.skater.programs[segment], catalog, rules, executor, rng,
                                  segment_rules=get_segment_rules(category, season, segment),
-                                 pressure=shortfall(e.skater, event, category, rules), carried=carried[id(e)])
+                                 pressure=shortfall(e.skater, event, category, rules), carried=carried[id(e)],
+                                 day=roll_day(panel, rules, rng))
         setattr(e, segment, result.total)
         if segment == "short":
             e.short_pcs = result.pcs
@@ -91,6 +93,8 @@ class Competition:
         field = build_field(pool or [], event, category, skater.name, names, catalog, rules, rng)
         self.entries = [Entry(r.name, r.club, rival=r, skater=to_skater(r, catalog, rules, category, season, week, rng))
                         for r in field] + [self.player]
+        self.panel = roll_panel(rules, rng)  # the same judges for everyone
+        self.days: dict[str, Day] = {s: roll_day(self.panel, rules, rng) for s in self.segments}  # hers
         if "short" in self.segments:  # the free waits for everyone's short, see skate_steps
             self._skate_rivals("short")
         self.pressure = shortfall(skater, event, category, rules)  # mentality she is short of here
@@ -107,7 +111,7 @@ class Competition:
         return short_shift(self.player, self.entries, self.rules) if segment == "free" else 0
 
     def _skate_rivals(self, segment: str) -> None:
-        skate_rivals(self.entries, segment, self.event, self.catalog, self.rules, self.category, self.season, self.rng)
+        skate_rivals(self.entries, segment, self.event, self.catalog, self.rules, self.category, self.season, self.rng, self.panel)
 
     def skate_steps(self, segment: str):
         """Skate a segment step by step (a generator, see engine.skate_program),
@@ -115,7 +119,7 @@ class Competition:
         if segment == "free":
             self._skate_rivals("free")
         result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng,
-                                          get_segment_rules(self.category, self.season, segment), self.pressure, self.carried(segment))
+                                          get_segment_rules(self.category, self.season, segment), self.pressure, self.carried(segment), self.days[segment])
         self.results[segment] = result
         setattr(self.player, segment, result.total)
         if segment == "short":

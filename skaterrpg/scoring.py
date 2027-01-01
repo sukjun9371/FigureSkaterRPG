@@ -109,14 +109,16 @@ def short_to_free(expected: int, place: int, field_size: int, rules: Rules) -> f
     return points if places > 0 else -points
 
 
-def program_components(skater: Skater, program: Program, falls: int, rules: Rules, carried: float = 0) -> dict[str, float]:
+def program_components(skater: Skater, program: Program, falls: int, rules: Rules, carried: float = 0,
+                       marks: dict[str, float] | None = None) -> dict[str, float]:
     """The three components, each 0.25-10, from stats and the program.
 
     Composition    <- choreography quality and musicality
     Presentation   <- artistry, musicality, familiarity, composure and a little
                       the costume, minus 0.5 per fall
     Skating Skills <- skating skills
-    All three rise with her reputation, and move by `carried` (short_to_free).
+    All three rise with her reputation, and move by `carried` (short_to_free)
+    and a little by `marks`, the swing of the day (day.py).
     """
     known = component_bonus(skater, rules) + carried
     share = rules.composition
@@ -125,11 +127,8 @@ def program_components(skater: Skater, program: Program, falls: int, rules: Rule
     presentation = (skater.stat("artistry") * share["artistry"] + skater.stat("musicality") * share["musicality"]
                     + program.familiarity * share["familiarity"] + skater.composure * share["composure"]) / 10 + costume_bonus(skater, program) - 0.5 * falls
     skating_skills = skater.stat("skating_skills") / 10 - 0.25 * falls
-    return {
-        "Composition": component_mark(composition + known),
-        "Presentation": component_mark(presentation + known),
-        "Skating Skills": component_mark(skating_skills + known),
-    }
+    raw = {"Composition": composition, "Presentation": presentation, "Skating Skills": skating_skills}
+    return {name: component_mark(value + known + (marks or {}).get(name, 0)) for name, value in raw.items()}
 
 
 def program_component_score(components: dict[str, float], factor: float) -> float:

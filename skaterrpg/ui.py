@@ -17,6 +17,7 @@ from .engine import parse_element
 from .minigame import AutoExecutor, KeyPressExecutor, LiveKeyExecutor
 from .models import clean_name, ATTRIBUTES, ElementDef, ElementType, Event, Rules, Skater
 from .rivals import record_event
+from .day import feeling
 from .pressure import mentality_needed
 from .scoresheet import SEGMENT_NAMES, format_segment, format_standings
 from .terminal import live_keys_supported
@@ -238,6 +239,8 @@ def run_competition(
         if before_free and segment == "free" and "short" in competition.results:
             before_free(competition)
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
+        if mood := feeling(competition.days[segment], rules):
+            print(f"She feels {'sharp' if mood == 'sharp' else 'a little off'} today.")
         if competition.carried(segment):
             print(f"{'Better' if competition.carried(segment) > 0 else 'Worse'} than expected in the short program: {competition.carried(segment):+.2f} on each component.")
         result = competition.skate(segment)

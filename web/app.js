@@ -7,7 +7,7 @@
 
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
-  "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "engine.py",
+  "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "day.py", "engine.py",
   "jump_execution.py", "minigame.py", "models.py", "pad.py", "pressure.py", "programs.py", "recruitment.py", "hosts.py", "injuries.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/injuries.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];
@@ -816,7 +816,7 @@ const Competition = {
       <h2>${esc(s.name)}</h2>
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
-        <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
+        <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)${s.feeling === "sharp" ? ". She feels <b>sharp</b> today." : s.feeling === "off" ? ". She feels a little <b>off</b> today." : ""}</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
         <p class="small">Mentality <b>${s.mentality}</b>, this event asks for <b>${s.mentality_needed}</b>.${s.mentality < s.mentality_needed ? ` <span class="loss">The stage is big for her: less consistent, more nerves.</span>` : ""}</p>
         ${s.carried ? `<p class="small">${s.carried > 0 ? "Better" : "Worse"} than expected in the short program: <b class="${s.carried > 0 ? "gain" : "loss"}">${s.carried > 0 ? "+" : "−"}${Math.abs(s.carried).toFixed(2)}</b> on each component.</p>` : ""}

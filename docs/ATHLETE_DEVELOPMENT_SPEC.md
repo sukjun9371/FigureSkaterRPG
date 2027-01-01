@@ -706,3 +706,13 @@ Owner's request: the later groups tend to get slightly higher PCS. A skater who 
 3. **Rivals** have the same rule, so they now skate the free after everyone's short. Novices have no short program.
 4. Shown before the free skate and on its score sheet.
 5. **Measured** in 4 simulated fields each: about 3 in 10 skaters at Worlds and the Grand Prix and 4 in 10 at Nationals get a shift, up about as often as down, and 1 in 10 or fewer the full 0.5 except at Nationals (about 1 in 7).
+
+### D56. Small swings per competition (2027-01-01)
+
+Owner's request: some more randomness, with the same upward trend from training but a little variation per competition. The numbers are Claude's proposals, PROVISIONAL (`day` in `rules.json`); rules in `day.py`.
+
+1. **Her form,** drawn for each program: usually up to 5 points of consistency either way, never more than 10. From 5 on, the screen before the program says she feels sharp or a little off.
+2. **The judges,** drawn for each event and the same for everyone: up to half a GOE step more generous or strict on clean elements.
+3. **Her components,** drawn for each program: usually up to 0.25 either way.
+4. **Condition** still follows energy without chance (D47); this comes on top. Rivals have the same swings.
+5. **They average out.** Measured with a test skater around 180 points and a nearly perfect player, 250 competitions each: the average stays the same, and the usual swing of her total goes from about 3.5 to 5 points. With 5 points more training in everything she beats her former score 85% of the time, with 10 more 97%.

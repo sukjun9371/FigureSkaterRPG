@@ -42,6 +42,7 @@ from .competition_categories import (
     segments_for_category, validate_category_choice, missing_elements, planned_base, program_calls,
 )
 from .condition import condition_modifier, update_condition
+from .day import feeling
 from .hosts import season_events
 from .injuries import REST, attribute_kind, blocked, ends_career, injury_view, risk_warning
 from .data_loader import load_calendar, load_catalog, load_names, load_rules, skater_from_dict
@@ -629,7 +630,7 @@ class WebGame:
         self.last = None
         view = self._advance(lambda: next(self.steps))
         view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name, "category": self.current_category,
-                                 "condition": self.skater.condition, "nerves": self._nerves(), "carried": self.comp.carried(segment),
+                                 "condition": self.skater.condition, "nerves": self._nerves(), "carried": self.comp.carried(segment), "feeling": feeling(self.comp.days[segment], self.rules),
                                  "mentality": self.skater.stat("mentality"), "mentality_needed": mentality_needed(self.comp.event, self.current_category, self.rules),
                                  "condition_mod": condition_modifier(self.skater.condition, self.rules)}
         return view
