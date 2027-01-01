@@ -711,8 +711,9 @@ Owner's request: the later groups tend to get slightly higher PCS. A skater who 
 
 Owner's request: some more randomness, with the same upward trend from training but a little variation per competition. The numbers are Claude's proposals, PROVISIONAL (`day` in `rules.json`); rules in `day.py`.
 
-1. **Her form,** drawn for each program: usually up to 5 points of consistency either way, never more than 10. From 5 on, the screen before the program says she feels sharp or a little off.
-2. **The judges,** drawn for each event and the same for everyone: up to half a GOE step more generous or strict on clean elements.
-3. **Her components,** drawn for each program: usually up to 0.25 either way.
+1. **Her form,** drawn for each program: usually up to 7 points of consistency either way, never more than 14. From 7 on, the screen before the program says she feels sharp or a little off.
+2. **The judges,** drawn for each event and the same for everyone: up to 0.7 of a GOE step more generous or strict on clean elements.
+3. **Her components,** drawn for each program: usually up to 0.35 either way.
 4. **Condition** still follows energy without chance (D47); this comes on top. Rivals have the same swings.
-5. **They average out.** Measured with a test skater around 180 points and a nearly perfect player, 250 competitions each: the average stays the same, and the usual swing of her total goes from about 3.5 to 5 points. With 5 points more training in everything she beats her former score 85% of the time, with 10 more 97%.
+5. **They average out.** Measured with a test skater around 180 points and a nearly perfect player, 250 competitions each: the average stays the same, and the usual swing of her total goes from about 3.5 to 6 points. With 5 points more training in everything she beats her former score 82% of the time, with 10 more 96%.
+6. **Raised the same day** at the owner's request ("a little more swing"), from 5 points, half a step and 0.25.

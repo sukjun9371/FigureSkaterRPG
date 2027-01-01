@@ -154,7 +154,7 @@ a combination) a **landing roll** can make the outcome worse even after perfect 
 | Condition | Great +5, Good +2, Normal 0, Off -5, Bad -10 |
 | Program familiarity | low familiarity lowers it |
 | Energy, composure | low energy or nerves lower it |
-| The day | usually up to 5 either way, drawn for each program (athlete D56) |
+| The day | usually up to 7 either way, drawn for each program (athlete D56) |
 | Mentality | at an event that asks for more than she has, 0.25 lower per point short (athlete D53) |
 | Stamina | low stamina hurts the second half of the free skate |
 | Combination | the 2nd and later jumps count her training in combination and are harder (x0.85), athlete D42 |
