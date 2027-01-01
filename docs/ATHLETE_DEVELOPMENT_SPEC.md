@@ -365,6 +365,7 @@ Do not attempt to implement every future system in one large rewrite. Keep each 
 | Harder game: jump patterns, nerves, combination training, jump quality, overcoming weaknesses (D40-D45) | Done 2026-12-31 |
 | 4. Spins | Partly done 2026-12-31: one mastery per spin, flying and combination rules (D48) |
 | Injuries from training, mostly when tired (D50) | Done 2026-12-31 |
+| Learning from competitions: mentality and mastery (D58) | Done 2027-01-02 |
 | 5, 7-9 | Not started |
 
 ## 16. Decisions log
@@ -726,3 +727,15 @@ Owner's request: the buttons should stay the same throughout competitions, unles
 2. **New buttons:** a changed element gets new ones, the others keep theirs. New choreography, also with the same elements, changes all of them. Moving an element, refreshing the choreography or a spin reaching a higher level keeps them (a longer spin adds buttons at the end).
 3. **Surprises stay random:** changing, dark and hidden buttons (D41, D52) still come on top, so a guess can be answered by someone who knows the program.
 4. **Save format 14.** Earlier programs get fixed buttons from now on.
+
+### D58. She learns from competitions (2027-01-02)
+
+Owner's request: success in an event may raise mentality and an unexpected failure lower it, and elements may gain mastery through competition. What counts as success or failure and the numbers are Claude's proposals, PROVISIONAL (`experience` in `rules.json`); rules in `experience.py`.
+
+1. **Expected** is her own average total at her last three competitions at this level. In her first one nothing is expected.
+2. **Success,** a podium or a total at least 6% above that: about +2 mentality, +3 for both. Less near her limit, which it never passes.
+3. **Unexpected failure,** a total at least 10% below it without a podium: about -2, from 15% below -3. Never below 20. Training brings it back.
+4. **Bigger events count more:** the points are for an event that asks for 60 mentality (Nationals), a third less at a local one, a third more at the Olympics.
+5. **Elements:** each jump, spin or sequence she does cleanly counts as a tenth of a training session, once per competition; jumps later in a combination count for their combination training. Falls, pops and under-rotated jumps teach nothing and cost nothing. Limits and prerequisites are those of training.
+6. **Measured** with a test skater skating by itself, 12 runs of 8 Senior events: 56% of results change nothing, 28% are a success and 16% a failure. Her mentality ends between 5 lower and 3 higher. The elements gain a little under half of what two training sessions per event would give, spread thinly over everything she landed.
+7. **Rivals** don't learn this way; their growth between events is already simulated.

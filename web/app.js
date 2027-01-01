@@ -7,7 +7,7 @@
 
 // Files of the Python package the page loads (kept in sync by tests/test_web.py).
 const PY_FILES = [
-  "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "day.py", "engine.py",
+  "__init__.py", "capability.py", "career.py", "choreography.py", "club.py", "competition.py", "competition_categories.py", "condition.py", "data_loader.py", "day.py", "engine.py", "experience.py",
   "jump_execution.py", "minigame.py", "models.py", "pad.py", "pressure.py", "programs.py", "recruitment.py", "hosts.py", "injuries.py", "judging.py", "layout.py", "records.py", "reputation.py", "rivals.py", "schedule.py", "scoresheet.py", "season_plan.py", "season_programs.py", "spins.py", "scoring.py", "scouting.py", "training.py", "week_events.py", "webapi.py",
   "data/calendar.json", "data/club.json", "data/elements.csv", "data/events.json", "data/injuries.json", "data/milestones.json", "data/names.json", "data/rivals.json", "data/rules.json", "data/week_events.json",
 ];

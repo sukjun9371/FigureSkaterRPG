@@ -11,7 +11,7 @@ the two: whatever is merged into `main` is the current truth.
 | File | What it is | Who updates it |
 |---|---|---|
 | [`DESIGN.md`](DESIGN.md) | The whole game: vision, every system as built (with its numbers), history of decisions, known issues, open questions | Both: planning adds ideas and questions, coding updates "as built" |
-| [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md) | The athlete-development design spec. Section 15 = implementation status, section 16 = decisions log (D1-D57) | Planning writes the spec; coding records decisions and status |
+| [`ATHLETE_DEVELOPMENT_SPEC.md`](ATHLETE_DEVELOPMENT_SPEC.md) | The athlete-development design spec. Section 15 = implementation status, section 16 = decisions log (D1-D58) | Planning writes the spec; coding records decisions and status |
 | [`COMPETITION_CATEGORIES_SPEC.md`](COMPETITION_CATEGORIES_SPEC.md) | Novice/Junior/Senior eligibility, season selection, program formats, and category-specific program requirements | Planning writes the spec; coding validates rules and implements them |
 | [`COMPETITION_EXECUTION_SPEC.md`](COMPETITION_EXECUTION_SPEC.md) | Jump execution outcomes, Plan B behavior, scoring/rule-evaluation boundaries, and AI Competitive Judgment | Planning writes the spec; coding audits and implements it |
 | [`RIVAL_SIMULATION_SPEC.md`](RIVAL_SIMULATION_SPEC.md) | Recurring rivals: generation, careers, and when they are simulated. Section 10 = what is built | Planning writes the spec; coding implements it |

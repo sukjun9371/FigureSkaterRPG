@@ -228,8 +228,8 @@ def run_competition(
     week: int = 14,
     season_number: int = 1,
     before_free=None,  # called with the competition between the short and the free
-) -> tuple[int, int, float, dict]:
-    """Skate the category's programs. Returns (place, field size, total, TES and PCS by segment)."""
+) -> tuple[int, int, float, dict, dict]:
+    """Skate the category's programs. Returns (place, field size, total, TES and PCS by segment, results by segment)."""
     print(f"\n{'=' * 68}\n  {event.name.upper()}  ({event.level}, {CATEGORY_LABELS[category]})\n{'=' * 68}")
     print(f"Condition: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
@@ -253,4 +253,4 @@ def run_competition(
     if pool is not None:
         record_event(pool, [e.rival for e in final], event, season_number)
     print(f"\n{skater.name} finishes {place} of {len(final)} at the {event.name}.")
-    return place, len(final), competition.player.total, competition.marks()
+    return place, len(final), competition.player.total, competition.marks(), competition.results

@@ -237,13 +237,14 @@ class CareerScreens:
             if not self.programs_ready():
                 return False
             executor = pick_executor(self.rules, self.rng, self.auto, self.no_live)
-            place, size, total, marks = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
+            place, size, total, marks, results = run_competition(self.skater, event, self.catalog, self.rules, executor, load_names(), self.rng,
                                                  self.career.category, self.season, self.career.rivals,
                                                  self.career.week, self.career.season, self.adjust_free)
             mileage = self.career.program_mileage(place, self.rules, self.rng)
+            learned = self.career.learn_from(event_id, place, total, results, self.rules, self.rng)
             news = self.career.record(event_id, place, size, total, marks)
             competition_energy(self.skater, self.rules)
-            for line in news + mileage + season_plan.after_competition(self.career, event_id, self.calendar, self.events):
+            for line in learned + news + mileage + season_plan.after_competition(self.career, event_id, self.calendar, self.events):
                 print(f"\n*** {line} ***")
             pause()
             return True

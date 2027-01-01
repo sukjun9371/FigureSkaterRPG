@@ -86,6 +86,7 @@ class Rules:
     short_to_free: dict  # how her place in the short moves the free skate's components, see scoring.short_to_free
     day: dict  # small swings per competition, see day.py
     hidden: dict  # buttons to memorize or guess, see pad.py
+    experience: dict  # what she learns from a competition, see experience.py
     pressure: dict  # what bigger events ask of her mentality, see pressure.py
     nerves: dict  # composure -> how often keys change, see minigame.nerves_factor
     strength_bonus: int
