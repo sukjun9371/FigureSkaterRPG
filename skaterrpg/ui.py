@@ -238,6 +238,8 @@ def run_competition(
         if before_free and segment == "free" and "short" in competition.results:
             before_free(competition)
         input(f"\nPress Enter to start the {SEGMENT_NAMES[segment]}...")
+        if competition.carried(segment):
+            print(f"After her short program, the judges give {competition.carried(segment):.2f} less on each component.")
         result = competition.skate(segment)
         print("\n" + format_segment(result, event.name))
         print("\n" + format_standings(competition.standings(segment), segment, competition.segment_place))

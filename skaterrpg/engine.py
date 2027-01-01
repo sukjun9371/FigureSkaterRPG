@@ -536,12 +536,14 @@ def skate_program(
     rng: random.Random,
     segment_rules: dict | None = None,
     pressure: float = 0,
+    carried: float = 0,
 ):
     """Skate every element of the program, step by step (a generator; see
     the requests above). Returns the scored SegmentResult.
 
     segment_rules (competition_categories.get_segment_rules) gives the
-    second-half bonus; without it there is no bonus."""
+    second-half bonus; without it there is no bonus. `carried` is what a bad
+    short program takes off each component (scoring.short_to_free)."""
     bonus = scoring.bonus_positions(program.elements, catalog, segment_rules)
     elements: list[ExecutedElement] = []
     n = len(program.elements)
@@ -583,7 +585,7 @@ def skate_program(
         apply_call(element, call, catalog, rules)
 
     falls = sum(1 for e in elements if e.outcome is Outcome.FALL)
-    components = scoring.program_components(skater, program, falls, rules)
+    components = scoring.program_components(skater, program, falls, rules, carried)
     factor = spec.get("pcs_factor", rules.pcs_factor[program.segment])
     tes = scoring.total_element_score(e.score for e in elements)
     pcs = scoring.program_component_score(components, factor)
@@ -609,9 +611,10 @@ def perform_program(
     on_element: Callable[[ExecutedElement], None] | None = None,
     segment_rules: dict | None = None,
     pressure: float = 0,
+    carried: float = 0,
 ) -> SegmentResult:
     """Skate every element of the program with an executor and return the scored segment."""
-    steps = skate_program(skater, program, catalog, rules, rng, segment_rules, pressure)
+    steps = skate_program(skater, program, catalog, rules, rng, segment_rules, pressure, carried)
     try:
         request = next(steps)
         while True:

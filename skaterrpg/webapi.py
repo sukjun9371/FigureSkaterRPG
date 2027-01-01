@@ -629,7 +629,7 @@ class WebGame:
         self.last = None
         view = self._advance(lambda: next(self.steps))
         view["segment_start"] = {"segment": segment, "name": SEGMENT_NAMES[segment], "event": self.comp.event.name, "category": self.current_category,
-                                 "condition": self.skater.condition, "nerves": self._nerves(),
+                                 "condition": self.skater.condition, "nerves": self._nerves(), "carried": self.comp.carried(segment),
                                  "mentality": self.skater.stat("mentality"), "mentality_needed": mentality_needed(self.comp.event, self.current_category, self.rules),
                                  "condition_mod": condition_modifier(self.skater.condition, self.rules)}
         return view
@@ -752,7 +752,7 @@ class WebGame:
         return {"type": "segment_done", "segment": result.segment, "name": SEGMENT_NAMES[result.segment], "category": self.current_category,
                 "elements": [{"number": e.number, "executed": e.executed, "info": f"{e.info} {e.marks}".strip(), "notes": e.notes, "base": e.base_value,
                               "goe": e.goe, "goe_value": e.goe_value, "score": e.score, "bonus": e.bonus, "execution": e.execution} for e in result.elements],
-                "components": result.components, "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
+                "components": result.components, "carried": self.comp.carried(result.segment), "pcs_factor": result.pcs_factor, "tes": result.tes, "pcs": result.pcs,
                 "deductions": result.deductions, "bonuses": result.bonuses, "rule_violations": missing_elements(result.elements, self.catalog, self.current_category, self.season, result.segment), "total": result.total, "standings": self._standings(result.segment),
                 "last": self.last}
 

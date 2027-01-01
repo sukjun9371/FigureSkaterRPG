@@ -184,3 +184,15 @@ def test_the_place_in_a_segment_not_skated_is_empty_and_ties_share_it():
     comp.entries = [a, b, c]
     assert [comp.segment_place(e, "short") for e in (a, b, c)] == [1, 1, 3]
     assert comp.segment_place(a, "free") is None
+
+
+def test_a_bad_short_program_follows_her_into_the_free_skate():
+    for errors, lost in ((3, 0.5), (0, None)):
+        game = WebGame(4)
+        game.roll_recruit(18)
+        game.take_recruit("quick")
+        _, seen = play(game, game.start_competition("worlds"), errors_for=lambda req: errors)
+        free = [v for v in seen if v["type"] == "segment_done" and v["segment"] == "free"][0]
+        start = [v["segment_start"] for v in seen if v.get("segment_start")][1]
+        assert free["carried"] == start["carried"]
+        assert lost is None or free["carried"] == lost

@@ -82,3 +82,20 @@ def test_segment_score():
     tes = scoring.total_element_score([4.29, 11.28, 3.84])
     assert tes == 19.41
     assert scoring.segment_score(tes, 28.93, 1.0) == 47.34
+
+
+def test_a_bad_short_program_lowers_the_free_skates_components():
+    from types import SimpleNamespace as NS
+
+    from skater_fixtures import load_skater
+    from skaterrpg.models import Outcome
+    from skaterrpg.scoring import short_to_free
+
+    rules, skater = load_rules(), load_skater()
+    clean, shaky, fall = Outcome.CLEAN, Outcome.SHAKY, Outcome.FALL
+    for outcomes, lost in (([clean] * 7, 0), ([shaky, shaky], 0), ([fall], 0.25), ([shaky] * 3, 0.25), ([fall, fall], 0.5), ([fall, shaky, shaky], 0.5)):
+        assert short_to_free(NS(elements=[NS(outcome=o) for o in outcomes]), rules) == lost, outcomes
+    assert short_to_free(None, rules) == 0  # Novice
+    program = skater.programs["free"]
+    usual, after = (scoring.program_components(skater, program, 0, rules, c) for c in (0, 0.5))
+    assert all(usual[k] - after[k] == 0.5 for k in usual)

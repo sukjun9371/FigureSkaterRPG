@@ -819,6 +819,7 @@ const Competition = {
         <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)</p>
         <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Every jump has its own blue and red pattern, always the same. After a shaky jump in a combination you get Plan B.</p>
         <p class="small">Mentality <b>${s.mentality}</b>, this event asks for <b>${s.mentality_needed}</b>.${s.mentality < s.mentality_needed ? ` <span class="loss">The stage is big for her: less consistent, more nerves.</span>` : ""}</p>
+        ${s.carried ? `<p class="small loss">After her short program, the judges give ${s.carried.toFixed(2)} less on each component.</p>` : ""}
         ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change or hide. Mental training makes her calmer." : "She is <b>calm</b>: fewer buttons will change or hide."}</p>` : ""}
       </div>
       <button class="btn primary" id="go">Start the ${esc(s.name.toLowerCase())}</button>`);
@@ -1095,7 +1096,7 @@ const Competition = {
         <tr><th class="l">#</th><th class="l">Element</th><th>Base</th><th>GOE</th><th>Score</th></tr>${rows}
         <tr><td class="l" colspan="4">TES</td><td><b>${v.tes.toFixed(2)}</b></td></tr></table>${v.elements.some(e => e.notes.length) ? `<p class="small muted">* = no value · +REP = 80% of the base value</p>` : ""}${v.elements.some(e => e.bonus) ? `<p class="small muted">x = second-half bonus</p>` : ""}</div>
       <div class="card"><table><tr><th class="l">Components (×${v.pcs_factor})</th><th></th></tr>${comps}
-        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table></div>
+        <tr><td class="l">PCS</td><td><b>${v.pcs.toFixed(2)}</b></td></tr>${Object.entries(v.bonuses).map(([k, b]) => `<tr><td class="l">Bonus: ${esc(k)}</td><td>+${b.toFixed(2)}</td></tr>`).join("")}${deds}</table>${v.carried ? `<p class="small muted">Short program: −${v.carried.toFixed(2)} on each component</p>` : ""}</div>
       ${this.standings(v.standings, v.segment)}
       ${v.segment === "short" ? `<button class="btn" id="adjust">Change the free skate<small>For this competition only</small></button>` : ""}
       <button class="btn primary" id="continue">${v.segment === "short" ? "On to the free skate" : "Final results"}</button>`);

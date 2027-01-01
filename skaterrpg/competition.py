@@ -14,6 +14,7 @@ from .minigame import AutoExecutor
 from .models import ElementDef, Event, Rules, SegmentResult, Skater
 from .pressure import shortfall
 from .rivals import Rival, build_field, to_skater
+from .scoring import short_to_free
 
 
 @dataclass
@@ -37,10 +38,13 @@ def skate_field(field: list[Rival], event: Event, event_week: int, catalog: dict
     executor = AutoExecutor(rng)
     for rival in field:
         skater = to_skater(rival, catalog, rules, category, season, event_week, rng)
-        scores = {segment: perform_program(skater, skater.programs[segment], catalog, rules, executor, rng,
-                                           segment_rules=get_segment_rules(category, season, segment),
-                                           pressure=shortfall(skater, event, category, rules)).total
-                  for segment in segments_for_category(category)}
+        results = {}
+        for segment in segments_for_category(category):  # the short first: a bad one follows her into the free
+            results[segment] = perform_program(skater, skater.programs[segment], catalog, rules, executor, rng,
+                                               segment_rules=get_segment_rules(category, season, segment),
+                                               pressure=shortfall(skater, event, category, rules),
+                                               carried=short_to_free(results.get("short"), rules))
+        scores = {segment: r.total for segment, r in results.items()}
         entries.append(Entry(rival.name, rival.club, scores.get("short"), scores["free"], rival=rival))
     return entries
 
@@ -80,11 +84,15 @@ class Competition:
         """Skate a segment with the competition's executor (terminal, auto)."""
         return drive(self.skate_steps(segment), self.executor)
 
+    def carried(self, segment: str) -> float:
+        """What her short program takes off each component of this segment."""
+        return short_to_free(self.results.get("short"), self.rules) if segment == "free" else 0
+
     def skate_steps(self, segment: str):
         """Skate a segment step by step (a generator, see engine.skate_program),
         for front ends that answer the engine's requests themselves."""
         result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng,
-                                          get_segment_rules(self.category, self.season, segment), self.pressure)
+                                          get_segment_rules(self.category, self.season, segment), self.pressure, self.carried(segment))
         self.results[segment] = result
         setattr(self.player, segment, result.total)
         return result

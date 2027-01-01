@@ -696,3 +696,13 @@ Owner's request: reputation should be limited in Novice and Junior, and may decr
 1. **Limits** were there since D21 (Novice 20, Junior 50), but a surprise between weeks could push her past them. Now it can't. The career record shows the limit. A Senior who goes back to Junior keeps what she has.
 2. **Bad season:** at the end of a season with at least two events above Local (Grand Prix Finals left out), her average finish counts, from 0 (always won) to 1 (always last). From 0.6 she loses 15% of her reputation, from 0.8 30%, on top of the usual 8%. In a field of 12, 0.6 is an average of about 8th place, 0.8 about 10th.
 3. **One bad result** still costs nothing by itself.
+
+### D55. A bad short program lowers the free skate's components (2027-01-01)
+
+Owner's request: doing badly in the short program should affect the free skate's component score ("FS CS", read as PCS). The numbers are Claude's proposals, PROVISIONAL (`short_to_free` in `rules.json`).
+
+1. **How bad:** a fall counts 1.5, any other element with a mistake 0.5. From 1.5 (one fall, or three mistakes) each free-skate component is 0.25 lower; from 2.5 (two falls, or a fall and two mistakes) 0.5 lower. That is 2 or 4 points in Senior.
+2. **It is her own skating that counts,** not her place, so a less talented skater with a clean short program loses nothing.
+3. **Rivals** have the same rule. Novices have no short program.
+4. Shown before the free skate and on its score sheet.
+5. **Measured** in 3 simulated Worlds fields (69 rivals): 23% lost 0.25 and 7% lost 0.5. The winning total barely moved.
