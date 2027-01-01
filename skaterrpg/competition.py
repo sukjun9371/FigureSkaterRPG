@@ -25,28 +25,43 @@ class Entry:
     free: float | None = None
     is_player: bool = False
     rival: Rival | None = None  # None for the player
+    skater: Skater | None = None  # the rival as the engine sees her at this event
+    short_pcs: float | None = None
 
     @property
     def total(self) -> float:
         return round((self.short or 0) + (self.free or 0), 2)
 
 
-def skate_field(field: list[Rival], event: Event, event_week: int, catalog: dict[str, ElementDef], rules: Rules, category: str,
-                season: str, rng: random.Random) -> list[Entry]:
-    """Every opponent skates her programs through the performance engine."""
-    entries = []
+def skate_rivals(entries: list[Entry], segment: str, event: Event, catalog: dict[str, ElementDef], rules: Rules, category: str,
+                 season: str, rng: random.Random) -> None:
+    """Every opponent skates one segment through the performance engine."""
     executor = AutoExecutor(rng)
-    for rival in field:
-        skater = to_skater(rival, catalog, rules, category, season, event_week, rng)
-        results = {}
-        for segment in segments_for_category(category):  # the short first: a bad one follows her into the free
-            results[segment] = perform_program(skater, skater.programs[segment], catalog, rules, executor, rng,
-                                               segment_rules=get_segment_rules(category, season, segment),
-                                               pressure=shortfall(skater, event, category, rules),
-                                               carried=short_to_free(results.get("short"), rules))
-        scores = {segment: r.total for segment, r in results.items()}
-        entries.append(Entry(rival.name, rival.club, scores.get("short"), scores["free"], rival=rival))
-    return entries
+    carried = {id(e): short_shift(e, entries, rules) if segment == "free" else 0 for e in entries}
+    for e in entries:
+        if e.is_player:
+            continue
+        result = perform_program(e.skater, e.skater.programs[segment], catalog, rules, executor, rng,
+                                 segment_rules=get_segment_rules(category, season, segment),
+                                 pressure=shortfall(e.skater, event, category, rules), carried=carried[id(e)])
+        setattr(e, segment, result.total)
+        if segment == "short":
+            e.short_pcs = result.pcs
+
+
+def _place(entry: Entry, entries: list[Entry], score: str) -> int | None:
+    """Her place by one of the scores of an entry; equal scores share it. None if she has none."""
+    hers = getattr(entry, score)
+    return None if hers is None else 1 + sum((getattr(e, score) or 0) > hers for e in entries)
+
+
+def short_shift(entry: Entry, entries: list[Entry], rules: Rules) -> float:
+    """How her short program moves her components in the free: the judges expect
+    the place of her components in the short, and mark up or down if she did
+    better or worse than that. 0 without a short program (Novice)."""
+    if entry.short is None or entry.short_pcs is None:
+        return 0
+    return short_to_free(_place(entry, entries, "short_pcs"), _place(entry, entries, "short"), len(entries), rules)
 
 
 class Competition:
@@ -74,7 +89,10 @@ class Competition:
         self.rng = rng
         self.player = Entry(skater.name, skater.club, is_player=True)
         field = build_field(pool or [], event, category, skater.name, names, catalog, rules, rng)
-        self.entries = skate_field(field, event, week, catalog, rules, category, season, rng) + [self.player]
+        self.entries = [Entry(r.name, r.club, rival=r, skater=to_skater(r, catalog, rules, category, season, week, rng))
+                        for r in field] + [self.player]
+        if "short" in self.segments:  # the free waits for everyone's short, see skate_steps
+            self._skate_rivals("short")
         self.pressure = shortfall(skater, event, category, rules)  # mentality she is short of here
         self.results: dict[str, SegmentResult] = {}
         # What she came with. Changes between the segments count here only.
@@ -85,16 +103,23 @@ class Competition:
         return drive(self.skate_steps(segment), self.executor)
 
     def carried(self, segment: str) -> float:
-        """What her short program takes off each component of this segment."""
-        return short_to_free(self.results.get("short"), self.rules) if segment == "free" else 0
+        """What her short program adds to each component of this segment."""
+        return short_shift(self.player, self.entries, self.rules) if segment == "free" else 0
+
+    def _skate_rivals(self, segment: str) -> None:
+        skate_rivals(self.entries, segment, self.event, self.catalog, self.rules, self.category, self.season, self.rng)
 
     def skate_steps(self, segment: str):
         """Skate a segment step by step (a generator, see engine.skate_program),
         for front ends that answer the engine's requests themselves."""
+        if segment == "free":
+            self._skate_rivals("free")
         result = yield from skate_program(self.skater, self.skater.programs[segment], self.catalog, self.rules, self.rng,
                                           get_segment_rules(self.category, self.season, segment), self.pressure, self.carried(segment))
         self.results[segment] = result
         setattr(self.player, segment, result.total)
+        if segment == "short":
+            self.player.short_pcs = result.pcs
         return result
 
     def marks(self) -> dict[str, dict]:
@@ -124,10 +149,7 @@ class Competition:
 
     def segment_place(self, entry: Entry, segment: str) -> int | None:
         """Her place in one segment alone; equal scores share it. None if it wasn't skated."""
-        score = getattr(entry, segment)
-        if score is None:
-            return None
-        return 1 + sum((getattr(e, segment) or 0) > score for e in self.entries)
+        return _place(entry, self.entries, segment)
 
     def standings(self, after: str) -> list[Entry]:
         """Ranking after 'short' (by short score) or 'free' (by total)."""

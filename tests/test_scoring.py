@@ -84,18 +84,13 @@ def test_segment_score():
     assert scoring.segment_score(tes, 28.93, 1.0) == 47.34
 
 
-def test_a_bad_short_program_lowers_the_free_skates_components():
-    from types import SimpleNamespace as NS
-
+def test_the_short_programs_place_moves_the_free_skates_components():
     from skater_fixtures import load_skater
-    from skaterrpg.models import Outcome
-    from skaterrpg.scoring import short_to_free
 
     rules, skater = load_rules(), load_skater()
-    clean, shaky, fall = Outcome.CLEAN, Outcome.SHAKY, Outcome.FALL
-    for outcomes, lost in (([clean] * 7, 0), ([shaky, shaky], 0), ([fall], 0.25), ([shaky] * 3, 0.25), ([fall, fall], 0.5), ([fall, shaky, shaky], 0.5)):
-        assert short_to_free(NS(elements=[NS(outcome=o) for o in outcomes]), rules) == lost, outcomes
-    assert short_to_free(None, rules) == 0  # Novice
+    for expected, place, size, shift in ((5, 5, 24, 0), (5, 3, 24, 0), (8, 3, 24, 0.25), (3, 8, 24, -0.25), (14, 2, 24, 0.5), (1, 12, 24, -0.5),
+                                         (4, 2, 12, 0.25), (2, 1, 6, 0), (1, 3, 6, -0.5)):
+        assert scoring.short_to_free(expected, place, size, rules) == shift, (expected, place, size)
     program = skater.programs["free"]
-    usual, after = (scoring.program_components(skater, program, 0, rules, c) for c in (0, 0.5))
-    assert all(usual[k] - after[k] == 0.5 for k in usual)
+    usual, up, down = (scoring.program_components(skater, program, 0, rules, c) for c in (0, 0.5, -0.5))
+    assert all(up[k] - usual[k] == usual[k] - down[k] == 0.5 for k in usual)

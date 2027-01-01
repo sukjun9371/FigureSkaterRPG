@@ -542,8 +542,8 @@ def skate_program(
     the requests above). Returns the scored SegmentResult.
 
     segment_rules (competition_categories.get_segment_rules) gives the
-    second-half bonus; without it there is no bonus. `carried` is what a bad
-    short program takes off each component (scoring.short_to_free)."""
+    second-half bonus; without it there is no bonus. `carried` is what the
+    short program adds to each component (scoring.short_to_free)."""
     bonus = scoring.bonus_positions(program.elements, catalog, segment_rules)
     elements: list[ExecutedElement] = []
     n = len(program.elements)

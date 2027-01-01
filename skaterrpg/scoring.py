@@ -17,7 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable
 
 from .choreography import costume_bonus
-from .models import ElementDef, Outcome, Program, SegmentResult, Skater
+from .models import ElementDef, Program, Skater
 from .reputation import component_bonus
 
 
@@ -99,13 +99,14 @@ def component_mark(raw: float) -> float:
     return math.floor(clamped * 4 + 0.5) / 4  # nearest quarter, halves up
 
 
-def short_to_free(short: SegmentResult | None, rules: Rules) -> float:
-    """What a bad short program takes off each component of the free skate."""
-    if short is None:  # Novice: no short program
+def short_to_free(expected: int, place: int, field_size: int, rules: Rules) -> float:
+    """What the short program adds to (or takes off) each component of the free
+    skate: up if she placed better than expected, down if worse."""
+    r, places = rules.short_to_free, expected - place
+    if abs(places) < r["min_places"]:
         return 0
-    r = rules.short_to_free
-    bad = sum(r["fall"] if e.outcome is Outcome.FALL else r["mistake"] for e in short.elements if e.outcome is not Outcome.CLEAN)
-    return next((t["lose"] for t in r["tiers"] if bad >= t["from"]), 0)
+    points = next((t["points"] for t in r["tiers"] if abs(places) / (field_size - 1) >= t["from"]), 0)
+    return points if places > 0 else -points
 
 
 def program_components(skater: Skater, program: Program, falls: int, rules: Rules, carried: float = 0) -> dict[str, float]:
@@ -115,9 +116,9 @@ def program_components(skater: Skater, program: Program, falls: int, rules: Rule
     Presentation   <- artistry, musicality, familiarity, composure and a little
                       the costume, minus 0.5 per fall
     Skating Skills <- skating skills
-    All three rise with her reputation, and lose `carried` (short_to_free).
+    All three rise with her reputation, and move by `carried` (short_to_free).
     """
-    known = component_bonus(skater, rules) - carried
+    known = component_bonus(skater, rules) + carried
     share = rules.composition
     composition = (program.choreo_quality * share["choreography"] + skater.stat("musicality") * share["musicality"]) / 10
     share = rules.presentation

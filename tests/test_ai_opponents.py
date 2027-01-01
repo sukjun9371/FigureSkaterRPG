@@ -22,4 +22,9 @@ def test_ai_opponents_are_simulated_for_both_junior_segments():
     opponents = [entry for entry in game.comp.entries if not entry.is_player]
     assert opponents
     assert all(entry.short is not None and entry.short > 0 for entry in opponents)
+    assert all(entry.free is None for entry in opponents)  # they wait for everyone's short
+    view = game.answer({})
+    while view["type"] != "segment_done":
+        view = game.answer({"errors": 0, "elapsed": 1.0, "timed_out": False} if view["type"] == "attempt" else {})
+    game.next_segment()
     assert all(entry.free is not None and entry.free > 0 for entry in opponents)

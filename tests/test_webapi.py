@@ -186,13 +186,26 @@ def test_the_place_in_a_segment_not_skated_is_empty_and_ties_share_it():
     assert comp.segment_place(a, "free") is None
 
 
-def test_a_bad_short_program_follows_her_into_the_free_skate():
-    for errors, lost in ((3, 0.5), (0, None)):
-        game = WebGame(4)
-        game.roll_recruit(18)
-        game.take_recruit("quick")
-        _, seen = play(game, game.start_competition("worlds"), errors_for=lambda req: errors)
-        free = [v for v in seen if v["type"] == "segment_done" and v["segment"] == "free"][0]
-        start = [v["segment_start"] for v in seen if v.get("segment_start")][1]
-        assert free["carried"] == start["carried"]
-        assert lost is None or free["carried"] == lost
+def test_a_short_program_worse_than_expected_follows_her_into_the_free_skate():
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+    bad = lambda req: 1 if game.segment == "short" else 0  # noqa: E731
+    _, seen = play(game, game.start_competition("club_cup"), errors_for=bad)
+    free = [v for v in seen if v["type"] == "segment_done" and v["segment"] == "free"][0]
+    start = [v["segment_start"] for v in seen if v.get("segment_start")][1]
+    assert free["carried"] == start["carried"] <= 0
+
+
+def test_rivals_skate_the_free_after_everyones_short():
+    from skaterrpg.competition import Entry, short_shift
+
+    game = WebGame(4)
+    game.roll_recruit(18)
+    game.take_recruit("quick")
+    game.start_competition("worlds")
+    rivals = [e for e in game.comp.entries if not e.is_player]
+    assert all(e.short and e.short_pcs and e.free is None for e in rivals)
+    field = [Entry(str(i), "", short=60 - i, short_pcs=30 - i) for i in range(11)] + [Entry("x", "", short=70, short_pcs=10)]
+    assert short_shift(field[-1], field, game.rules) == 0.5 and short_shift(field[0], field, game.rules) == 0
+    assert short_shift(Entry("n", ""), field, game.rules) == 0  # Novice
