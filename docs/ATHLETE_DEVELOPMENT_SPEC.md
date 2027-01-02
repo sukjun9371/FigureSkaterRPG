@@ -480,7 +480,7 @@ As the club becomes more popular, recruits are more talented on average: average
 
 ### D13. In a combination, each landing affects the next jump (2026-12-28)
 
-A clean landing helps the next jump, a bad one hurts: the next jump's effective consistency changes by +5 (clean), -15 (shaky) or -30 (under-rotated), provisional values in `rules.json` ("combo_flow"). Through consistency this also changes its time limit and landing chance. A fall still ends the combination.
+A clean landing helps the next jump, a bad one hurts: the next jump's effective consistency changes by +5 (clean), -15 (shaky) or -30 (under-rotated), provisional values in `rules.json` ("combo_flow"; stronger since D59). Through consistency this also changes its time limit and landing chance. A fall still ends the combination.
 
 ### D14. Plan B: decide mid-combination (2026-12-28)
 
@@ -739,3 +739,13 @@ Owner's request: success in an event may raise mentality and an unexpected failu
 5. **Elements,** now and then: a competition has a 35% chance that it clicks (owner: a random event, not every time). Then each jump, spin or sequence she does cleanly counts as a quarter of a training session, once; jumps later in a combination count for their combination training. Falls, pops and under-rotated jumps teach nothing and cost nothing. Limits and prerequisites are those of training.
 6. **Measured** with a test skater skating by itself, 24 runs of 8 Senior events: her mentality went from 50 to about 69 of a possible 75, the same as after eight sessions of mental training (68). About 1 in 10 results was a failure. Over many events the elements gain a little under half of what two training sessions per event would give, spread thinly over everything she landed.
 7. **Rivals** don't learn this way; their growth between events is already simulated.
+
+### D59. A shakier first jump makes the second less consistent (2027-01-02)
+
+Owner's request: in a combination, if the first jump is a little shaky, the second jump's consistency should be lower. D13 had this, but it was too weak to notice and did not see degrees. The numbers are Claude's proposals, PROVISIONAL (`combo_flow` and `tight_landing` in `rules.json`).
+
+1. **Shaky** now costs the next jump 25 points of consistency (was 15), **under-rotated** 45 (was 30).
+2. **Clean but late** is a tight landing: up to 60% of the jump's time used gives the +5 as before, then it shrinks to -10 when all of it is used.
+3. **Mentality** softens the losses as before. It also applies to the third jump, to tagged-on jumps and to rivals.
+4. **Shown** while the next jump is skated, in the browser: "62% (-25 from the last landing)".
+5. **Example** (a test skater, 3Lz+3T, perfect buttons): the 3T holds 89% of the time after a good 3Lz, 85% after a late one, 65% after a shaky one (was 81%) and 34% after an under-rotated one (was 58%). The average free skate without a player drops by about 0.3 points.

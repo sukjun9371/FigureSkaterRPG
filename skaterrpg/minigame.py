@@ -251,7 +251,7 @@ class FixedPlan:
     def __init__(self, tasks: list[ElementTask]):
         self.planned = list(tasks)
 
-    def next_task(self, j: int, previous: Outcome | None) -> ElementTask:
+    def next_task(self, j: int, previous: Outcome | None, speed_ratio: float = 0) -> ElementTask:
         return self.planned[j]
 
     def options_after(self, j: int, outcome: Outcome) -> list[str]:
@@ -516,7 +516,7 @@ class LiveKeyExecutor:
                 # The next jump depends on how the last one landed: rebuild it,
                 # and move the shared deadline by the change in its time.
                 planned_j = plan.planned[j]
-                task = plan.next_task(j, results[-1].outcome if results else None)
+                task = plan.next_task(j, results[-1].outcome, results[-1].speed_ratio) if results else plan.next_task(j, None)
                 flow = task.consistency - planned_j.consistency
                 deadline += task.time_limit - planned_j.time_limit
                 total += task.time_limit - planned_j.time_limit

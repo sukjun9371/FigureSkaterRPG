@@ -76,6 +76,7 @@ class Rules:
     jump_quality: dict  # what the attribute adds to GOE, see engine.decide_goe
     goe: dict  # how strict the judges are with clean elements, see engine.decide_goe
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
+    tight_landing: dict  # a clean but late jump in a combination helps the next one less, or hurts it
     mentality: dict  # how mentality softens combo_flow penalties
     composition: dict[str, float]  # shares of the Composition component
     presentation: dict[str, float]  # shares of the Presentation component

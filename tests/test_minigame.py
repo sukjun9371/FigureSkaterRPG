@@ -239,7 +239,7 @@ def test_live_combination_uses_the_plan_for_the_next_jump():
         def options_after(self, j, outcome):
             return []
 
-        def next_task(self, j, previous):
+        def next_task(self, j, previous, speed_ratio=0):
             self.asked.append((j, previous))
             if j == 0:
                 return tasks[0]

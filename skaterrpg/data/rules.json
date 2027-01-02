@@ -145,8 +145,9 @@
     "combination": ["CCoSp", "FCCoSp"]
   },
   "combo_consistency_factor": 0.85,
-  "_combo_flow_comment": "In a combination, how each jump's landing changes the next jump's effective consistency (and so its time and landing chance). A fall ends the combination. PROVISIONAL.",
-  "combo_flow": {"clean": 5, "shaky": -15, "under-rotated": -30},
+  "_combo_flow_comment": "In a combination, how each jump's landing changes the next jump's effective consistency (and so its time and landing chance). A fall ends the combination. A clean jump that used more than the share from of its time was a tight landing: its bonus shrinks, down to worst when it took all of it (owner: a shakier first jump makes the second less consistent, 2027-01-02). PROVISIONAL.",
+  "combo_flow": {"clean": 5, "shaky": -25, "under-rotated": -45},
+  "tight_landing": {"from": 0.6, "worst": -10},
   "_mentality_comment": "Mentality helps her recover from a mistake: a bad landing's penalty on the next jump (combo_flow) shrinks by combo_relief per point above neutral, and grows below it. PROVISIONAL.",
   "mentality": {"neutral": 50, "combo_relief": 0.008},
   "_components_comment": "What makes up the Composition and Presentation marks (Skating Skills is that attribute alone). PROVISIONAL.",
