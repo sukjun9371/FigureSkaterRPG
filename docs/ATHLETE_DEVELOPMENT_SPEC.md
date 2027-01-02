@@ -747,5 +747,5 @@ Owner's request: in a combination, if the first jump is a little shaky, the seco
 1. **Shaky** now costs the next jump 25 points of consistency (was 15), **under-rotated** 45 (was 30).
 2. **Clean but late** is a tight landing: up to 60% of the jump's time used gives the +5 as before, then it shrinks to -10 when all of it is used.
 3. **Mentality** softens the losses as before. It also applies to the third jump, to tagged-on jumps and to rivals.
-4. **Shown** while the next jump is skated, in the browser: "62% (-25 from the last landing)".
+4. **Shown** while the next jump is skated, in the browser: "62% (−25)" next to the jump.
 5. **Example** (a test skater, 3Lz+3T, perfect buttons): the 3T holds 89% of the time after a good 3Lz, 85% after a late one, 65% after a shaky one (was 81%) and 34% after an under-rotated one (was 58%). The average free skate without a player drops by about 0.3 points.

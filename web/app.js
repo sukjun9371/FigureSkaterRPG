@@ -964,7 +964,7 @@ const Competition = {
     p.flow = req.flow;
     const flow = Math.round(req.flow);
     document.getElementById("partline").innerHTML = esc(req.task.part || "")
-      + (flow ? ` · <span class="${flow < 0 ? "slip" : ""}">${Math.round(req.task.consistency)}% (${flow > 0 ? "+" : ""}${flow} from the last landing)</span>` : "");
+      + (flow ? ` · <span class="${flow < 0 ? "slip" : ""}">${Math.round(req.task.consistency)}% (${flow > 0 ? "+" : "−"}${Math.abs(flow)})</span>` : "");
     this.draw();
   },
 
