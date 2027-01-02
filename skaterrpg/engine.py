@@ -27,10 +27,10 @@ from .capability import skill
 from .condition import condition_modifier
 from .day import Day
 from .judging import Call, judge_program
-from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, nerves_factor, time_limit
+from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, time_limit
 from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
-from .pressure import consistency_loss, nerves_boost
+from .pressure import consistency_loss, nerves
 
 
 class Executor(Protocol):
@@ -246,25 +246,30 @@ class ComboPlan:
             code=part.code,
             hands=self.rules.jump_patterns.get(part.code, ""),
             buttons=buttons_key(self.skater, self.program, self.position, j, part.code, self.catalog),
-            nerves=nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.pressure, self.rules),
+            nerves=nerves(self.skater.composure, self.pressure, self.rules),
         )
 
-    def flow_after(self, previous: Outcome | None) -> float:
+    def flow_after(self, previous: Outcome | None, speed_ratio: float = 0) -> float:
+        """What the previous jump does to this one's consistency. speed_ratio: the share of its time
+        that jump took; a clean one that was late is a tight landing."""
         flow = self.rules.combo_flow.get(previous.value, 0) if previous is not None else 0
+        tight = self.rules.tight_landing
+        if previous is Outcome.CLEAN and speed_ratio > tight["from"]:
+            flow += (tight["worst"] - flow) * min(1, (speed_ratio - tight["from"]) / (1 - tight["from"]))
         if flow < 0:  # mentality: how well she shakes off a mistake
             m = self.rules.mentality
             flow *= 1 - (self.skater.stats.get("mentality", m["neutral"]) - m["neutral"]) * m["combo_relief"]
         return flow
 
-    def next_task(self, j: int, previous: Outcome | None) -> ElementTask:
-        task = self._task(j, self.flow_after(previous))
+    def next_task(self, j: int, previous: Outcome | None, speed_ratio: float = 0) -> ElementTask:
+        task = self._task(j, self.flow_after(previous, speed_ratio))
         self.used.append(self.parts[j])
         self.used_tasks.append(task)
         return task
 
-    def preview(self, j: int, previous: Outcome | None) -> ElementTask:
+    def preview(self, j: int, previous: Outcome | None, speed_ratio: float = 0) -> ElementTask:
         """What jump j would look like after `previous`, without skating it."""
-        return self._task(j, self.flow_after(previous))
+        return self._task(j, self.flow_after(previous, speed_ratio))
 
     # -- Plan B
 
@@ -379,7 +384,7 @@ def element_steps(plan: "ComboPlan"):
     attempts: list[Attempt] = []
     j = 0
     while j < len(plan.parts):
-        task = plan.next_task(j, attempts[-1].outcome if attempts else None)
+        task = plan.next_task(j, attempts[-1].outcome, attempts[-1].speed_ratio) if attempts else plan.next_task(j, None)
         attempt = resolve_attempt(j, (yield AttemptRequest(plan, j, task)))
         attempts.append(attempt)
         options = plan.options_after(j, attempt.outcome)

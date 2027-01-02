@@ -147,6 +147,16 @@ def test_landing_changes_the_next_jump():  # clean helps, bad landings hurt
     assert clean.time_limit > shaky.time_limit > under.time_limit  # less time after a bad landing
 
 
+def test_a_late_clean_jump_helps_the_next_one_less_or_hurts_it():
+    catalog, rules = load_catalog(), load_rules()
+    skater = load_skater()
+    plan = ComboPlan(1, "3Lz+3T", [catalog["3Lz"], catalog["3T"]], skater, Program("free", ["3Lz+3T"]), 0, 1, rules, catalog)
+    skater.stats["mentality"] = rules.mentality["neutral"]
+    flows = [plan.flow_after(Outcome.CLEAN, ratio) for ratio in (0.3, 0.6, 0.8, 1.0)]
+    assert flows[0] == flows[1] == rules.combo_flow["clean"] > flows[2] > flows[3] == rules.tight_landing["worst"]
+    assert flows[3] > plan.flow_after(Outcome.SHAKY, 0.3) > plan.flow_after(Outcome.UNDER_ROTATED, 0.3)
+
+
 def test_single_elements_have_no_part_label():
     executor = Scripted(Outcome.CLEAN)
     skate_one("CCoSp4", executor)

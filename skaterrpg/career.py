@@ -41,6 +41,7 @@ from .condition import update_condition
 from .competition_categories import (CATEGORIES, CATEGORY_LABELS, DEFAULT_SEASON_START_YEAR, eligible_categories, program_problems,
                                      get_segment_rules, programs_for_category, recommended_category, season_id, segments_for_category, validate_category_choice)
 from .data_loader import load_catalog, load_events, load_rules, skater_from_dict, skater_to_dict
+from .experience import learn_elements, learn_mentality, mentality_points, usual_score
 from .hosts import season_events
 from .injuries import REST, ends_career, heal, maybe_injure
 from .models import Event, Rules, Skater
@@ -164,6 +165,12 @@ class Career:
         self.skater.reputation += gain
         news = [f"Reputation +{gain}, now {self.skater.reputation}."] if gain else []
         return news + (settle(self.club, event_id, event.name, place, self.season, self.week) if event else [])
+
+    def learn_from(self, event_id: str, place: int, total: float, results: dict, rules: Rules, rng: random.Random) -> list[str]:
+        """What the competition taught her (experience.py). Call it before record(), which adds
+        this result to the ones it is compared with. Returns news lines."""
+        points = mentality_points(total, usual_score(self.history, self.category, rules), place, self.events()[event_id], rules)
+        return learn_mentality(self.skater, points, rules, rng) + learn_elements(self.skater, results, load_catalog(), rules, rng)
 
     def program_mileage(self, place: int, rules: Rules, rng: random.Random) -> list[str]:
         """The programs she just competed with are more familiar now."""

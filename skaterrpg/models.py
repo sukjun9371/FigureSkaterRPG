@@ -76,6 +76,7 @@ class Rules:
     jump_quality: dict  # what the attribute adds to GOE, see engine.decide_goe
     goe: dict  # how strict the judges are with clean elements, see engine.decide_goe
     combo_flow: dict[str, int]  # landing outcome -> change to the next jump's consistency in a combination
+    tight_landing: dict  # a clean but late jump in a combination helps the next one less, or hurts it
     mentality: dict  # how mentality softens combo_flow penalties
     composition: dict[str, float]  # shares of the Composition component
     presentation: dict[str, float]  # shares of the Presentation component
@@ -86,8 +87,9 @@ class Rules:
     short_to_free: dict  # how her place in the short moves the free skate's components, see scoring.short_to_free
     day: dict  # small swings per competition, see day.py
     hidden: dict  # buttons to memorize or guess, see pad.py
+    experience: dict  # what she learns from a competition, see experience.py
     pressure: dict  # what bigger events ask of her mentality, see pressure.py
-    nerves: dict  # composure -> how often keys change, see minigame.nerves_factor
+    nerves: dict  # how often keys change on a nervous or calm skater, see pressure.nerves
     strength_bonus: int
     weakness_penalty: int
     conditions: list[dict]  # condition of the week tiers, best first

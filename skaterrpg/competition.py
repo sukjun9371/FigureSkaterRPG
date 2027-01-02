@@ -97,7 +97,7 @@ class Competition:
         self.days: dict[str, Day] = {s: roll_day(self.panel, rules, rng) for s in self.segments}  # hers
         if "short" in self.segments:  # the free waits for everyone's short, see skate_steps
             self._skate_rivals("short")
-        self.pressure = shortfall(skater, event, category, rules)  # mentality she is short of here
+        self.pressure = shortfall(skater, event, category, rules)  # mentality she is short of here, below 0: to spare
         self.results: dict[str, SegmentResult] = {}
         # What she came with. Changes between the segments count here only.
         self._entered = {s: (list(p.elements), list(p.gaps), p.familiarity) for s, p in skater.programs.items()}
