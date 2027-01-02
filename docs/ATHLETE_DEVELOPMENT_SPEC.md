@@ -758,3 +758,13 @@ The owner asked how "nervous" is linked to mentality. It was mostly composure, a
 2. **On screen** before a program: "nervous" from about 8 points short, "calm" from about 8 points to spare.
 3. **Composure** is a small personal difference on top: 0.6% a point from 50 (was 3%), never enough by itself for either word. It still plays its small part in consistency, time per button, landings and Presentation.
 4. **So** the same skater can be calm at a club cup and nervous at the Olympics, and both mental training and competing (D58) make her calmer.
+
+### D61. Plan B jumps are less consistent than planned ones (2027-01-02)
+
+Owner's request: for Plan B, consistency should be lower than planned. Read as: a jump she did not plan is less consistent than the same jump would be if it were in the program. The number is Claude's proposal, PROVISIONAL (`plan_b.unplanned` in `rules.json`).
+
+1. **Doubled and tagged-on jumps** (D14, D15) lose 15 points of consistency, on top of what the landing before does (D13, D59).
+2. **Going for it** is still the plan and loses nothing extra; skipping has no jump.
+3. **Rivals** have the same rule and take it into account when they choose.
+
+The career record also shows TES and PCS for the short program and the free skate apart, per result and as season averages with their change (owner's request, same day). Results from before save format 13 still have none.

@@ -250,6 +250,24 @@ def test_plan_b_skip_then_tag_on_later():
     assert executor.offered[1][0] == "add"
 
 
+def test_plan_b_jumps_are_less_consistent_than_the_same_jump_planned():
+    from skaterrpg.minigame import ADD, DOUBLE
+
+    catalog, rules, loss = load_catalog(), load_rules(), load_rules().plan_b["unplanned"]
+
+    def plan(label, **extra):
+        return ComboPlan(1, label, [catalog[c] for c in label.split("+")], load_skater(), Program("free", [label]), 0, 1, rules, catalog, **extra)
+
+    doubled, as_planned = plan("3Lz+3T"), plan("3Lz+2T")
+    doubled.apply(DOUBLE, 0)
+    for previous in (Outcome.CLEAN, Outcome.SHAKY):
+        assert as_planned.preview(1, previous).consistency - doubled.preview(1, previous).consistency == loss > 0
+    tagged, as_planned = plan("3F", makeup=[catalog["3T"]]), plan("3F+3T")
+    tagged.apply(ADD, 0)
+    assert as_planned.preview(1, Outcome.CLEAN).consistency - tagged.preview(1, Outcome.CLEAN).consistency == loss
+    assert plan("3Lz+3T").unplanned_loss(1) == 0  # going for it is still the plan
+
+
 def test_no_choice_after_a_clean_landing_and_go_is_the_default():
     executor = Scripted(Outcome.SHAKY, Outcome.CLEAN)  # no decide(): default = go for it
     element = skate(["3Lz+3T"], executor)[0]

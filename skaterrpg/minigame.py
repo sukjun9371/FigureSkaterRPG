@@ -683,6 +683,7 @@ class AutoExecutor:
         option. It does not alter execution, score, or a separate risk appetite.
         """
         values = {}
+        loss = plan.rules.plan_b["unplanned"]  # what Plan B jumps lose
         if GO in options:
             next_task = plan.preview(j + 1, outcome)
             values[GO] = self._expected_value(plan.parts[j + 1], next_task.consistency)
@@ -692,17 +693,17 @@ class AutoExecutor:
             if lower is not None:
                 base_consistency = plan.preview(j + 1, outcome).consistency
                 mastery_delta = skill(plan.skater, lower, True) - skill(plan.skater, original, True)
-                lower_consistency = max(0, min(100, base_consistency + mastery_delta))
+                lower_consistency = max(0, min(100, base_consistency + mastery_delta - loss))
                 values[DOUBLE] = self._expected_value(lower, lower_consistency)
         if SKIP in options:
             values[SKIP] = 0.0
         if ADD in options or ADD_DOUBLE in options:
             owed = plan.makeup[0]
             if ADD in options:
-                values[ADD] = self._expected_value(owed, skill(plan.skater, owed, True))
+                values[ADD] = self._expected_value(owed, skill(plan.skater, owed, True) - loss)
             lower = plan._lower(owed)
             if ADD_DOUBLE in options and lower is not None:
-                values[ADD_DOUBLE] = self._expected_value(lower, skill(plan.skater, lower, True))
+                values[ADD_DOUBLE] = self._expected_value(lower, skill(plan.skater, lower, True) - loss)
             if NO in options:
                 values[NO] = 0.0
         if not values:

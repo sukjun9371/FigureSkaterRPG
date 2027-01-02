@@ -41,23 +41,33 @@ def _reached(m: dict, h: dict, events: dict[str, Event]) -> bool:
             and ("tier" not in m or (event is not None and event.tier >= m["tier"])))
 
 
-def _marks(h: dict) -> dict:
-    """TES and PCS of one result, all segments together. None: from before they were kept."""
-    marks = list(h.get("marks", {}).values())
-    return {k: round(sum(m[k] for m in marks), 2) if marks else None for k in ("tes", "pcs")}
+SEGMENTS = {"short": "SP", "free": "FS"}
+
+
+def _marks(h: dict) -> list[dict]:
+    """TES and PCS of one result, a line for each program. Empty: from before they were kept."""
+    marks = h.get("marks") or {}
+    return [{"segment": s, "label": label, "tes": round(marks[s]["tes"], 2), "pcs": round(marks[s]["pcs"], 2)}
+            for s, label in SEGMENTS.items() if s in marks]
 
 
 def _add_averages(seasons: dict[int, dict]) -> None:
-    """Average TES and PCS of each season, to see her grow, and the change since the
-    season before (None if that was at another level, where programs differ)."""
+    """Average TES and PCS of each season and program, to see her grow, and the change since
+    the season before (None if that was at another level, where programs differ)."""
     before = None
     for n in sorted(seasons):
         s = seasons[n]
-        for k in ("tes", "pcs"):
-            scores = [r[k] for r in s["results"] if r[k] is not None]
-            s[k] = round(sum(scores) / len(scores), 2) if scores else None
-            same = before and before["category"] == s["category"] and before[k] is not None and scores
-            s[f"{k}_change"] = round(s[k] - before[k], 2) if same else None
+        s["marks"] = []
+        for segment, label in SEGMENTS.items():
+            skated = [m for r in s["results"] for m in r["marks"] if m["segment"] == segment]
+            if not skated:
+                continue
+            line = {"segment": segment, "label": label}
+            old = next((m for m in before["marks"] if m["segment"] == segment), None) if before and before["category"] == s["category"] else None
+            for k in ("tes", "pcs"):
+                line[k] = round(sum(m[k] for m in skated) / len(skated), 2)
+                line[f"{k}_change"] = round(line[k] - old[k], 2) if old else None
+            s["marks"].append(line)
         before = s
 
 
@@ -95,7 +105,7 @@ def career_record(history: list[dict], label: Callable[[int], str], events: dict
         counts = counts_for_best(events.get(h["event"]))
         personal_best = counts and (category not in best or h["total"] > best[category]["total"])
         row = {"event": name(h), "week": h["week"], "place": h["place"], "of": h["of"], "total": round(h["total"], 2),
-               "personal_best": personal_best, **_marks(h)}
+               "personal_best": personal_best, "marks": _marks(h)}
         if personal_best:
             best[category] = {"category": CATEGORY_LABELS[category], "total": row["total"], "event": name(h), "season": label(h["season"])}
         block = seasons.setdefault(h["season"], {"season": h["season"], "label": label(h["season"]),

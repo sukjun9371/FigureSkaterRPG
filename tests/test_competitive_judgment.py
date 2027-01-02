@@ -9,6 +9,7 @@ from skater_fixtures import load_skater
 
 class FakePlan:
     def __init__(self, judgment):
+        self.rules = load_rules()
         self.skater = SimpleNamespace(
             competitive_judgment=judgment,
             consistency={"3T": 0, "2T": 100}, combo={"3T": 0, "2T": 100},

@@ -604,12 +604,12 @@ function recordBody(r) {
     <h3>Achievements</h3>
     <div class="card">${r.achievements.map(a => `<p class="small"><b>${esc(a.label)}</b><br><span class="muted">${esc(a.event)}<br>${esc(a.season)}</span></p>`).join("")}</div>
     <h3>Seasons</h3>
-    ${r.seasons.some(s => s.tes !== null) ? `<p class="small muted">TES and PCS are averages over the season, with the change since the season before at the same level.</p>` : ""}
+    ${r.seasons.some(s => s.marks.length) ? `<p class="small muted">TES and PCS of the short program (SP) and free skate (FS) are averages over the season, with the change since the season before at the same level.</p>` : ""}
     ${r.seasons.map((s, i) => `<details class="card season"${i ? "" : " open"}><summary><span>${esc(s.label)}
       <span class="why">${s.results.length} competition${s.results.length === 1 ? "" : "s"}${s.season_best === null ? "" : ` · season best ${s.season_best.toFixed(2)}`}</span>
-      ${s.tes === null ? "" : `<span class="why mono">TES ${s.tes.toFixed(2)}${change(s.tes_change)} · PCS ${s.pcs.toFixed(2)}${change(s.pcs_change)}</span>`}</span></summary>
+      ${s.marks.map(m => `<span class="why mono">${m.label} TES ${m.tes.toFixed(2)}${change(m.tes_change)} · PCS ${m.pcs.toFixed(2)}${change(m.pcs_change)}</span>`).join("")}</span></summary>
       <div class="list">${s.results.map(x => `<div class="item result">${medal(x.place)}
-        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}${x.tes === null ? "" : `<br>TES ${x.tes.toFixed(2)} · PCS ${x.pcs.toFixed(2)}`}</span></span>
+        <span>${esc(x.event)}<br><span class="why">${x.place} of ${x.of} · week ${x.week}${x.personal_best ? " · personal best" : ""}${x.marks.map(m => `<br>${m.label} TES ${m.tes.toFixed(2)} · PCS ${m.pcs.toFixed(2)}`).join("")}</span></span>
         <span class="mono">${x.total.toFixed(2)}</span></div>`).join("")}</div></details>`).join("")}`
     : `<div class="card"><p>No competitions yet. Her results, medals and achievements will be kept here, season by season.</p></div>`}`;
 }
@@ -821,7 +821,7 @@ const Competition = {
       <p class="small muted">${esc(title(s.category))} category</p>
       <div class="card">
         <p>Condition: <b>${esc(s.condition)}</b> (${s.condition_mod >= 0 ? "+" : ""}${s.condition_mod} consistency)${s.feeling === "sharp" ? ". She feels <b>sharp</b> today." : s.feeling === "off" ? ". She feels a little <b>off</b> today." : ""}</p>
-        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Her buttons stay the same until you change the program. In a combination, a late or shaky jump makes the next one less consistent, and after a shaky one you get Plan B.</p>
+        <p class="small muted">Each element: tap Ready, then hit the buttons shown. A + means both thumbs at once. Her buttons stay the same until you change the program. In a combination, a late or shaky jump makes the next one less consistent, and after a shaky one you get Plan B. Jumps she didn't plan are less consistent.</p>
         <p class="small">Mentality <b>${s.mentality}</b>, this event asks for <b>${s.mentality_needed}</b>.${s.mentality < s.mentality_needed ? ` <span class="loss">The stage is big for her: she will be less consistent.</span>` : ""}</p>
         ${s.carried ? `<p class="small">${s.carried > 0 ? "Better" : "Worse"} than expected in the short program: <b class="${s.carried > 0 ? "gain" : "loss"}">${s.carried > 0 ? "+" : "−"}${Math.abs(s.carried).toFixed(2)}</b> on each component.</p>` : ""}
         ${s.nerves ? `<p class="small">${s.nerves === "nervous" ? "She is <b>nervous</b>: expect more buttons to change or hide. Mental training and good competitions make her calmer." : "She is <b>calm</b>: fewer buttons will change or hide."}</p>` : ""}

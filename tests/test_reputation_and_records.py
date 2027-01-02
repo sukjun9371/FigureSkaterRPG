@@ -149,11 +149,13 @@ def test_seasons_show_average_tes_and_pcs_and_the_change():
 
     history = [result(1, "club_cup", 5, 100, "junior"), skated(2, 20, 15, "junior"), skated(3, 30, 20), skated(4, 32, 21), skated(4, 34, 19)]
     s4, s3, s2, s1 = career_record(history, str, EVENTS)["seasons"]
-    assert (s1["tes"], s1["results"][0]["tes"], s1["tes_change"]) == (None, None, None)  # from before they were kept
-    assert (s2["tes"], s2["pcs"], s2["tes_change"]) == (60, 45, None)
-    assert (s3["tes"], s3["tes_change"]) == (90, None)  # her first Senior season
-    assert (s4["tes"], s4["tes_change"], s4["pcs"], s4["pcs_change"]) == (99, 9, 60, 0)
-    assert s4["results"][0]["tes"] == 96
+    assert (s1["marks"], s1["results"][0]["marks"]) == ([], [])  # from before they were kept
+    sp, fs = s2["marks"]
+    assert (sp["label"], sp["tes"], sp["pcs"], sp["tes_change"]) == ("SP", 20, 15, None)
+    assert (fs["label"], fs["tes"], fs["pcs"], fs["tes_change"]) == ("FS", 40, 30, None)
+    assert [(m["tes"], m["tes_change"]) for m in s3["marks"]] == [(30, None), (60, None)]  # her first Senior season
+    assert [(m["tes"], m["tes_change"], m["pcs"], m["pcs_change"]) for m in s4["marks"]] == [(33, 3, 20, 0), (66, 6, 40, 0)]
+    assert [m["tes"] for m in s4["results"][0]["marks"]] == [32, 64]
 
 
 def test_older_results_load_without_tes_and_pcs():

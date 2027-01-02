@@ -217,6 +217,7 @@ class ComboPlan:
         self.used: list[ElementDef] = []
         self.used_tasks: list[ElementTask] = []
         self.tagged_on = False
+        self.unplanned: set[int] = set()  # jumps Plan B put in: less consistent than planned ones
         self.bonus = False  # counts for the second-half factor
         self.planned = [self._task(j, 0) for j in range(len(self.parts))]
 
@@ -228,7 +229,7 @@ class ComboPlan:
             self.skater, [part], self.program, self.position, self.n_elements, self.rules, after_jump=j > 0,
             pressure=self.pressure, form=self.form,
         )
-        consistency = max(5.0, min(99.0, consistency + flow))
+        consistency = max(5.0, min(99.0, consistency + flow - self.unplanned_loss(j)))
         if self.tagged_on and j == len(self.parts) - 1:
             label = f"tag-on: {part.code}"
         else:
@@ -248,6 +249,9 @@ class ComboPlan:
             buttons=buttons_key(self.skater, self.program, self.position, j, part.code, self.catalog),
             nerves=nerves(self.skater.composure, self.pressure, self.rules),
         )
+
+    def unplanned_loss(self, j: int) -> float:
+        return self.rules.plan_b["unplanned"] if j in self.unplanned else 0
 
     def flow_after(self, previous: Outcome | None, speed_ratio: float = 0) -> float:
         """What the previous jump does to this one's consistency. speed_ratio: the share of its time
@@ -294,11 +298,13 @@ class ComboPlan:
         before = sum(t.time_limit for t in self.planned)
         if choice == DOUBLE:
             self.parts[j + 1] = self._lower(self.parts[j + 1])
+            self.unplanned.add(j + 1)
         elif choice == SKIP:
             self.parts = self.parts[: j + 1]
         elif choice in (ADD, ADD_DOUBLE):
             self.parts.append(self.makeup[0] if choice == ADD else self.makeup[1])
             self.tagged_on = True
+            self.unplanned.add(len(self.parts) - 1)
         self.planned = [self._task(k, 0) for k in range(len(self.parts))]
         return sum(t.time_limit for t in self.planned) - before
 
