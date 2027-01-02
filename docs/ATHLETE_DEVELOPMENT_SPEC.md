@@ -593,7 +593,7 @@ Owner's request: harder buttons, above all for jumps, with more two-thumb presse
 
 ### D41. Nervous skaters get more surprises (2026-12-31)
 
-Owner's request ("trainer is more nervous" was read as the skater's composure). Buttons change more often in general (jumps 15% to 38%, was 10% to 30%), times 1 + 3% per point of composure below 50, less above it (`nerves`). A second change in the same element is possible (web only). Mental training raises composure. PROVISIONAL.
+Owner's request ("trainer is more nervous" was read as the skater's composure). Buttons change more often in general (jumps 15% to 38%, was 10% to 30%), times 1 + 3% per point of composure below 50, less above it (`nerves`). A second change in the same element is possible (web only). Mental training raises composure. PROVISIONAL. (Replaced by D60: nerves follow mentality.)
 
 ### D42. Jumps in combination are their own training (2026-12-31)
 
@@ -685,7 +685,7 @@ Owner's request: a little more challenge, above all in key changes, with some dr
 Owner's request: larger competitions should require higher mentality. The numbers are Claude's proposals, PROVISIONAL (`mentality` in `events.json`, `pressure` in `rules.json`); rules in `pressure.py`.
 
 1. **What events ask for** (Senior): local 40, regional 50, national and international opens 60, Challenger 62, Grand Prix 65, continental 70, Grand Prix Finals 72, Worlds 75, Olympics 80. Junior 10 less, Novice 15 less.
-2. **Not a gate:** she can always compete. For every point she is short, her consistency is 0.25 lower and buttons change or hide 2% more often. More mentality than needed adds nothing.
+2. **Not a gate:** she can always compete. For every point she is short, her consistency is 0.25 lower and buttons change or hide more often (since D60 3%). More mentality than needed adds no consistency, but since D60 it makes her calmer.
 3. **Shown** in the season plan and before each program. Mental training raises mentality.
 4. **Rivals** feel it too. In a small simulation the winning total at Worlds fell by about 2 points.
 5. **Measured at the Olympics** (12 simulated fields, 276 rivals): 23% have the 80 it asks for, about 5 of 23 a field, and 1 or 2 of the top 3. Another 42% are at most 10 short and lose about 2 points; 27% are 11 to 20 short (about 5 points); 8% more than that (about 7 points).
@@ -749,3 +749,12 @@ Owner's request: in a combination, if the first jump is a little shaky, the seco
 3. **Mentality** softens the losses as before. It also applies to the third jump, to tagged-on jumps and to rivals.
 4. **Shown** while the next jump is skated, in the browser: "62% (−25)" next to the jump.
 5. **Example** (a test skater, 3Lz+3T, perfect buttons): the 3T holds 89% of the time after a good 3Lz, 85% after a late one, 65% after a shaky one (was 81%) and 34% after an under-rotated one (was 58%). The average free skate without a player drops by about 0.3 points.
+
+### D60. Nerves follow mentality (2027-01-02)
+
+The owner asked how "nervous" is linked to mentality. It was mostly composure, a separate stat that training hardly moves, so a skater with high mentality could still be nervous. The owner agreed to change it. Numbers are Claude's proposals, PROVISIONAL (`pressure` and `nerves` in `rules.json`); rules in `pressure.py`.
+
+1. **Her mentality against the event decides:** each point below what it asks for makes buttons change or hide 3% more often, each point above 3% less often, never less than a quarter of the usual.
+2. **On screen** before a program: "nervous" from about 8 points short, "calm" from about 8 points to spare.
+3. **Composure** is a small personal difference on top: 0.6% a point from 50 (was 3%), never enough by itself for either word. It still plays its small part in consistency, time per button, landings and Presentation.
+4. **So** the same skater can be calm at a club cup and nervous at the Olympics, and both mental training and competing (D58) make her calmer.

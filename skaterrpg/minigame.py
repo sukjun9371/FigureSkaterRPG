@@ -46,7 +46,7 @@ class ElementTask:
     part: str = ""  # for combinations, e.g. "jump 1 of 2: 3Lz"
     code: str = ""  # this element or jump on its own, e.g. "3Lz"
     hands: str = ""  # hand pattern of a jump, e.g. "LRRLLB", see pad.py
-    nerves: float = 1.0  # how much more often keys change on her, see nerves_factor
+    nerves: float = 1.0  # how much more often keys change on her, see pressure.nerves
     buttons: str = ""  # what fixes its buttons, see engine.buttons_key ("": new ones every time)
 
 
@@ -92,12 +92,6 @@ def jump_pace(base_value: float, after_jump: bool, rules: Rules) -> float:
     """Share of the normal time per key: the more a jump is worth, the less time."""
     p = rules.jump_pace
     return (1 - p["per_point"] * base_value) * (p["after_jump"] if after_jump else 1)
-
-
-def nerves_factor(composure: float, rules: Rules) -> float:
-    """How much more (or less) often keys change on her than on an average skater."""
-    n = rules.nerves
-    return max(n["least"], 1 + (n["neutral"] - composure) * n["per_point"])
 
 
 def surprise_probability(task: ElementTask, chances: dict[str, float]) -> float:

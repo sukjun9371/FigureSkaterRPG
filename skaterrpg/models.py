@@ -89,7 +89,7 @@ class Rules:
     hidden: dict  # buttons to memorize or guess, see pad.py
     experience: dict  # what she learns from a competition, see experience.py
     pressure: dict  # what bigger events ask of her mentality, see pressure.py
-    nerves: dict  # composure -> how often keys change, see minigame.nerves_factor
+    nerves: dict  # how often keys change on a nervous or calm skater, see pressure.nerves
     strength_bonus: int
     weakness_penalty: int
     conditions: list[dict]  # condition of the week tiers, best first

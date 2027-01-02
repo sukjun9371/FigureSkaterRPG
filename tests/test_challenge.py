@@ -14,10 +14,10 @@ from skaterrpg.career import Career, migrate_save
 from skaterrpg.competition_categories import program_problems, season_id
 from skaterrpg.data_loader import load_catalog, load_events, load_rules
 from skaterrpg.engine import ComboPlan, decide_goe
-from skaterrpg.minigame import jump_pace, nerves_factor
+from skaterrpg.minigame import jump_pace
 from skaterrpg.models import Outcome, Program
 from skaterrpg.pad import hide, make_steps, surprises
-from skaterrpg.pressure import mentality_needed, overwhelmed, shortfall
+from skaterrpg.pressure import mentality_needed, mood, nerves, overwhelmed, shortfall
 from skaterrpg.training import element_gain, train_attribute, train_combo, train_element
 from skaterrpg.webapi import WebGame
 
@@ -65,10 +65,8 @@ def test_steps_follow_the_pattern_and_never_repeat_a_button():
 
 def test_nervous_skaters_get_more_surprises_that_keep_the_pattern():
     counts = {}
-    for composure in (25, 50, 80):
-        skater = load_skater()
-        skater.composure = composure
-        t, rng, n = task("3Lz", skater), random.Random(1), 0
+    for short in (20, 0, -20):  # points of mentality below what the event asks for
+        t, rng, n = replace(task("3Lz"), nerves=nerves(50, short, RULES)), random.Random(1), 0
         for _ in range(1500):
             steps = make_steps(t, RULES, rng)
             changes = surprises(steps, t, RULES, rng)
@@ -77,9 +75,17 @@ def test_nervous_skaters_get_more_surprises_that_keep_the_pattern():
                 old = steps[c["step"]]
                 assert c["btns"] != old and [b[0] for b in c["btns"]] == [b[0] for b in old]
                 assert 1 <= c["after"] == c["step"] - 1
-        counts[composure] = n
-    assert counts[25] > 1.4 * counts[50] > 1.4 * counts[80]
-    assert nerves_factor(50, RULES) == 1
+        counts[short] = n
+    assert counts[20] > 1.4 * counts[0] > 1.4 * counts[-20]
+
+
+def test_nerves_follow_mentality_against_the_event_and_composure_a_little():
+    assert nerves(50, 0, RULES) == 1 and mood(50, 0, RULES) == ""
+    assert mood(50, 10, RULES) == "nervous" and mood(50, -10, RULES) == "calm"
+    for composure in (25, 80):  # never enough by itself
+        assert mood(composure, 0, RULES) == ""
+    assert nerves(80, 10, RULES) < nerves(50, 10, RULES) < nerves(25, 10, RULES)
+    assert nerves(90, -60, RULES) == RULES.nerves["least"]
 
 
 # ---------------------------------------------------------------- jumps in combination
@@ -351,7 +357,9 @@ def test_bigger_events_ask_for_more_mentality():
 def test_short_of_mentality_means_less_consistency_and_more_nerves():
     s, worlds = load_skater(), next(e for e in load_events() if e.id == "worlds")
     s.stats["mentality"] = 80
-    assert shortfall(s, worlds, "senior", RULES) == 0
+    assert shortfall(s, worlds, "senior", RULES) < 0  # to spare: no more consistent, only calmer
+    even, spare = (ComboPlan(1, "3Lz", [CATALOG["3Lz"]], s, Program("free", []), 0, 12, RULES, CATALOG, pressure=p).planned[0] for p in (0, -5))
+    assert even.consistency == spare.consistency and spare.nerves < even.nerves
     s.stats["mentality"] = 45
     short = shortfall(s, worlds, "senior", RULES)
     calm, tense = (ComboPlan(1, "3Lz", [CATALOG["3Lz"]], s, Program("free", []), 0, 12, RULES, CATALOG, pressure=p).planned[0] for p in (0, short))

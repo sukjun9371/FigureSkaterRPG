@@ -49,12 +49,12 @@ from .data_loader import load_calendar, load_catalog, load_names, load_rules, sk
 from .engine import AttemptRequest, DecideRequest, ElementDone, ElementStart, parse_element
 from .layout import choices, most_jumps, move_row, program_rows, set_row
 from .minigame import (
-    ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, nerves_factor, outcome_for_errors,
+    ADD, ADD_DOUBLE, CHOICE_KEYS, Attempt, ElementTask, default_choice, errors_note, landing_check, outcome_for_errors,
     outcome_label,
 )
 from .models import clean_name, ATTRIBUTES, ElementType, Outcome, Program, Skater
 from .pad import hide, make_steps, surprises
-from .pressure import mentality_needed, nerves_boost, overwhelmed
+from .pressure import mentality_needed, mood, overwhelmed
 from .programs import program_warnings
 from .recruitment import first_candidates, generate_skater
 from .records import career_record
@@ -636,8 +636,7 @@ class WebGame:
         return view
 
     def _nerves(self) -> str:
-        factor = nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.comp.pressure, self.rules)
-        return "nervous" if factor >= 1.25 else "calm" if factor <= 0.75 else ""
+        return mood(self.skater.composure, self.comp.pressure, self.rules)
 
     def answer(self, payload: dict | None = None) -> dict:
         payload = payload or {}

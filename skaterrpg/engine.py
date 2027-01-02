@@ -27,10 +27,10 @@ from .capability import skill
 from .condition import condition_modifier
 from .day import Day
 from .judging import Call, judge_program
-from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, nerves_factor, time_limit
+from .minigame import ADD, ADD_DOUBLE, DOUBLE, GO, NO, SKIP, Attempt, ElementTask, default_choice, jump_pace, time_limit
 from .jump_execution import resolve_jump_execution
 from .models import ElementDef, ExecutedElement, Outcome, Program, Rules, SegmentResult, Skater
-from .pressure import consistency_loss, nerves_boost
+from .pressure import consistency_loss, nerves
 
 
 class Executor(Protocol):
@@ -246,7 +246,7 @@ class ComboPlan:
             code=part.code,
             hands=self.rules.jump_patterns.get(part.code, ""),
             buttons=buttons_key(self.skater, self.program, self.position, j, part.code, self.catalog),
-            nerves=nerves_factor(self.skater.composure, self.rules) * nerves_boost(self.pressure, self.rules),
+            nerves=nerves(self.skater.composure, self.pressure, self.rules),
         )
 
     def flow_after(self, previous: Outcome | None, speed_ratio: float = 0) -> float:

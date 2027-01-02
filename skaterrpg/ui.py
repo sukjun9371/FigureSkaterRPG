@@ -204,7 +204,7 @@ def pick_executor(rules: Rules, rng: random.Random, auto: bool | None = None, no
     print("Harder jumps reach further: easy Q W / O P, mid adds Z X / . ,  hard adds 1 2 / 9 0 /")
     if live:
         print("Press Space when ready, then type the keys before the bar runs out (no Enter needed).")
-        print("Watch out: sometimes a key ahead of you changes (magenta with '!'), more often when she is nervous (low composure).")
+        print("Watch out: sometimes a key ahead of you changes (magenta with '!'), more often when she is nervous (less mentality than the event asks for).")
     else:
         print("Type them (spaces optional) and press Enter before time runs out.")
     print("A combination is one element; a fall ends it. A clean landing helps the next jump, a bad one hurts.")
@@ -234,7 +234,7 @@ def run_competition(
     print(f"Condition: {skater.condition}  (consistency {condition_modifier(skater.condition, rules):+d})")
     competition = Competition(event, skater, catalog, rules, executor, names, rng, category, season, pool, week)
     print(f"Mentality: {skater.stat('mentality')}, this event asks for {mentality_needed(event, category, rules)}"
-          + (" (less consistent, more nerves)" if competition.pressure else ""))
+          + (" (less consistent, more nerves)" if competition.pressure > 0 else ""))
     for segment in competition.segments:
         if before_free and segment == "free" and "short" in competition.results:
             before_free(competition)
