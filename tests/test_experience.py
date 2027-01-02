@@ -12,6 +12,7 @@ from skaterrpg.capability import ceiling, combo_training, training
 from skaterrpg.data_loader import load_catalog, load_events, load_rules
 from skaterrpg.experience import landed, learn_elements, learn_mentality, mentality_points, usual_score
 from skaterrpg.models import Outcome
+from skaterrpg.training import train_attribute
 
 RULES, CATALOG, EVENTS = load_rules(), load_catalog(), load_events()
 ALWAYS = replace(RULES, experience={**RULES.experience, "breakthrough": 1})
@@ -37,13 +38,28 @@ def test_usual_score_is_her_last_few_at_this_level():
 
 
 def test_success_and_unexpected_failure():
-    assert points(100, 8) == 0  # as usual
+    assert 0 < points(100, 8) < points(100, 2)  # as usual
     assert points(100, 2) > 0 and points(110, 8) > 0
     assert points(110, 1) > points(100, 1)
     assert points(80, 9) < points(90, 9) < 0
     assert points(80, 3) > 0  # a podium is never a failure
-    assert points(50, 9, usual=None) == 0  # nothing expected of a first competition
+    assert points(50, 9, usual=None) == points(100, 8)  # nothing expected of a first competition
     assert points(100, 1, event=replace(EVENT, mentality=80)) > points(100, 1)
+
+
+def test_a_good_competition_is_worth_as_much_as_a_week_of_mental_training():
+    def average(teach):
+        gains = []
+        for seed in range(200):
+            s = load_skater()
+            s.stats["mentality"], s.potential["mentality"] = 50, 80
+            teach(s, random.Random(seed))
+            gains.append(s.stats["mentality"] - 50)
+        return mean(gains)
+
+    session = average(lambda s, rng: train_attribute(s, "mentality", RULES, rng))
+    assert average(lambda s, rng: learn_mentality(s, points(110, 1), RULES, rng)) > 2 * session
+    assert average(lambda s, rng: learn_mentality(s, points(100, 8), RULES, rng)) > 0.9 * session  # an ordinary result
 
 
 def test_mentality_stays_within_limits():

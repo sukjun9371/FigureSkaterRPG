@@ -732,10 +732,10 @@ Owner's request: the buttons should stay the same throughout competitions, unles
 
 Owner's request: success in an event may raise mentality and an unexpected failure lower it, and elements may gain mastery through competition. What counts as success or failure and the numbers are Claude's proposals, PROVISIONAL (`experience` in `rules.json`); rules in `experience.py`.
 
-1. **Expected** is her own average total at her last three competitions at this level. In her first one nothing is expected.
-2. **Success,** a podium or a total at least 6% above that: about +2 mentality, +3 for both. Less near her limit, which it never passes.
+1. **Expected** is her own average total at her last three competitions at this level. Her first one can't be a failure.
+2. **Mentality** (owner: competing should help it as much as training, if not more). An ordinary result gives about +3, as much as a session of mental training. **Success,** a podium or a total at least 6% above the expected, gives +6, as much as a whole week of it, and +8 for both. Less near her limit, as in training, and never past it.
 3. **Unexpected failure,** a total at least 10% below it without a podium: about -2, from 15% below -3. Never below 20. Training brings it back.
-4. **Bigger events count more:** the points are for an event that asks for 60 mentality (Nationals), a third less at a local one, a third more at the Olympics.
+4. **Bigger events count more:** the points are for an event that asks for 60 mentality (Nationals), a third less at a local one (where training helps more), a third more at the Olympics.
 5. **Elements,** now and then: a competition has a 35% chance that it clicks (owner: a random event, not every time). Then each jump, spin or sequence she does cleanly counts as a quarter of a training session, once; jumps later in a combination count for their combination training. Falls, pops and under-rotated jumps teach nothing and cost nothing. Limits and prerequisites are those of training.
-6. **Measured** with a test skater skating by itself, 12 runs of 8 Senior events: about 6 in 10 results change nothing, just over a quarter are a success and 10 to 16% a failure. Her mentality ends between 5 lower and 5 higher. Over many events the elements gain a little under half of what two training sessions per event would give, spread thinly over everything she landed.
+6. **Measured** with a test skater skating by itself, 24 runs of 8 Senior events: her mentality went from 50 to about 69 of a possible 75, the same as after eight sessions of mental training (68). About 1 in 10 results was a failure. Over many events the elements gain a little under half of what two training sessions per event would give, spread thinly over everything she landed.
 7. **Rivals** don't learn this way; their growth between events is already simulated.

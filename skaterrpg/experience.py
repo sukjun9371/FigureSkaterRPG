@@ -1,7 +1,8 @@
 """What a skater learns from a competition (athlete spec D58).
 
-Mentality: a podium, or a score well above her usual one, makes her stronger; a
-score well below it, without a podium, shakes her. Bigger events count more.
+Mentality: competing makes her stronger, about as much as a session of mental
+training; a podium or a score well above her usual one as much as a whole week of
+it or more. A score well below it, without a podium, shakes her. Bigger events count more.
 Elements: at some competitions, by luck, it clicks: everything she lands cleanly
 gets more secure, like part of a training session, never past her limits.
 Numbers in rules.json "experience".
@@ -14,7 +15,7 @@ import random
 from . import spins
 from .capability import (can_train, can_train_combo, combo_ceiling, combo_training, fill_combos, fill_ladders, spin_ceiling, training)
 from .models import ElementDef, Event, ExecutedElement, Outcome, Rules, SegmentResult, Skater
-from .training import _scaled, combo_gain, element_gain, small_gain
+from .training import _scaled, combo_gain, element_gain
 
 
 def usual_score(history: list[dict], category: str, rules: Rules) -> float | None:
@@ -24,7 +25,7 @@ def usual_score(history: list[dict], category: str, rules: Rules) -> float | Non
 
 
 def mentality_points(total: float, usual: float | None, place: int, event: Event, rules: Rules) -> float:
-    """Average points of mentality this result is worth, before her limit: above 0 for a success, below for a failure."""
+    """Average points of mentality this result is worth, before her limit; below 0 for a failure."""
     x = rules.experience
     change = round(total / usual - 1, 4) if usual else 0
     if place <= 3 or change >= x["better"]:
@@ -34,16 +35,19 @@ def mentality_points(total: float, usual: float | None, place: int, event: Event
     elif change <= -x["worse"]:
         points = -x["failure"]
     else:
-        return 0
+        points = x["usual"]
     return points * event.mentality / x["full_event"]
 
 
 def learn_mentality(skater: Skater, points: float, rules: Rules, rng: random.Random) -> list[str]:
     """Change her mentality. Returns news lines."""
-    if points > 0:
-        gain = small_gain(skater, "mentality", points, rules, rng)
-        return [f"This result gave her confidence: mentality +{gain}, now {skater.stat('mentality')}."] if gain else []
     now = skater.stats.get("mentality", rules.mentality["neutral"])
+    if points > 0:
+        # Slows down near her limit as a training session does (training.attribute_gain).
+        room = skater.potential_of("mentality") - now
+        gain = min(room, _scaled(points, min(1.0, room / rules.training["session_room"]), rng)) if room > 0 else 0
+        skater.stats["mentality"] = now + gain
+        return [f"Competing made her mentally stronger: mentality +{gain}, now {now + gain}."] if gain else []
     loss = min(_scaled(-points, 1, rng), max(0, now - rules.experience["lowest"]))
     if loss <= 0:
         return []
