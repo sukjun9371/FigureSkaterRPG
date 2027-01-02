@@ -716,7 +716,7 @@ class WebGame:
         if isinstance(r, AttemptRequest):
             planned = r.plan.planned[r.j] if r.j < len(r.plan.planned) else None
             return {"type": "attempt", "j": r.j, "task": self._task(r.task),
-                    "flow": round(r.task.consistency - planned.consistency, 1) if planned and r.j > 0 else 0,
+                    "flow": round(r.task.consistency - planned.consistency - r.plan.unplanned_loss(r.j), 1) if planned and r.j > 0 else 0,
                     "deadline_shift": round(r.task.time_limit - planned.time_limit, 2) if planned else r.task.time_limit,
                     "tag_on": r.plan.tagged_on and r.j == len(r.plan.parts) - 1}
         if isinstance(r, DecideRequest):

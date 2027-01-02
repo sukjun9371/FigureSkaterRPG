@@ -168,8 +168,8 @@
       {"from": 0.6, "lose": 0.15, "text": "A bad season cost her some of her name."}
     ]}
   },
-  "_plan_b_comment": "Plan B: after a shaky or under-rotated jump in a combination, choose to go for the next jump, double it (one rotation less) or skip it; a combination that ends short (skip or fall) can be made up by tagging the missing jump onto a later solo jump that lands clean, if the program stays legal. decide_seconds = time to choose (the timer keeps running); no answer = go for it / no tag-on. PROVISIONAL.",
-  "plan_b": {"decide_seconds": 3.0},
+  "_plan_b_comment": "Plan B: after a shaky or under-rotated jump in a combination, choose to go for the next jump, double it (one rotation less) or skip it; a combination that ends short (skip or fall) can be made up by tagging the missing jump onto a later solo jump that lands clean, if the program stays legal. decide_seconds = time to choose (the timer keeps running); no answer = go for it / no tag-on. unplanned = points of consistency a doubled or tagged-on jump loses, because she did not plan it (owner, 2027-01-02). PROVISIONAL.",
+  "plan_b": {"decide_seconds": 3.0, "unplanned": 15},
   "_program_rules_comment": "2026-27 baseline. Simplified senior women's layout. spin_groups: each spin must fill a different group (short: one of each; free: three different spins covering all three). max_combo_jumps: most jumps in one combination; max_three_jump_combos: how many may have three.",
   "program_rules": {
     "short": {

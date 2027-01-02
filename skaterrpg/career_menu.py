@@ -404,11 +404,12 @@ class CareerScreens:
         for a in r["achievements"]:
             print(f"    {a['label']:<32} {a['event']} ({a['season']})")
         for s in r["seasons"]:
-            print(f"\n  {s['label']}" + (f"   season best {s['season_best']:.2f}" if s["season_best"] is not None else "")
-                  + (f"   average TES {s['tes']:.2f}{_change(s['tes_change'])}, PCS {s['pcs']:.2f}{_change(s['pcs_change'])}" if s["tes"] is not None else ""))
+            print(f"\n  {s['label']}" + (f"   season best {s['season_best']:.2f}" if s["season_best"] is not None else ""))
+            for m in s["marks"]:
+                print(f"    average {m['label']}  TES {m['tes']:.2f}{_change(m['tes_change'])}, PCS {m['pcs']:.2f}{_change(m['pcs_change'])}")
             for x in s["results"]:
                 print(f"    week {x['week']:>2}  {x['place']:>2}/{x['of']:<3} {x['total']:>7.2f}{' PB' if x['personal_best'] else '   '}  {x['event']}"
-                      + (f"   TES {x['tes']:.2f}, PCS {x['pcs']:.2f}" if x["tes"] is not None else ""))
+                      + "".join(f"   {m['label']} TES {m['tes']:.2f}, PCS {m['pcs']:.2f}" for m in x["marks"]))
         pause()
 
     # ------------------------------------------------------------ club
